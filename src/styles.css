@@ -389,3 +389,12 @@ button { cursor: pointer; }
 .life-legend button.tag:hover { filter: brightness(0.97); background: unset; }
 .life-legend button.tag.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--ink); }
 .life-legend:has(.tag.on) .tag:not(.on) { opacity: 0.45; }
+
+/* lived | ahead, as one split bar with the numbers inside */
+.life-split { display: flex; gap: 3px; font-size: 13px; }
+.life-split > span { position: relative; flex-basis: 0; min-width: max-content; padding: 6px 10px; border-radius: 6px; white-space: nowrap; color: var(--muted); }
+.life-split b { font-family: var(--num); font-weight: 600; color: var(--ink); }
+.life-split .lived { background: var(--lived); }
+.life-split .ahead { background: var(--ahead); box-shadow: inset 0 0 0 1px var(--line-strong); cursor: default; outline: none; }
+.life-more { position: absolute; left: 10px; top: calc(100% + 6px); font-style: normal; font-size: 12px; background: var(--ink); color: var(--bg); padding: 5px 9px; border-radius: 6px; opacity: 0; pointer-events: none; transform: translateY(-3px); transition: opacity .15s, transform .15s; z-index: 3; }
+.life-split .ahead:hover .life-more, .life-split .ahead:focus .life-more { opacity: 1; transform: none; }

@@ -20,7 +20,7 @@ Brick 1 was a goal tracker with a wall per goal. Brick 2 keeps the idea and chan
 | Months | a stack of bricks per day |
 | Year | a wall of bricks per week |
 | Far out | with a birthday set, everything before you were born is starry dark space: *You were not born yet*. Nothing is drawn after the end of your life. |
-| Life | your life in weeks, edge to edge: one column per year of age running left to right like the timeline, 52 weeks in each column with week 1 at the bottom, so every year builds upward like a wall. Lived weeks are filled, a week where you worked toward a goal takes that goal's colour, and the header says how many weeks you have lived and about how many are left. Drag the strip left and you reach the starry dark before you were born. Drag it right and the weeks just fade out, because nobody knows where it ends. |
+| Life | your life in weeks, edge to edge: one column per year of age running left to right like the timeline, 52 weeks in each column with week 1 at the bottom, so every year builds upward like a wall. Lived weeks are filled, a week where you worked toward a goal takes that goal's colour, and a split bar on top shows weeks lived and weeks ahead; hover "ahead" for roughly how many years that is. Drag the strip left and you reach the starry dark before you were born. Drag it right and the weeks just fade out, because nobody knows where it ends. |
 
 Pinch out past the widest timeline zoom and you land in the Life grid. Click a week, or pinch in, to go back to the timeline at that point. Tap a goal in the Life legend to show only that goal's weeks.
 

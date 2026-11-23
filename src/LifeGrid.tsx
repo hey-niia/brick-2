@@ -445,11 +445,14 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
       />
 
       <div ref={head} className="life-head" style={{ left: 16, width: size.w - 32 }}>
-        <p className="life-stat">
-          You have lived <b>{fmt(lived)}</b> weeks. About <b>{fmt(left)}</b> are left, roughly {Math.round(left / 52.18)} years of {years}.
-        </p>
-        <div className="life-bar" aria-hidden>
-          <i style={{ width: `${pct}%` }} />
+        <div className="life-split">
+          <span className="lived" style={{ flexGrow: Math.max(pct, 18) }}>
+            lived <b>{fmt(lived)}</b> weeks
+          </span>
+          <span className="ahead" style={{ flexGrow: Math.max(100 - pct, 18) }} tabIndex={0}>
+            ahead <b>{fmt(left)}</b> weeks
+            <em className="life-more">roughly {Math.round(left / 52.18)} years of {years}</em>
+          </span>
         </div>
         <div className="life-legend">
           {goals.map((g) => (
