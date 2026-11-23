@@ -20,7 +20,7 @@ Brick 1 was a goal tracker with a wall per goal. Brick 2 keeps the idea and chan
 | Weeks | chips stacked in day columns, weekends shaded |
 | Months | a stack of bricks per day |
 | Year | a wall of bricks per week |
-| Life | your life in weeks: one column per year of age running left to right like the timeline, with 52 week squares down each column. Lived weeks are filled, the weeks ahead are empty, and a week where you worked toward a goal takes that goal's colour, deeper the more you did. The header says how many weeks you have lived and about how many are left. |
+| Life | your life in weeks: one column per year of age running left to right like the timeline, with 52 week squares in each column, week 1 at the bottom, so every year builds upward like a wall. Lived weeks are filled, the weeks ahead are empty, and a week where you worked toward a goal takes that goal's colour, deeper the more you did. The header says how many weeks you have lived and about how many are left. |
 
 Pinch out past the widest timeline zoom and you land in the Life grid. Click a week, or pinch in, to go back to the timeline at that point. Tap a goal in the Life legend to show only that goal's weeks.
 

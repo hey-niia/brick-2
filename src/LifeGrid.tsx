@@ -135,7 +135,8 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
   const contentW = Math.max(size.w, gridW + GUTTER + 32)
   const x0 = Math.round((contentW - gridW) / 2 + GUTTER / 2)
   const ageX = (row: number) => x0 + row * cs + Math.floor(row / 10) * cs * 0.8
-  const weekY = (col: number) => y0 + col * cs
+  // week 1 at the bottom: each year is built upward, like a wall
+  const weekY = (col: number) => y0 + (WEEKS - 1 - col) * cs
 
   useEffect(() => {
     const el = canvas.current
@@ -220,7 +221,7 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
     const b = canvas.current.getBoundingClientRect()
     const x = e.clientX - b.left
     const y = e.clientY - b.top
-    const col = Math.floor((y - y0) / cs)
+    const col = WEEKS - 1 - Math.floor((y - y0) / cs)
     if (col < 0 || col >= WEEKS) return null
     for (let row = 0; row < years; row++) {
       const ax = ageX(row)
