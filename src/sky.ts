@@ -1,4 +1,4 @@
-import { NUM, SANS } from './palette'
+import { NUM, SANS, fw } from './palette'
 /*
  * The dark before you were born, shared by the timeline and the life grid.
  *
@@ -58,9 +58,9 @@ export function drawSky(
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = '#FFFFFF'
-    ctx.font = `600 18px ${SANS}`
+    ctx.font = `${fw(600)} 18px ${SANS}`
     ctx.fillText('You were not born yet', cx, cy - 10)
-    ctx.font = `500 13px ${NUM}`
+    ctx.font = `${fw(500)} 13px ${NUM}`
     ctx.fillStyle = 'rgba(255,255,255,0.6)'
     ctx.fillText(`It begins on ${new Date(birth).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}`, cx, cy + 16)
   }

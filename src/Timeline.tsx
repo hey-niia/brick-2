@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import type { Brick, Goal, Settings } from './types'
-import { BG, CORNER, INK, LINE, LINE_STRONG, LIVED, MUTED, NUM, OTHER, OUTLINE, SANS, TODAY, WEEKEND, alpha, drawPaper, readableInk, shade } from './palette'
+import { BG, CORNER, INK, PAPER, fw, LINE, LINE_STRONG, LIVED, MUTED, NUM, OTHER, OUTLINE, SANS, TODAY, WEEKEND, alpha, drawPaper, readableInk } from './palette'
 import { drawSky } from './sky'
 import { DAY, HOUR, UNITS, UNIT_DAYS, YEAR_DAYS, addDays, birthTime, startOfDay, unitNext, unitStart, type Unit } from './time'
 
@@ -440,12 +440,13 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.fillStyle = BG
     ctx.fillRect(0, 0, W, H)
-    drawPaper(ctx, 0, 0, W, H)
+    drawPaper(ctx, 0, 0, W, H, X(0))
 
     const birth = birthTime(settings.birth)
 
     // --- grid ---
     const vline = (x: number, color: string, from = 0) => {
+      if (PAPER && color === LINE) return
       ctx.fillStyle = color
       ctx.fillRect(Math.round(x), from, 1, H - from)
     }
@@ -463,7 +464,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
         if (ppd >= TIMED_PPD) {
           for (let h = 1; h < 24; h++) {
             const hx = X(d + h * HOUR)
-            if (hx > 0 && hx < W) {
+            if (hx > 0 && hx < W && !PAPER) {
               ctx.fillStyle = h % 6 === 0 ? alpha(INK, 0.06) : alpha(INK, 0.03)
               ctx.fillRect(Math.round(hx), HEADER_H, 1, H - HEADER_H)
             }
@@ -511,7 +512,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
     for (const l of lanes) inView[l.key] = 0
 
     if (ppd >= CHIP_PPD) {
-      ctx.font = `600 13px ${SANS}`
+      ctx.font = `${fw(600)} 13px ${SANS}`
       ctx.textBaseline = 'middle'
       const counted = new Set<string>()
       const timed = ppd >= TIMED_PPD
@@ -581,10 +582,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
             rounded(ctx, x + 0.5, y + 0.5, w - 1, CHIP_H - 1, 0)
             ctx.stroke()
           }
-          // the bottom edge, so a chip reads as a brick with some depth
-          ctx.fillStyle = shade(fill, 0.82)
-          ctx.fillRect(x + 6, y + CHIP_H - 2, w - 12, 2)
-          const ink = key === 'other' ? INK : readableInk(fill)
+          const ink = readableInk(fill)
           ctx.save()
           ctx.beginPath()
           ctx.rect(x + 1, y, w - 2, CHIP_H)
@@ -594,12 +592,12 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
           if (timed) {
             const hh = new Date(b.start)
             ctx.globalAlpha = 0.7
-            ctx.font = `500 12px ${NUM}`
+            ctx.font = `${fw(500)} 12px ${NUM}`
             const stamp = `${String(hh.getHours()).padStart(2, '0')}:${String(hh.getMinutes()).padStart(2, '0')}`
             ctx.fillText(stamp, tx, y + CHIP_H / 2 + 0.5)
             tx += ctx.measureText(stamp).width + 7
             ctx.globalAlpha = 1
-            ctx.font = `600 13px ${SANS}`
+            ctx.font = `${fw(600)} 13px ${SANS}`
           }
           ctx.fillText(b.bit, tx, y + CHIP_H / 2 + 0.5)
           if (b.weight > 1 && w > 128) {
@@ -644,7 +642,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
           if (u >= 4 && v <= 120 && bw >= 4) {
             // one brick per unit of effort, laid from the ground up
             for (let i = 0; i < v; i++) {
-              ctx.fillStyle = i % 2 ? fill : shade(fill, 0.92)
+              ctx.fillStyle = fill
               rounded(ctx, bx, base - (i + 1) * u + 0.75, bw, u - 1.5, Math.min(2, u / 3))
               ctx.fill()
             }
@@ -652,8 +650,6 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
             ctx.fillStyle = fill
             rounded(ctx, bx, base - h, bw, h, Math.min(3, bw / 3))
             ctx.fill()
-            ctx.fillStyle = shade(fill, 0.8)
-            ctx.fillRect(bx, base - h, bw, Math.min(2, h))
           }
           hits.current.push({
             x: bx, y: Math.min(base - h, innerTop + innerH - 24), w: bw, h: Math.max(h, 24),
@@ -718,7 +714,7 @@ function drawHeader(
 ) {
   ctx.fillStyle = BG
   ctx.fillRect(0, 0, W, HEADER_H)
-  drawPaper(ctx, 0, 0, W, HEADER_H)
+  drawPaper(ctx, 0, 0, W, HEADER_H, X(0))
   const shadow = ctx.createLinearGradient(0, HEADER_H, 0, HEADER_H + 10)
   shadow.addColorStop(0, alpha(INK, 0.07))
   shadow.addColorStop(1, alpha(INK, 0))
@@ -744,10 +740,10 @@ function drawHeader(
       if (ppd >= TIMED_PPD) {
         ctx.textAlign = 'left'
         ctx.fillStyle = isToday ? TODAY : INK
-        ctx.font = `600 15px ${NUM}`
+        ctx.font = `${fw(600)} 15px ${NUM}`
         const label = date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })
         ctx.fillText(label, Math.max(x0 + 10, Math.min(16, x1 - 140)), 54)
-        ctx.font = `500 12px ${NUM}`
+        ctx.font = `${fw(500)} 12px ${NUM}`
         ctx.fillStyle = MUTED
         const step = [1, 2, 3, 6].find((s) => s * (ppd / 24) >= 44) ?? 6
         for (let h = step; h < 24; h += step) {
@@ -759,11 +755,11 @@ function drawHeader(
       }
       const cx = (x0 + x1) / 2
       if (ppd >= 30) {
-        ctx.font = `500 13px ${NUM}`
+        ctx.font = `${fw(500)} 13px ${NUM}`
         ctx.fillStyle = isToday ? TODAY : MUTED
         ctx.fillText(date.toLocaleDateString('en-US', { weekday: ppd >= 64 ? 'short' : 'narrow' }), cx, 52)
       }
-      ctx.font = `${isToday ? 700 : 600} ${ppd >= 30 ? 17 : 12}px ${NUM}`
+      ctx.font = `${fw(isToday ? 700 : 600)} ${ppd >= 30 ? 17 : 12}px ${NUM}`
       ctx.fillStyle = isToday ? TODAY : INK
       if (ppd >= 30 || date.getDate() % (ppd >= 18 ? 2 : 7) === 1 || date.getDate() === 1) {
         ctx.fillText(String(date.getDate()), cx, ppd >= 30 ? 75 : 72)
@@ -776,11 +772,11 @@ function drawHeader(
       const x = X(m)
       const w = X(unitNext(m, 'month')) - x
       if (d.getMonth() === 0) {
-        ctx.font = `700 15px ${NUM}`
+        ctx.font = `${fw(700)} 15px ${NUM}`
         ctx.fillStyle = INK
         ctx.fillText(String(d.getFullYear()), x + 6, 52)
       }
-      ctx.font = `500 13px ${NUM}`
+      ctx.font = `${fw(500)} 13px ${NUM}`
       ctx.fillStyle = MUTED
       const name = w >= 34 ? d.toLocaleDateString('en-US', { month: 'short' }) : w >= 10 ? d.toLocaleDateString('en-US', { month: 'narrow' }) : ''
       if (name) ctx.fillText(name, x + (w >= 34 ? 6 : 2), 75)
@@ -792,13 +788,13 @@ function drawHeader(
       const yr = new Date(y).getFullYear()
       if (yr % step !== 0) continue
       const x = X(y)
-      ctx.font = `${yr % 10 === 0 ? 700 : 600} 14px ${NUM}`
+      ctx.font = `${fw(yr % 10 === 0 ? 700 : 600)} 14px ${NUM}`
       ctx.fillStyle = INK
       ctx.fillText(String(yr), x + 5, 54)
       if (birth) {
         const age = yr - new Date(birth).getFullYear()
         if (age >= 0) {
-          ctx.font = `500 12px ${NUM}`
+          ctx.font = `${fw(500)} 12px ${NUM}`
           ctx.fillStyle = MUTED
           ctx.fillText(age === 0 ? 'born' : `${age} y`, x + 5, 74)
         }

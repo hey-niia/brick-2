@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Brick, Chapter, Goal, Settings } from './types'
-import { AHEAD, BG, CORNER, INK, LINE_STRONG, LIVED, MUTED, NUM, SANS, TODAY, alpha, drawPaper, readableInk } from './palette'
+import { AHEAD, BG, fw, CORNER, INK, LINE_STRONG, LIVED, MUTED, NUM, SANS, TODAY, alpha, drawPaper, readableInk } from './palette'
 import { DAY, birthTime, chapterLabel, chapterSpan } from './time'
 import { drawSky } from './sky'
 
@@ -233,7 +233,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.fillStyle = BG
     ctx.fillRect(0, 0, size.w, size.h)
-    drawPaper(ctx, 0, 0, size.w, size.h)
+    drawPaper(ctx, 0, 0, size.w, size.h, pan)
 
     const sw = cw - gx
     const sh = ch - gy
@@ -245,7 +245,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
     const max = Math.max(4, ...[...weeks.values()].map((w) => Math.max(...Object.entries(w).filter(([k]) => k !== 'other').map(([, v]) => v), 0)))
 
     // ages along the top
-    ctx.font = `500 11px ${NUM}`
+    ctx.font = `${fw(500)} 11px ${NUM}`
     ctx.textAlign = 'left'
     ctx.textBaseline = 'alphabetic'
     const every = cw >= 14 ? 5 : 10
@@ -310,7 +310,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
     }
 
     // chapter bars under the strip, each spanning its years
-    ctx.font = `600 12px ${SANS}`
+    ctx.font = `${fw(600)} 12px ${SANS}`
     ctx.textBaseline = 'middle'
     ctx.textAlign = 'left'
     for (const sp of spans) {

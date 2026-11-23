@@ -363,29 +363,28 @@ button { cursor: pointer; }
 .look-blocks i { width: 16px; height: 16px; display: block; }
 
 /* Poster: square, loud, black-edged */
-[data-theme="poster"] .pill, [data-theme="poster"] .composer, [data-theme="poster"] .seg, [data-theme="poster"] .today,
-[data-theme="poster"] .toast, [data-theme="poster"] .tip, [data-theme="poster"] .lane-label { border-radius: 0; }
+[data-theme="poster"] .pill, [data-theme="poster"] .tip, [data-theme="poster"] .lane-label { border-radius: 0; }
 [data-theme="poster"] .lane-title { text-transform: uppercase; letter-spacing: 0.01em; font-weight: 800; }
 [data-theme="poster"] .pill { border: 2px solid var(--ink); }
-[data-theme="poster"] .seg button { border-radius: 0; }
 
 /* Riso: typewriter on card stock */
-[data-theme="riso"] .pill, [data-theme="riso"] .composer, [data-theme="riso"] .seg, [data-theme="riso"] .today,
-[data-theme="riso"] .toast, [data-theme="riso"] .lane-label { border-radius: 3px; }
-[data-theme="riso"] .seg button { border-radius: 2px; }
+[data-theme="riso"] .pill, [data-theme="riso"] .lane-label { border-radius: 3px; }
 [data-theme="riso"] .lane-title { text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; }
 
 /* Blocks: thin mono labels, quiet corners */
-[data-theme="blocks"] .composer, [data-theme="blocks"] .seg, [data-theme="blocks"] .today, [data-theme="blocks"] .toast { border-radius: 6px; }
 [data-theme="blocks"] .lane-title { font-family: var(--num); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 500; font-size: 12px; }
 
 /* 方眼: graph paper, pixel type, hard pencil edges */
-[data-theme="hogan"] .pill, [data-theme="hogan"] .composer, [data-theme="hogan"] .seg, [data-theme="hogan"] .today,
-[data-theme="hogan"] .toast, [data-theme="hogan"] .tip, [data-theme="hogan"] .lane-label, [data-theme="hogan"] .icon,
-[data-theme="hogan"] .seg button, [data-theme="hogan"] .mic, [data-theme="hogan"] .send, [data-theme="hogan"] .title { border-radius: 0; }
+[data-theme="hogan"] .pill, [data-theme="hogan"] .tip, [data-theme="hogan"] .lane-label, [data-theme="hogan"] .icon,
+[data-theme="hogan"] .title { border-radius: 0; }
 [data-theme="hogan"] .lane-label { border: 1px solid var(--ink); background: var(--ahead); backdrop-filter: none; }
 [data-theme="hogan"] .pill { border: 1.5px solid var(--ink); }
 [data-theme="hogan"] .title { background: transparent; }
 [data-theme="hogan"] .sheet, [data-theme="hogan"] .life-ask, [data-theme="hogan"] .card { background: var(--paper); }
 [data-theme="hogan"] .life { background: transparent; }
 [data-theme="hogan"] * { font-weight: 400 !important; }
+
+/* The input and the zoom switch keep one shape in every look (the Blocks one):
+   soft square corners, a hairline edge, a low shadow. Only colours and type change. */
+.composer, .today, .seg, .toast { border-radius: 8px; box-shadow: 0 0 0 1px var(--line-strong), 0 10px 24px rgba(30, 30, 20, 0.07); }
+.seg button { border-radius: 5px; }

@@ -60,6 +60,8 @@ type Theme = {
   corner: number
   /** a thin ink line around each brick */
   outline?: boolean
+  /** brick text is always the brick's own hue, darker */
+  tonal?: boolean
   /** graph-paper cells behind everything, in px, with their line colour */
   paper?: { cell: number; line: string; major: string }
   shadow: string
@@ -88,7 +90,7 @@ export const THEMES: Record<ThemeKey, Theme> = {
     bg: '#F2F3EF', ink: '#26302A', muted: '#8E9A8F', faint: '#B8C2B9',
     line: '#E1E5DD', lineStrong: '#C9CFC5', weekend: 'rgba(60, 90, 60, 0.04)',
     today: '#4CAF5A', other: '#C3CAC0', lived: '#DDE3D8', ahead: '#FBFCF9', panel: '#FFFFFF',
-    sans: INTER, num: '"IBM Plex Mono", ui-monospace, monospace', display: INTER, displayWeight: 500, displayCase: 'none', radius: 4, corner: 0.4,
+    sans: INTER, num: '"IBM Plex Mono", ui-monospace, monospace', display: INTER, displayWeight: 500, displayCase: 'none', radius: 4, tonal: true, corner: 0.4,
     shadow: '0 0 0 1px #D3D8CF, 0 10px 24px rgba(40, 60, 40, 0.08)',
     goals: ['#F39A6B', '#F5C362', '#6EDB7C', '#9DBEF5', '#8C93D9', '#BBA0EA', '#F0AEF5'],
     chapters: ['#D9C2A7', '#BEE3C6', '#E0CFF2', '#F7E3B8', '#CFDDF5', '#F6D5E6'],
@@ -99,7 +101,7 @@ export const THEMES: Record<ThemeKey, Theme> = {
     bg: '#F4F1EA', ink: '#111111', muted: '#6B675F', faint: '#A9A49A',
     line: '#E4DFD4', lineStrong: '#CBC5B8', weekend: 'rgba(0, 0, 0, 0.035)',
     today: '#FF4B2B', other: '#BDB7AB', lived: '#DCD6CA', ahead: '#FFFFFF', panel: '#FFFFFF',
-    sans: '"Archivo", ' + INTER, num: '"Space Mono", ui-monospace, monospace', display: '"Archivo Black", "Archivo", sans-serif', displayWeight: 400, displayCase: 'uppercase', radius: 0, corner: 0,
+    sans: '"Archivo", ' + INTER, num: '"Space Mono", ui-monospace, monospace', display: '"Archivo Black", "Archivo", sans-serif', displayWeight: 400, displayCase: 'uppercase', radius: 0, tonal: true, corner: 0,
     shadow: '0 0 0 2px #111111',
     goals: ['#FF5A36', '#FFD23F', '#C6F25A', '#6F8CF5', '#1F2F8F', '#B79CF2', '#F7A8D8'],
     chapters: ['#E9B28F', '#B6E3A8', '#CDBDF5', '#FFE69A', '#A9C1F7', '#F9C6E3'],
@@ -110,7 +112,7 @@ export const THEMES: Record<ThemeKey, Theme> = {
     bg: '#EFECE6', ink: '#B5322A', muted: '#C47A72', faint: '#D9A8A2',
     line: '#E6DED6', lineStrong: '#DCC7C0', weekend: 'rgba(181, 50, 42, 0.04)',
     today: '#B5322A', other: '#D8CFC6', lived: '#E4DCD2', ahead: '#F8F5F0', panel: '#F8F5F0',
-    sans: '"Space Mono", ui-monospace, monospace', num: '"Space Mono", ui-monospace, monospace', display: '"Space Mono", monospace', displayWeight: 700, displayCase: 'uppercase', radius: 2, corner: 0.5,
+    sans: '"Space Mono", ui-monospace, monospace', num: '"Space Mono", ui-monospace, monospace', display: '"Space Mono", monospace', displayWeight: 700, displayCase: 'uppercase', radius: 2, tonal: true, corner: 0.5,
     shadow: '0 1px 0 rgba(181, 50, 42, 0.25), 0 10px 26px rgba(80, 40, 30, 0.1)',
     goals: ['#F2A7B0', '#F0DE7A', '#9FD8BE', '#A9B4E8', '#7C8CC4', '#D7B6E8', '#F6C29A'],
     chapters: ['#E8CDB7', '#CBE8DA', '#DDD0EE', '#F5ECB8', '#CDD6F2', '#F5D2CC'],
@@ -118,11 +120,11 @@ export const THEMES: Record<ThemeKey, Theme> = {
   hogan: {
     name: '方眼',
     blurb: 'graph paper, pixel type',
-    bg: '#FAF3CF', ink: '#1E1E1E', muted: '#7B7560', faint: '#B8B095',
+    bg: '#FBF7E6', ink: '#1E1E1E', muted: '#7B7560', faint: '#B8B095',
     line: 'rgba(90, 110, 140, 0.18)', lineStrong: 'rgba(60, 70, 90, 0.38)', weekend: 'rgba(120, 140, 170, 0.08)',
-    today: '#E0452B', other: '#BFB9A2', lived: '#E6DDB4', ahead: '#FFFCEB', panel: '#FFFCEB',
+    today: '#E0452B', other: '#BFB9A2', lived: '#ECE6CB', ahead: '#FFFDF5', panel: '#FFFDF5',
     sans: '"DotGothic16", ui-monospace, monospace', num: '"DotGothic16", ui-monospace, monospace', display: '"DotGothic16", monospace', displayWeight: 400, displayCase: 'none', radius: 0, corner: 0, outline: true,
-    paper: { cell: 12, line: 'rgba(110, 140, 170, 0.13)', major: 'rgba(110, 140, 170, 0.24)' },
+    paper: { cell: 12, line: 'rgba(110, 140, 170, 0.075)', major: 'rgba(110, 140, 170, 0.14)' },
     shadow: '0 0 0 1.5px #1E1E1E, 3px 3px 0 #1E1E1E',
     goals: ['#E35D45', '#E9C23F', '#5E9E7A', '#7FA9D1', '#3C4A6E', '#A58BCB', '#E79CC2'],
     chapters: ['#C9B07E', '#A9C9B6', '#C6B6DD', '#E6D58F', '#AFC3DB', '#E2B4C4'],
@@ -147,6 +149,9 @@ export let NUM = THEMES.paper.num
 export let PAPER: Theme['paper'] = undefined
 export let CORNER = 1
 export let OUTLINE = false
+/** pixel fonts have one weight; faking bold smears them */
+let FLAT = false
+export const fw = (n: number) => (FLAT ? 400 : n)
 let current: Theme = THEMES.paper
 
 export function themeOf(key: string | undefined): Theme {
@@ -160,7 +165,7 @@ export function applyTheme(key: string | undefined) {
   BG = t.bg; INK = t.ink; MUTED = t.muted; FAINT = t.faint
   LINE = t.line; LINE_STRONG = t.lineStrong; WEEKEND = t.weekend
   TODAY = t.today; OTHER = t.other; LIVED = t.lived; AHEAD = t.ahead
-  SANS = t.sans; NUM = t.num; PAPER = t.paper; CORNER = t.corner; OUTLINE = !!t.outline
+  SANS = t.sans; NUM = t.num; PAPER = t.paper; CORNER = t.corner; OUTLINE = !!t.outline; FLAT = t.displayWeight === 400 && t.sans.includes('DotGothic')
   const root = document.documentElement
   root.dataset.theme = key && key in THEMES ? key : 'paper'
   const css: Record<string, string> = {
@@ -188,11 +193,13 @@ export function themed(hex: string): string {
 }
 
 /** Graph-paper cells across a rectangle, fixed to the screen like a sheet under glass. */
-export function drawPaper(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+export function drawPaper(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, shift = 0) {
   if (!PAPER) return
   const { cell, line, major } = PAPER
-  for (let i = 0, gx = Math.ceil(x / cell) * cell; gx < x + w; gx += cell, i++) {
-    ctx.fillStyle = Math.round(gx / cell) % 5 === 0 ? major : line
+  // shift slides the sheet with the content, so its lines never crawl across the bricks
+  const off = ((shift % (cell * 5)) + cell * 5) % (cell * 5)
+  for (let gx = x - ((x - off) % cell + cell) % cell; gx < x + w; gx += cell) {
+    ctx.fillStyle = Math.round((gx - off) / cell) % 5 === 0 ? major : line
     ctx.fillRect(Math.round(gx), y, 1, h)
   }
   for (let gy = Math.ceil(y / cell) * cell; gy < y + h; gy += cell) {
@@ -210,12 +217,16 @@ function rgb(color: string): [number, number, number] {
   return [Number(m[0]), Number(m[1]), Number(m[2])]
 }
 
+/** Text on a coloured brick: the same hue, much darker on a light brick, much lighter on a dark one. */
 export function readableInk(color: string): string {
-  const [r, g, b] = rgb(color).map((v) => {
+  const base = rgb(color)
+  const [r, g, b] = base.map((v) => {
     const c = v / 255
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
   })
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.42 ? (current === THEMES.riso ? '#7A1E18' : current.ink) : '#FFFFFF'
+  if (current.tonal || 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3) return shade(color, current.tonal ? 0.38 : 0.42)
+  const m = base.map((v) => Math.round(v + (255 - v) * 0.82))
+  return `rgb(${m[0]}, ${m[1]}, ${m[2]})`
 }
 
 export function alpha(color: string, a: number): string {
