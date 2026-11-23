@@ -123,21 +123,14 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
   const left = Math.max(0, total - lived - 1)
 
   // geometry: fit the whole life between the header and the input
-  // On a wide screen the life is split into halves side by side (0–39, 40–79)
-  // when that makes the squares bigger; a phone keeps one tall column.
+  // one continuous grid, top to bottom, fitted between the header and the input
   const y0 = HEAD_TOP + headH + 16
   const availH = size.h - y0 - bottomPad - 8
-  const fit = (panels: number) => {
-    const per = Math.ceil(years / panels / 10) * 10
-    const rows = Math.min(per, years)
-    const decades = Math.ceil(rows / 10) - 1
-    const availW = size.w - 32 - panels * GUTTER - (panels - 1) * 24
-    const cs = Math.max(3, Math.min(18, availW / (WEEKS * panels), availH / (rows + decades * 0.8)))
-    return { panels, per, cs }
-  }
-  const one = fit(1)
-  const two = fit(2)
-  const { panels, per, cs } = two.cs > one.cs * 1.25 ? two : one
+  const decades = Math.ceil(years / 10) - 1
+  const availW = size.w - 32 - GUTTER
+  const cs = Math.max(3, Math.min(18, availW / WEEKS, availH / (years + decades * 0.8)))
+  const per = years
+  const panels = 1
   const gap = Math.max(1, Math.round(cs * 0.2 * 2) / 2)
   const gridW = WEEKS * cs
   const panelW = gridW + GUTTER + 24

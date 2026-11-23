@@ -47,7 +47,7 @@ Goals and bricks live only in this browser's `localStorage` (`brick2.v1`). Only 
 ## Layout
 
 - `src/Timeline.tsx` draws the timeline on a canvas. The view is two numbers, the time at the left edge and pixels per day, and everything else follows from those. It also handles wheel, pinch, Safari gesture events, inertia and hit-testing.
-- `src/LifeGrid.tsx` draws the life-in-weeks grid. On a wide screen it splits the life into two halves side by side so the squares stay big.
+- `src/LifeGrid.tsx` draws the life-in-weeks grid as one continuous column of years.
 - `src/App.tsx` is the shell: lane labels, the brick card, the toast, zoom presets and keys.
 - `src/Composer.tsx` is the input with dictation (`useDictation.ts`, from Brick 1).
 - `src/classify.ts` calls `/api/log` and falls back to `src/parse.ts` when there is no API.
