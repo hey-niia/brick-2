@@ -104,7 +104,7 @@ export const THEMES: Record<ThemeKey, Theme> = {
     sans: '"Archivo", ' + INTER, num: '"Space Mono", ui-monospace, monospace', display: '"Archivo Black", "Archivo", sans-serif', displayWeight: 400, displayCase: 'uppercase', radius: 12, tonal: true, corner: 0.7,
     shadow: '0 1px 2px rgba(40, 30, 50, 0.06), 0 8px 26px rgba(40, 30, 50, 0.1)',
     // from the grainy circles: coral, lemon, sea-glass, slate, violet, orchid, pink
-    goals: ['#E8553A', '#F2E65A', '#8FCFCB', '#9AA3B8', '#A653DD', '#E9A4EC', '#F0609E'],
+    goals: ['#E8553A', '#F2E65A', '#8FCFCB', '#9AA3B8', '#BB97D9', '#E9A4EC', '#F0609E'],
     chapters: ['#E7B3A6', '#BFE3E0', '#E8C9EE', '#F5EFA8', '#C3C8D4', '#F4B6CF'],
   },
   riso: {
@@ -130,6 +130,16 @@ export const THEMES: Record<ThemeKey, Theme> = {
     goals: ['#E35D45', '#E9C23F', '#5E9E7A', '#7FA9D1', '#3C4A6E', '#A58BCB', '#E79CC2'],
     chapters: ['#C9B07E', '#A9C9B6', '#C6B6DD', '#E6D58F', '#AFC3DB', '#E2B4C4'],
   },
+}
+
+// A look changes colours only. Type, corners and shadows are the Blocks ones everywhere.
+for (const t of Object.values(THEMES)) {
+  const b = THEMES.blocks
+  Object.assign(t, {
+    sans: b.sans, num: b.num, display: b.display, displayWeight: b.displayWeight, displayCase: b.displayCase,
+    radius: b.radius, corner: b.corner, outline: false, tonal: true,
+    shadow: `0 0 0 1px ${t.lineStrong}, 0 10px 24px rgba(40, 50, 40, 0.08)`,
+  })
 }
 
 export const THEME_KEYS = Object.keys(THEMES) as ThemeKey[]

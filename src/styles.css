@@ -329,8 +329,8 @@ button { cursor: pointer; }
 .life-head { position: absolute; top: 52px; display: flex; flex-direction: column; gap: 8px; max-width: calc(100vw - 32px); }
 .life-stat { margin: 0; font-size: 14px; line-height: 1.4; }
 .life-stat b { font-variant-numeric: tabular-nums; }
-.life-bar { height: 4px; border-radius: 2px; background: var(--line-strong); overflow: hidden; }
-.life-bar i { display: block; height: 100%; background: var(--ink); border-radius: 2px; }
+.life-bar { height: 6px; border-radius: 3px; background: var(--ahead); box-shadow: inset 0 0 0 1px var(--line-strong); overflow: hidden; }
+.life-bar i { display: block; height: 100%; background: color-mix(in srgb, var(--lived) 80%, var(--ink)); border-radius: 3px; }
 .life-legend { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 12px; }
 .life-legend button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; background: transparent; border-radius: 999px; padding: 3px 8px 3px 4px; font-weight: 600; font-size: 12px; }
 .life-legend button:hover { background: var(--hover); }
@@ -363,19 +363,16 @@ button { cursor: pointer; }
 .look-blocks i { width: 16px; height: 16px; display: block; }
 
 /* Poster: square, loud, black-edged */
-[data-theme="poster"] .lane-title { text-transform: uppercase; letter-spacing: 0.01em; font-weight: 800; }
 
 /* Riso: typewriter on card stock */
-[data-theme="riso"] .lane-title { text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; }
 
 /* Blocks: thin mono labels, quiet corners */
-[data-theme="blocks"] .lane-title { font-family: var(--num); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 500; font-size: 12px; }
+.lane-title { font-family: var(--num); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 500; font-size: 12px; }
 
 /* 方眼: graph paper, pixel type, hard pencil edges */
 [data-theme="hogan"] .title { background: transparent; }
 [data-theme="hogan"] .sheet, [data-theme="hogan"] .life-ask, [data-theme="hogan"] .card { background: var(--paper); }
 [data-theme="hogan"] .life { background: transparent; }
-[data-theme="hogan"] * { font-weight: 400 !important; }
 
 /* Every floating control, top and bottom, keeps one shape in every look (the Blocks one):
    soft rounded corners, a hairline edge, a low shadow. Only colours and type change. */
@@ -385,3 +382,10 @@ button { cursor: pointer; }
 .lane-label { border-radius: 7px; }
 .tip { border-radius: 8px; }
 .seg button { border-radius: 5px; }
+
+/* legend tags wear their colour, like the bars under the grid */
+.life-legend button.tag { border: 0; border-radius: 6px; padding: 4px 9px; gap: 7px; font-weight: 600; }
+.life-legend button.tag .muted { color: inherit; opacity: 0.75; }
+.life-legend button.tag:hover { filter: brightness(0.97); background: unset; }
+.life-legend button.tag.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--ink); }
+.life-legend:has(.tag.on) .tag:not(.on) { opacity: 0.45; }
