@@ -145,7 +145,7 @@ export default function App() {
       <header className="top">
         <div className="title">
           <h1>{mode === 'life' ? 'Your life in weeks' : info.title}</h1>
-          <span className="scale">{mode === 'life' ? 'one row per year' : info.scale}</span>
+          <span className="scale">{mode === 'life' ? 'one column per year' : info.scale}</span>
         </div>
         <div className="top-right">
           {hasSample && (

@@ -4,7 +4,8 @@ import { BG, INK, LINE_STRONG, MUTED, TODAY, alpha } from './palette'
 import { DAY, birthTime } from './time'
 
 /*
- * Your life in weeks: one row per year of age, 52 squares per row.
+ * Your life in weeks: one column per year of age, running left to right
+ * like the timeline, and 52 squares down each column, one per week.
  *
  * The strip timeline is good at "when", but squeezed to a whole life it
  * cannot answer the question this view is for — how much is behind you and
@@ -74,13 +75,12 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
     return () => ro.disconnect()
   }, [birth])
 
+  const box = useRef<HTMLDivElement>(null)
+
   useEffect(() => {
-    const el = canvas.current
+    const el = box.current
     if (!el) return
-    const ro = new ResizeObserver(() => {
-      const r = el.getBoundingClientRect()
-      setSize({ w: r.width, h: r.height })
-    })
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }))
     ro.observe(el)
     return () => ro.disconnect()
   }, [birth])
@@ -122,53 +122,52 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
   const lived = Math.min(total, nowIdx)
   const left = Math.max(0, total - lived - 1)
 
-  // geometry: fit the whole life between the header and the input
-  // one continuous grid, top to bottom, fitted between the header and the input
-  const y0 = HEAD_TOP + headH + 16
+  // geometry: years run left to right like the timeline, weeks top to bottom.
+  // If the screen is too narrow for readable squares, the grid scrolls sideways.
+  const y0 = HEAD_TOP + headH + 34
   const availH = size.h - y0 - bottomPad - 8
   const decades = Math.ceil(years / 10) - 1
-  const availW = size.w - 32 - GUTTER
-  const cs = Math.max(3, Math.min(18, availW / WEEKS, availH / (years + decades * 0.8)))
-  const per = years
-  const panels = 1
+  const span = years + decades * 0.8
+  const fitCs = Math.min(22, (size.w - 32 - GUTTER) / span, availH / WEEKS)
+  const cs = Math.max(5, fitCs)
   const gap = Math.max(1, Math.round(cs * 0.2 * 2) / 2)
-  const gridW = WEEKS * cs
-  const panelW = gridW + GUTTER + 24
-  const totalW = panels * gridW + panels * GUTTER + (panels - 1) * 24
-  const x0 = Math.round((size.w - totalW) / 2 + GUTTER)
-  const rowX = (row: number) => x0 + Math.floor(row / per) * panelW
-  const rowY = (row: number) => {
-    const r = row % per
-    return y0 + r * cs + Math.floor(r / 10) * cs * 0.8
-  }
+  const gridW = span * cs
+  const contentW = Math.max(size.w, gridW + GUTTER + 32)
+  const x0 = Math.round((contentW - gridW) / 2 + GUTTER / 2)
+  const ageX = (row: number) => x0 + row * cs + Math.floor(row / 10) * cs * 0.8
+  const weekY = (col: number) => y0 + col * cs
 
   useEffect(() => {
     const el = canvas.current
     if (!el || !birth) return
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    el.width = Math.round(size.w * dpr)
+    el.width = Math.round(contentW * dpr)
     el.height = Math.round(size.h * dpr)
     const ctx = el.getContext('2d')!
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.fillStyle = BG
-    ctx.fillRect(0, 0, size.w, size.h)
+    ctx.fillRect(0, 0, contentW, size.h)
 
     const max = Math.max(4, ...[...weeks.values()].map((w) => Math.max(...Object.entries(w).filter(([k]) => k !== 'other').map(([, v]) => v), 0)))
     const s = cs - gap
     const r = Math.min(2, s / 4)
 
     ctx.font = '500 11px Inter, system-ui, sans-serif'
+    ctx.textBaseline = 'alphabetic'
+    ctx.fillStyle = MUTED
     ctx.textAlign = 'right'
-    ctx.textBaseline = 'middle'
+    ctx.fillText('wk 1', x0 - 6, weekY(0) + s)
+    ctx.fillText('52', x0 - 6, weekY(WEEKS - 1) + s)
+    ctx.textAlign = 'left'
     for (let row = 0; row < years; row++) {
-      const y = rowY(row)
-      if (row % 10 === 0) {
-        ctx.fillStyle = MUTED
-        ctx.fillText(String(row), rowX(row) - 8, y + s / 2)
+      const x = ageX(row)
+      if (row % 10 === 0 || (cs >= 14 && row % 5 === 0)) {
+        ctx.fillStyle = row % 10 === 0 ? INK : MUTED
+        ctx.fillText(row === 0 ? 'age 0' : String(row), x, y0 - 10)
       }
       for (let col = 0; col < WEEKS; col++) {
         const i = row * WEEKS + col
-        const x = rowX(row) + col * cs
+        const y = weekY(col)
         ctx.beginPath()
         ctx.roundRect(x, y, s, s, r)
         if (i === nowIdx) {
@@ -211,7 +210,7 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
       ctx.strokeStyle = INK
       ctx.lineWidth = 1.5
       ctx.beginPath()
-      ctx.roundRect(rowX(hover.row) + hover.col * cs - 1, rowY(hover.row) - 1, s + 2, s + 2, r + 1)
+      ctx.roundRect(ageX(hover.row) - 1, weekY(hover.col) - 1, s + 2, s + 2, r + 1)
       ctx.stroke()
     }
   })
@@ -221,10 +220,11 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
     const b = canvas.current.getBoundingClientRect()
     const x = e.clientX - b.left
     const y = e.clientY - b.top
+    const col = Math.floor((y - y0) / cs)
+    if (col < 0 || col >= WEEKS) return null
     for (let row = 0; row < years; row++) {
-      const ry = rowY(row)
-      const col = Math.floor((x - rowX(row)) / cs)
-      if (y >= ry && y < ry + cs && col >= 0 && col < WEEKS) return { row, col }
+      const ax = ageX(row)
+      if (x >= ax && x < ax + cs) return { row, col }
     }
     return null
   }
@@ -247,6 +247,8 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
   })
+
+  useScrollToNow(box, contentW > size.w ? ageX(nowCell.row) - size.w / 2 : 0)
 
   if (!birth) {
     return (
@@ -272,11 +274,26 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
   const hc = hover ? cellAt(birth, hover.row, hover.col) : null
   const hw = hover ? weeks.get(hover.row * WEEKS + hover.col) : undefined
   const pct = Math.round((lived / total) * 100)
-  const headW = Math.min(size.w - 32, Math.max(totalW, 340))
-  const headLeft = Math.max(16, Math.min(x0 - GUTTER, size.w - 16 - headW))
+  const tip = hover && hc ? (
+        <div className="tip" style={{ left: ageX(hover.row) + cs / 2, top: weekY(hover.col) }}>
+          <b>Age {hover.row} · week {hover.col + 1}</b>
+          <span className="muted">
+            {new Date(hc.start).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })} – {new Date(hc.end - DAY).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}
+          </span>
+          {hw
+            ? Object.entries(hw).map(([k, v]) => (
+                <span key={k}>{goals.find((g) => g.id === k)?.title ?? 'Everything else'}: {v}</span>
+              ))
+            : <span className="muted">{hc.start > now ? 'ahead of you' : 'no bricks'}</span>}
+        </div>
+  ) : null
+
+  const headW = Math.min(size.w - 32, Math.max(gridW + GUTTER, 340))
+  const headLeft = contentW > size.w ? 16 : Math.max(16, Math.min(x0 - GUTTER, size.w - 16 - headW))
 
   return (
     <div className="life">
+     <div className="life-scroll" ref={box}>
       <canvas
         ref={canvas}
         className="life-canvas"
@@ -286,8 +303,10 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
           const at = locate(e)
           if (at) onOpen(cellAt(birth, at.row, at.col).start, 'week')
         }}
-        style={{ cursor: hover ? 'pointer' : 'default' }}
+        style={{ cursor: hover ? 'pointer' : 'default', width: contentW }}
       />
+      {tip}
+     </div>
 
       <div ref={head} className="life-head" style={{ left: headLeft, width: headW }}>
         <p className="life-stat">
@@ -309,19 +328,15 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
         </div>
       </div>
 
-      {hover && hc && (
-        <div className="tip" style={{ left: rowX(hover.row) + hover.col * cs + cs / 2, top: rowY(hover.row) }}>
-          <b>Age {hover.row} · week {hover.col + 1}</b>
-          <span className="muted">
-            {new Date(hc.start).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })} – {new Date(hc.end - DAY).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}
-          </span>
-          {hw
-            ? Object.entries(hw).map(([k, v]) => (
-                <span key={k}>{goals.find((g) => g.id === k)?.title ?? 'Everything else'}: {v}</span>
-              ))
-            : <span className="muted">{hc.start > now ? 'ahead of you' : 'no bricks'}</span>}
-        </div>
-      )}
     </div>
   )
+}
+
+function useScrollToNow(box: React.RefObject<HTMLDivElement | null>, x: number) {
+  const done = useRef(false)
+  useEffect(() => {
+    if (done.current || !box.current || x <= 0) return
+    done.current = true
+    box.current.scrollLeft = x
+  }, [box, x])
 }
