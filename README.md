@@ -1,6 +1,6 @@
 # Brick 2.0
 
-Your calendar as one continuous strip of time, with your effort toward your goals laid on it as bricks.
+Your calendar as one continuous strip of time, in the spirit of [TimeLiiine](https://timeliiine.com), with your effort toward your goals laid on it as bricks.
 
 Brick 1 was a goal tracker with a wall per goal. Brick 2 keeps the idea and changes the picture: everything you do goes on a timeline you can pinch from a single day out to your whole life, and each goal gets its own lane. Zoomed in, a brick is a labelled chip in its day, like a calendar event. Zoomed out, a goal's bricks stack into columns per week, month or year, so you can see the shape of your effort over years. Is the job hunt steady or in bursts? Did German stop for a whole summer? How much have you put in so far?
 
