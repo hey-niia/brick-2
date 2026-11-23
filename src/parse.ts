@@ -15,13 +15,19 @@ const PARTS: [RegExp, number][] = [
   [/\bnight\b|вночі|ніч/i, 22],
 ]
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+/** Ukrainian weekday stems, Sunday first, matching any case ending: неділю, понеділка, середу… */
+const WEEKDAYS_UK = ['неділ', 'понеділ', 'вівтор', 'серед', 'четвер', 'п.ятниц', 'субот']
+const WEEKEND = /\b(?:on the |this |last |over the )?weekend\b|на вихідних|у вихідні|в вихідні|минулих вихідних|вихідними/i
 const BIG = /\b(appl(y|ied)|sent|submitted|signed|paid|booked|registered|passed|published|launched|shipped)\b|подала|відправила|підписала|оплатила/i
 
 function stems(s: string): string[] {
   return s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 4).map((w) => w.slice(0, 5))
 }
 
-const TIME_LEAD = /^(?:and\s+|then\s+|also\s+)?(?:(?:this|yesterday|today|tomorrow|in the|on)\s+(?:morning|afternoon|evening|night|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|yesterday|today|tonight|this morning|at lunch|after lunch|at \d{1,2}(?::\d{2})?\s*(?:am|pm)?|вчора(?:\s+\S+)?|сьогодні|зранку|вранці|ввечері)[\s,:]*/i
+const TIME_LEAD = /^(?:and\s+|then\s+|also\s+)?(?:(?:this|yesterday|today|tomorrow|in the|on)\s+(?:morning|afternoon|evening|night|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|yesterday|today|tonight|this morning|at lunch|after lunch|at \d{1,2}(?::\d{2})?\s*(?:am|pm)?|(?:on the |this |last |over the )?weekend|на вихідних|у вихідні|в вихідні|минулих вихідних|вчора(?:\s+\S+)?|сьогодні|зранку|вранці|ввечері)[\s,:]*/i
+
+/** Day and part-of-day words that can open a sentence: "on Saturday", "у середу", "morning". */
+const LEAD_WORD = /^(?:(?:on|this|last|in the|у|в|на|минулої|минулого|минулу)\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|morning|afternoon|evening|night|понеділ\S*|вівтор\S*|серед\S*|середу|четвер\S*|п.ятниц\S*|субот\S*|неділ\S*|ранку|вранці|зранку|ввечері|вдень)[\s,:]*/i
 
 /** "This morning I applied for a job, and yesterday evening I ran" → two notes. */
 export function parseNote(text: string, goals: Goal[], now = Date.now()): Draft[] {
@@ -44,10 +50,15 @@ export function parseLocally(text: string, goals: Goal[], now = Date.now()): Dra
   let day = startOfDay(now)
   if (/day before yesterday|позавчора/.test(lower)) day -= 2 * DAY
   else if (/yesterday|вчора/.test(lower)) day -= DAY
-  else if (/last week|минулого тижня/.test(lower)) day -= 7 * DAY
-  else {
-    const w = WEEKDAYS.findIndex((d) => lower.includes(d))
-    if (w >= 0) day -= (((new Date(now).getDay() - w) + 7) % 7) * DAY
+  else if (WEEKEND.test(lower)) {
+    // the weekend just gone, or this one if it's the weekend now: its Saturday
+    const wd = new Date(now).getDay()
+    day -= (wd === 6 ? 0 : wd === 0 ? 1 : wd + 1) * DAY
+  } else {
+    let w = WEEKDAYS.findIndex((d) => lower.includes(d))
+    if (w < 0) w = WEEKDAYS_UK.findIndex((d) => new RegExp(d).test(lower))
+    if (w >= 0) day -= (((new Date(now).getDay() - w) + 7) % 7 || (/last|минул/.test(lower) ? 7 : 0)) * DAY
+    else if (/last week|минулого тижня/.test(lower)) day -= 7 * DAY
   }
 
   let hour: number | null = null
@@ -76,7 +87,13 @@ export function parseLocally(text: string, goals: Goal[], now = Date.now()): Dra
     goalId = goals.find((g) => /job|work|career|робот/i.test(g.title))?.id ?? null
   }
 
-  const bit = text.trim().replace(TIME_LEAD, '').replace(/^i\s+(?:did\s+|was\s+|have\s+|had\s+)?/i, '').replace(/[.!]+$/, '')
+  let lead = text.trim()
+  for (let i = 0; i < 4; i++) {
+    const next = lead.replace(TIME_LEAD, '').replace(LEAD_WORD, '')
+    if (next === lead) break
+    lead = next
+  }
+  const bit = lead.replace(/^i\s+(?:did\s+|was\s+|have\s+|had\s+)?/i, '').replace(/[.!]+$/, '')
   return {
     goalId,
     text,

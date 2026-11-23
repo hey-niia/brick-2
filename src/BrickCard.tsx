@@ -43,14 +43,6 @@ export function BrickCard({ brick, goal, goals, x, y, onEdit, onRemove, onClose 
           <option value="">Everything else</option>
         </select>
       </div>
-      <div className="card-row">
-        <label>Weight</label>
-        <div className="weights">
-          {[1, 2, 3, 5, 8].map((w) => (
-            <button key={w} className={brick.weight === w ? 'on' : ''} onClick={() => onEdit({ weight: w })}>{w}</button>
-          ))}
-        </div>
-      </div>
       <div className="card-foot">
         <button className="link danger" onClick={onRemove}>Remove brick</button>
         <button className="link" onClick={onClose}>Done</button>
