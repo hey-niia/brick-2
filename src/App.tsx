@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { THEMES, THEME_KEYS, applyTheme, themeOf, themed } from './palette'
+import { THEMES, THEME_KEYS, applyTheme, baseIn, themeOf, themed } from './palette'
 import { LifeGrid } from './LifeGrid'
 import { Timeline, presetView, type Hover, type Info, type Lane, type Pick, type Preset, type TimelineHandle } from './Timeline'
 import { Composer } from './Composer'
@@ -50,8 +50,8 @@ export default function App() {
   }
 
   // goals and chapters keep their Paper colour in storage and wear the look's version on screen
-  const goals = useMemo(() => state.goals.map((g) => ({ ...g, color: themed(g.color) })), [state.goals, theme])
-  const chapters = useMemo(() => state.chapters.map((c) => ({ ...c, color: themed(c.color) })), [state.chapters, theme])
+  const goals = useMemo(() => state.goals.map((g) => ({ ...g, color: themed(baseIn(g, theme)) })), [state.goals, theme])
+  const chapters = useMemo(() => state.chapters.map((c) => ({ ...c, color: themed(baseIn(c, theme)) })), [state.chapters, theme])
 
   function choose(p: Preset) {
     setPick(null)

@@ -120,7 +120,7 @@ export const THEMES: Record<ThemeKey, Theme> = {
   },
   hogan: {
     name: '方眼',
-    blurb: 'graph paper, pixel type',
+    blurb: 'graph paper, soft ink',
     bg: '#FBF7E6', ink: '#1E1E1E', muted: '#7B7560', faint: '#B8B095',
     line: 'rgba(90, 110, 140, 0.18)', lineStrong: 'rgba(60, 70, 90, 0.38)', weekend: 'rgba(120, 140, 170, 0.08)',
     today: '#E0452B', other: '#BFB9A2', lived: '#ECE6CB', ahead: '#FFFDF5', panel: '#FFFDF5',
@@ -201,6 +201,11 @@ export function themed(hex: string): string {
   const c = CHAPTER_COLORS.findIndex((x) => x === up)
   if (c >= 0) return current.chapters[c] ?? hex
   return hex
+}
+
+/** The base colour an item wears in a look: its own pick for that look, else its default. */
+export function baseIn(item: { color: string; looks?: Record<string, string> }, look: string): string {
+  return item.looks?.[look] ?? item.color
 }
 
 /** Graph-paper cells across a rectangle, fixed to the screen like a sheet under glass. */

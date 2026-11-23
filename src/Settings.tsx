@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import type { State } from './types'
-import { CHAPTER_COLORS, GOAL_COLORS, THEMES, THEME_KEYS, themed } from './palette'
+import { CHAPTER_COLORS, GOAL_COLORS, THEMES, THEME_KEYS, baseIn, themed } from './palette'
 import { uid, useStore } from './store'
 
 type Actions = ReturnType<typeof useStore>[1]
@@ -35,6 +35,8 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife }
     }
   }
 
+  // colours picked here belong to the current look only
+  const look = state.settings.theme ?? 'paper'
   const free = GOAL_COLORS.find((c) => !state.goals.some((g) => g.color === c)) ?? GOAL_COLORS[0]
 
   return (
@@ -71,14 +73,14 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife }
               <input
                 value={g.title}
                 onChange={(e) => act.saveGoal({ ...g, title: e.target.value })}
-                style={{ borderColor: themed(g.color) }}
+                style={{ borderColor: themed(baseIn(g, look)) }}
               />
               <span className="goal-total">{totals[g.id] ?? 0}</span>
               <button className="link danger" onClick={() => confirm(`Remove “${g.title}”? Its bricks move to Everything else.`) && act.dropGoal(g.id)}>Remove</button>
             </div>
             <div className="swatches">
               {GOAL_COLORS.map((c) => (
-                <button key={c} className={c === g.color ? 'on' : ''} style={{ background: themed(c) }} onClick={() => act.saveGoal({ ...g, color: c })} aria-label={`Colour ${c}`} />
+                <button key={c} className={c === baseIn(g, look) ? 'on' : ''} style={{ background: themed(c) }} onClick={() => act.saveGoal({ ...g, looks: { ...g.looks, [look]: c } })} aria-label={`Colour ${c}`} />
               ))}
             </div>
           </div>
@@ -97,7 +99,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife }
           return (
             <div key={c.id} className="goal-row">
               <div className="goal-line">
-                <input value={c.title} onChange={(e) => act.saveChapter({ ...c, title: e.target.value })} style={{ borderColor: themed(c.color) }} />
+                <input value={c.title} onChange={(e) => act.saveChapter({ ...c, title: e.target.value })} style={{ borderColor: themed(baseIn(c, look)) }} />
                 <button className="link danger" onClick={() => act.dropChapter(c.id)}>Remove</button>
               </div>
               <div className="chapter-span">
@@ -137,7 +139,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife }
               </div>
               <div className="swatches">
                 {CHAPTER_COLORS.map((col) => (
-                  <button key={col} className={col === c.color ? 'on' : ''} style={{ background: themed(col) }} onClick={() => act.saveChapter({ ...c, color: col })} aria-label={`Colour ${col}`} />
+                  <button key={col} className={col === baseIn(c, look) ? 'on' : ''} style={{ background: themed(col) }} onClick={() => act.saveChapter({ ...c, looks: { ...c.looks, [look]: col } })} aria-label={`Colour ${col}`} />
                 ))}
               </div>
             </div>

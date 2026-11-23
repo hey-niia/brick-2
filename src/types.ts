@@ -2,6 +2,8 @@ export type Goal = {
   id: string
   title: string
   color: string
+  /** a colour picked in one look stays in that look: look → base (Paper) colour */
+  looks?: Record<string, string>
   createdAt: number
 }
 
@@ -30,6 +32,7 @@ export type Chapter = {
   id: string
   title: string
   color: string
+  looks?: Record<string, string>
   note?: string
   fromAge?: number
   toAge?: number
