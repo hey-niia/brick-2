@@ -46,6 +46,8 @@ type Props = {
   onInfo(info: Info): void
   onPick(pick: Pick | null): void
   onHover(h: Hover): void
+  /** pinching out past a whole century: hand over to the life grid */
+  onZoomedOut?(): void
 }
 
 type Hit = { x: number; y: number; w: number; h: number; brick?: Brick; lines?: string[] }
@@ -190,9 +192,20 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
     request()
   }
 
+  const overflow = useRef(1)
+
   function zoomAt(x: number, f: number) {
     anim.current = null
     const v = view.current
+    if (f < 1 && v.ppd <= minPpd(size.current.w) * 1.001) {
+      overflow.current *= f
+      if (overflow.current < 0.6) {
+        overflow.current = 1
+        live.current.onZoomedOut?.()
+      }
+      return
+    }
+    overflow.current = 1
     const t = v.left + (x / v.ppd) * DAY
     const ppd = Math.min(MAX_PPD, Math.max(minPpd(size.current.w), v.ppd * f))
     view.current = clampView({ ppd, left: t - (x / ppd) * DAY })

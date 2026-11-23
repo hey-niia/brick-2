@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Timeline, type Hover, type Info, type Lane, type Pick, type Preset, type TimelineHandle } from './Timeline'
+import { LifeGrid } from './LifeGrid'
+import { Timeline, presetView, type Hover, type Info, type Lane, type Pick, type Preset, type TimelineHandle } from './Timeline'
 import { Composer } from './Composer'
 import { BrickCard } from './BrickCard'
 import { SettingsSheet } from './Settings'
@@ -29,6 +30,20 @@ export default function App() {
   const [busy, setBusy] = useState(false)
   const [sheet, setSheet] = useState(false)
   const [narrow, setNarrow] = useState(() => window.innerWidth < 720)
+  const [mode, setMode] = useState<'timeline' | 'life'>('timeline')
+
+  function choose(p: Preset) {
+    setPick(null)
+    setHover(null)
+    if (p === 'life') { setMode('life'); return }
+    setMode('timeline')
+    tl.current?.preset(p)
+  }
+
+  function openAt(t: number, zoom: 'week' | 'year') {
+    setMode('timeline')
+    tl.current?.goTo(t, presetView(zoom, window.innerWidth, state.settings).ppd)
+  }
 
   useEffect(() => {
     const on = () => setNarrow(window.innerWidth < 720)
@@ -54,15 +69,16 @@ export default function App() {
       const tag = (e.target as HTMLElement).tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || e.metaKey || e.ctrlKey) return
       const p = PRESETS.find((x) => x.hint === e.key)
-      if (p) tl.current?.preset(p.key)
-      else if (e.key === 't') tl.current?.goTo(Date.now())
+      if (p) choose(p.key)
+      else if (e.key === 't') { setMode('timeline'); tl.current?.goTo(Date.now()) }
       else if (e.key === '=' || e.key === '+') tl.current?.zoomBy(1.6)
       else if (e.key === '-') tl.current?.zoomBy(1 / 1.6)
       else if (e.key === 'Escape') { setPick(null); setSheet(false) }
     }
     window.addEventListener('keydown', on)
     return () => window.removeEventListener('keydown', on)
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.settings])
 
   useEffect(() => {
     if (!toast) return
@@ -111,12 +127,25 @@ export default function App() {
         onInfo={setInfo}
         onPick={setPick}
         onHover={setHover}
+        onZoomedOut={() => { setPick(null); setHover(null); setMode('life') }}
       />
+
+      {mode === 'life' && (
+        <LifeGrid
+          goals={state.goals}
+          bricks={state.bricks}
+          settings={state.settings}
+          bottomPad={narrow ? 150 : 96}
+          onOpen={openAt}
+          onBirth={(birth) => act.settings({ birth })}
+          onLifespan={(lifespan) => act.settings({ lifespan })}
+        />
+      )}
 
       <header className="top">
         <div className="title">
-          <h1>{info.title}</h1>
-          <span className="scale">{info.scale}</span>
+          <h1>{mode === 'life' ? 'Your life in weeks' : info.title}</h1>
+          <span className="scale">{mode === 'life' ? 'one row per year' : info.scale}</span>
         </div>
         <div className="top-right">
           {hasSample && (
@@ -130,7 +159,7 @@ export default function App() {
         </div>
       </header>
 
-      {lanes.map((l) => (
+      {mode === 'timeline' && lanes.map((l) => (
         <div key={l.key} className="lane-label" style={{ top: l.top + 7 }}>
           <span className="dot" style={{ background: l.color }} />
           <span className="lane-title">{l.title}</span>
@@ -143,14 +172,14 @@ export default function App() {
         </div>
       ))}
 
-      {state.goals.length === 0 && (
+      {mode === 'timeline' && state.goals.length === 0 && (
         <div className="empty">
           <p>Name up to three goals, then tell Brick what you did.</p>
           <button className="pill solid" onClick={() => setSheet(true)}>Set your goals</button>
         </div>
       )}
 
-      {hover && (
+      {mode === 'timeline' && hover && (
         <div className="tip" style={{ left: hover.x, top: hover.y }}>
           <b>{hover.lines[1]}</b>
           <span>{hover.lines[0]}</span>
@@ -174,10 +203,10 @@ export default function App() {
       <footer className={`bottom ${narrow ? 'narrow' : ''}`}>
         <Composer busy={busy} onSubmit={submit} goals={state.goals} />
         <nav className="zoom" aria-label="Zoom">
-          <button className="today" onClick={() => tl.current?.goTo(Date.now())} title="Today (T)">Today</button>
+          <button className="today" onClick={() => { setMode('timeline'); tl.current?.goTo(Date.now()) }} title="Today (T)">Today</button>
           <div className="seg">
             {PRESETS.map((p) => (
-              <button key={p.key} onClick={() => tl.current?.preset(p.key)} title={`${p.label} (${p.hint})`}>
+              <button key={p.key} className={mode === 'life' && p.key === 'life' ? 'on' : ''} onClick={() => choose(p.key)} title={`${p.label} (${p.hint})`}>
                 {p.label}
               </button>
             ))}
@@ -199,7 +228,7 @@ export default function App() {
           hasSample={hasSample}
           act={act}
           onClose={() => setSheet(false)}
-          onLife={() => { setSheet(false); setTimeout(() => tl.current?.preset('life'), 50) }}
+          onLife={() => { setSheet(false); choose('life') }}
         />
       )}
     </div>

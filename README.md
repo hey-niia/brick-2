@@ -20,7 +20,9 @@ Brick 1 was a goal tracker with a wall per goal. Brick 2 keeps the idea and chan
 | Weeks | chips stacked in day columns, weekends shaded |
 | Months | a stack of bricks per day |
 | Year | a wall of bricks per week |
-| Life | a column per year across your whole life; years before birth and after the span are hatched, and every year shows your age |
+| Life | your life in weeks: one row per year of age, 52 squares per row. Lived weeks are filled, the weeks ahead are empty, and a week where you worked toward a goal takes that goal's colour, deeper the more you did. The header says how many weeks you have lived and about how many are left. |
+
+Pinch out past the widest timeline zoom and you land in the Life grid. Click a week, or pinch in, to go back to the timeline at that point. Tap a goal in the Life legend to show only that goal's weeks.
 
 Keys: `1`–`5` jump between scales, `T` goes to today, `+`/`-` zoom, `/` focuses the input.
 
@@ -45,6 +47,7 @@ Goals and bricks live only in this browser's `localStorage` (`brick2.v1`). Only 
 ## Layout
 
 - `src/Timeline.tsx` draws the timeline on a canvas. The view is two numbers, the time at the left edge and pixels per day, and everything else follows from those. It also handles wheel, pinch, Safari gesture events, inertia and hit-testing.
+- `src/LifeGrid.tsx` draws the life-in-weeks grid. On a wide screen it splits the life into two halves side by side so the squares stay big.
 - `src/App.tsx` is the shell: lane labels, the brick card, the toast, zoom presets and keys.
 - `src/Composer.tsx` is the input with dictation (`useDictation.ts`, from Brick 1).
 - `src/classify.ts` calls `/api/log` and falls back to `src/parse.ts` when there is no API.
