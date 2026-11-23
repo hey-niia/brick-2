@@ -44,6 +44,8 @@ export type Settings = {
   /** YYYY-MM-DD, used for the life view */
   birth: string | null
   lifespan: number
+  /** the look: paper, blocks, poster, riso, hogan */
+  theme?: string
 }
 
 export type State = {

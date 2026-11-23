@@ -1,12 +1,11 @@
-export const BG = '#F7F6F2'
-export const INK = '#1C1B19'
-export const MUTED = '#8C887E'
-export const FAINT = '#B9B5AB'
-export const LINE = '#ECE9E2'
-export const LINE_STRONG = '#D5D1C7'
-export const WEEKEND = 'rgba(40, 36, 28, 0.035)'
-export const TODAY = '#EF5A4C'
-export const OTHER = '#B7B3A8'
+/*
+ * Colours and type, swappable as a whole look.
+ *
+ * The canvas code imports BG, INK, SANS, NUM… from here. They are live
+ * module bindings, so applyTheme() changes them in place and the next frame
+ * is drawn in the new look. Goal and chapter colours are stored as the Paper
+ * inks; each look maps them, by position, to its own set (see themed()).
+ */
 
 /** Brick's own inks, plus two brighter ones for a goal that wants to shout. */
 export const GOAL_COLORS = [
@@ -29,23 +28,203 @@ export const CHAPTER_COLORS = [
   '#C98473', // terracotta
 ] as const
 
-export function readableInk(hex: string): string {
-  const n = parseInt(hex.slice(1), 16)
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+export type ThemeKey = 'paper' | 'blocks' | 'poster' | 'riso' | 'hogan'
+
+type Theme = {
+  name: string
+  blurb: string
+  bg: string
+  ink: string
+  muted: string
+  faint: string
+  line: string
+  lineStrong: string
+  weekend: string
+  today: string
+  other: string
+  /** a lived week with nothing on it */
+  lived: string
+  /** a week still ahead */
+  ahead: string
+  panel: string
+  /** body text and chips */
+  sans: string
+  /** every number: dates, ages, counts */
+  num: string
+  /** the title */
+  display: string
+  displayWeight: number
+  displayCase: 'none' | 'uppercase'
+  radius: number
+  /** how round bricks are, 1 = Paper */
+  corner: number
+  /** a thin ink line around each brick */
+  outline?: boolean
+  /** graph-paper cells behind everything, in px, with their line colour */
+  paper?: { cell: number; line: string; major: string }
+  shadow: string
+  goals: readonly string[]
+  chapters: readonly string[]
+}
+
+const MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace'
+const INTER = 'Inter, system-ui, -apple-system, sans-serif'
+
+export const THEMES: Record<ThemeKey, Theme> = {
+  paper: {
+    name: 'Paper',
+    blurb: 'warm and quiet',
+    bg: '#F7F6F2', ink: '#1C1B19', muted: '#8C887E', faint: '#B9B5AB',
+    line: '#ECE9E2', lineStrong: '#D5D1C7', weekend: 'rgba(40, 36, 28, 0.035)',
+    today: '#EF5A4C', other: '#B7B3A8', lived: '#D9D4C9', ahead: '#FFFFFF', panel: '#FFFFFF',
+    sans: INTER, num: MONO, display: INTER, displayWeight: 700, displayCase: 'none', radius: 14, corner: 1,
+    shadow: '0 1px 2px rgba(40, 36, 28, 0.06), 0 8px 28px rgba(40, 36, 28, 0.1)',
+    goals: GOAL_COLORS,
+    chapters: CHAPTER_COLORS,
+  },
+  blocks: {
+    name: 'Blocks',
+    blurb: 'mint, lilac, peach',
+    bg: '#F2F3EF', ink: '#26302A', muted: '#8E9A8F', faint: '#B8C2B9',
+    line: '#E1E5DD', lineStrong: '#C9CFC5', weekend: 'rgba(60, 90, 60, 0.04)',
+    today: '#4CAF5A', other: '#C3CAC0', lived: '#DDE3D8', ahead: '#FBFCF9', panel: '#FFFFFF',
+    sans: INTER, num: '"IBM Plex Mono", ui-monospace, monospace', display: INTER, displayWeight: 500, displayCase: 'none', radius: 4, corner: 0.4,
+    shadow: '0 0 0 1px #D3D8CF, 0 10px 24px rgba(40, 60, 40, 0.08)',
+    goals: ['#F39A6B', '#F5C362', '#6EDB7C', '#9DBEF5', '#8C93D9', '#BBA0EA', '#F0AEF5'],
+    chapters: ['#D9C2A7', '#BEE3C6', '#E0CFF2', '#F7E3B8', '#CFDDF5', '#F6D5E6'],
+  },
+  poster: {
+    name: 'Poster',
+    blurb: 'loud colour blocks',
+    bg: '#F4F1EA', ink: '#111111', muted: '#6B675F', faint: '#A9A49A',
+    line: '#E4DFD4', lineStrong: '#CBC5B8', weekend: 'rgba(0, 0, 0, 0.035)',
+    today: '#FF4B2B', other: '#BDB7AB', lived: '#DCD6CA', ahead: '#FFFFFF', panel: '#FFFFFF',
+    sans: '"Archivo", ' + INTER, num: '"Space Mono", ui-monospace, monospace', display: '"Archivo Black", "Archivo", sans-serif', displayWeight: 400, displayCase: 'uppercase', radius: 0, corner: 0,
+    shadow: '0 0 0 2px #111111',
+    goals: ['#FF5A36', '#FFD23F', '#C6F25A', '#6F8CF5', '#1F2F8F', '#B79CF2', '#F7A8D8'],
+    chapters: ['#E9B28F', '#B6E3A8', '#CDBDF5', '#FFE69A', '#A9C1F7', '#F9C6E3'],
+  },
+  riso: {
+    name: 'Riso',
+    blurb: 'red ink on pastel card',
+    bg: '#EFECE6', ink: '#B5322A', muted: '#C47A72', faint: '#D9A8A2',
+    line: '#E6DED6', lineStrong: '#DCC7C0', weekend: 'rgba(181, 50, 42, 0.04)',
+    today: '#B5322A', other: '#D8CFC6', lived: '#E4DCD2', ahead: '#F8F5F0', panel: '#F8F5F0',
+    sans: '"Space Mono", ui-monospace, monospace', num: '"Space Mono", ui-monospace, monospace', display: '"Space Mono", monospace', displayWeight: 700, displayCase: 'uppercase', radius: 2, corner: 0.5,
+    shadow: '0 1px 0 rgba(181, 50, 42, 0.25), 0 10px 26px rgba(80, 40, 30, 0.1)',
+    goals: ['#F2A7B0', '#F0DE7A', '#9FD8BE', '#A9B4E8', '#7C8CC4', '#D7B6E8', '#F6C29A'],
+    chapters: ['#E8CDB7', '#CBE8DA', '#DDD0EE', '#F5ECB8', '#CDD6F2', '#F5D2CC'],
+  },
+  hogan: {
+    name: '方眼',
+    blurb: 'graph paper, pixel type',
+    bg: '#FAF3CF', ink: '#1E1E1E', muted: '#7B7560', faint: '#B8B095',
+    line: 'rgba(90, 110, 140, 0.18)', lineStrong: 'rgba(60, 70, 90, 0.38)', weekend: 'rgba(120, 140, 170, 0.08)',
+    today: '#E0452B', other: '#BFB9A2', lived: '#E6DDB4', ahead: '#FFFCEB', panel: '#FFFCEB',
+    sans: '"DotGothic16", ui-monospace, monospace', num: '"DotGothic16", ui-monospace, monospace', display: '"DotGothic16", monospace', displayWeight: 400, displayCase: 'none', radius: 0, corner: 0, outline: true,
+    paper: { cell: 12, line: 'rgba(110, 140, 170, 0.13)', major: 'rgba(110, 140, 170, 0.24)' },
+    shadow: '0 0 0 1.5px #1E1E1E, 3px 3px 0 #1E1E1E',
+    goals: ['#E35D45', '#E9C23F', '#5E9E7A', '#7FA9D1', '#3C4A6E', '#A58BCB', '#E79CC2'],
+    chapters: ['#C9B07E', '#A9C9B6', '#C6B6DD', '#E6D58F', '#AFC3DB', '#E2B4C4'],
+  },
+}
+
+export const THEME_KEYS = Object.keys(THEMES) as ThemeKey[]
+
+export let BG = THEMES.paper.bg
+export let INK = THEMES.paper.ink
+export let MUTED = THEMES.paper.muted
+export let FAINT = THEMES.paper.faint
+export let LINE = THEMES.paper.line
+export let LINE_STRONG = THEMES.paper.lineStrong
+export let WEEKEND = THEMES.paper.weekend
+export let TODAY = THEMES.paper.today
+export let OTHER = THEMES.paper.other
+export let LIVED = THEMES.paper.lived
+export let AHEAD = THEMES.paper.ahead
+export let SANS = THEMES.paper.sans
+export let NUM = THEMES.paper.num
+export let PAPER: Theme['paper'] = undefined
+export let CORNER = 1
+export let OUTLINE = false
+let current: Theme = THEMES.paper
+
+export function themeOf(key: string | undefined): Theme {
+  return THEMES[(key as ThemeKey)] ?? THEMES.paper
+}
+
+/** Switch the whole look: canvas inks, fonts and the CSS variables. */
+export function applyTheme(key: string | undefined) {
+  const t = themeOf(key)
+  current = t
+  BG = t.bg; INK = t.ink; MUTED = t.muted; FAINT = t.faint
+  LINE = t.line; LINE_STRONG = t.lineStrong; WEEKEND = t.weekend
+  TODAY = t.today; OTHER = t.other; LIVED = t.lived; AHEAD = t.ahead
+  SANS = t.sans; NUM = t.num; PAPER = t.paper; CORNER = t.corner; OUTLINE = !!t.outline
+  const root = document.documentElement
+  root.dataset.theme = key && key in THEMES ? key : 'paper'
+  const css: Record<string, string> = {
+    '--bg': t.bg, '--ink': t.ink, '--muted': t.muted, '--faint': t.faint, '--line': t.line,
+    '--line-strong': t.lineStrong, '--panel': t.panel, '--today': t.today, '--lived': t.lived,
+    '--ahead': t.ahead, '--sans': t.sans, '--num': t.num, '--display': t.display,
+    '--display-weight': String(t.displayWeight), '--display-case': t.displayCase,
+    '--radius': `${t.radius}px`, '--shadow': t.shadow,
+    '--paper': t.paper
+      ? `linear-gradient(${t.paper.line} 1px, transparent 1px) 0 0 / ${t.paper.cell}px ${t.paper.cell}px, linear-gradient(90deg, ${t.paper.line} 1px, transparent 1px) 0 0 / ${t.paper.cell}px ${t.paper.cell}px, ${t.bg}`
+      : t.bg,
+  }
+  for (const [k, v] of Object.entries(css)) root.style.setProperty(k, v)
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.bg)
+}
+
+/** A stored (Paper) goal or chapter colour, in the current look. */
+export function themed(hex: string): string {
+  const up = hex.toUpperCase()
+  const g = GOAL_COLORS.findIndex((c) => c === up)
+  if (g >= 0) return current.goals[g] ?? hex
+  const c = CHAPTER_COLORS.findIndex((x) => x === up)
+  if (c >= 0) return current.chapters[c] ?? hex
+  return hex
+}
+
+/** Graph-paper cells across a rectangle, fixed to the screen like a sheet under glass. */
+export function drawPaper(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  if (!PAPER) return
+  const { cell, line, major } = PAPER
+  for (let i = 0, gx = Math.ceil(x / cell) * cell; gx < x + w; gx += cell, i++) {
+    ctx.fillStyle = Math.round(gx / cell) % 5 === 0 ? major : line
+    ctx.fillRect(Math.round(gx), y, 1, h)
+  }
+  for (let gy = Math.ceil(y / cell) * cell; gy < y + h; gy += cell) {
+    ctx.fillStyle = Math.round(gy / cell) % 5 === 0 ? major : line
+    ctx.fillRect(x, Math.round(gy), w, 1)
+  }
+}
+
+function rgb(color: string): [number, number, number] {
+  if (color.startsWith('#')) {
+    const n = parseInt(color.slice(1), 16)
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+  }
+  const m = color.match(/[\d.]+/g) ?? ['0', '0', '0']
+  return [Number(m[0]), Number(m[1]), Number(m[2])]
+}
+
+export function readableInk(color: string): string {
+  const [r, g, b] = rgb(color).map((v) => {
     const c = v / 255
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
   })
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.42 ? INK : '#FFFFFF'
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.42 ? (current === THEMES.riso ? '#7A1E18' : current.ink) : '#FFFFFF'
 }
 
-export function alpha(hex: string, a: number): string {
-  const n = parseInt(hex.slice(1), 16)
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`
+export function alpha(color: string, a: number): string {
+  const [r, g, b] = rgb(color)
+  return `rgba(${r}, ${g}, ${b}, ${a})`
 }
 
 /** The same colour, a step darker — the top edge of a brick, the mortar. */
-export function shade(hex: string, k = 0.78): string {
-  const n = parseInt(hex.slice(1), 16)
-  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v * k))
+export function shade(color: string, k = 0.78): string {
+  const c = rgb(color).map((v) => Math.round(v * k))
   return `rgb(${c[0]}, ${c[1]}, ${c[2]})`
 }

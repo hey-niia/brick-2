@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import type { State } from './types'
-import { CHAPTER_COLORS, GOAL_COLORS } from './palette'
+import { CHAPTER_COLORS, GOAL_COLORS, THEMES, THEME_KEYS, themed } from './palette'
 import { uid, useStore } from './store'
 
 type Actions = ReturnType<typeof useStore>[1]
@@ -41,9 +41,28 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife }
     <div className="scrim" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <aside className="sheet" role="dialog" aria-label="Goals and settings">
         <div className="sheet-head">
-          <h2>Goals</h2>
+          <h2>Look</h2>
           <button className="icon" onClick={onClose} aria-label="Close">✕</button>
         </div>
+        <div className="looks">
+          {THEME_KEYS.map((k) => {
+            const t = THEMES[k]
+            return (
+              <button
+                key={k}
+                className={`look-card ${(state.settings.theme ?? 'paper') === k ? 'on' : ''}`}
+                style={{ background: t.bg, color: t.ink, fontFamily: t.sans, borderRadius: Math.min(t.radius, 10) }}
+                onClick={() => act.settings({ theme: k })}
+              >
+                <span className="look-blocks">{t.goals.slice(0, 4).map((c) => <i key={c} style={{ background: c, borderRadius: 3 * t.corner }} />)}</span>
+                <b style={{ fontFamily: t.display, fontWeight: t.displayWeight, textTransform: t.displayCase }}>{t.name}</b>
+                <span style={{ fontFamily: t.num, color: t.muted }}>{t.blurb}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        <h2>Goals</h2>
         <p className="muted small">Three at most. Every brick you lay is sorted into one of these, or into everything else.</p>
 
         {state.goals.map((g) => (
@@ -52,14 +71,14 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife }
               <input
                 value={g.title}
                 onChange={(e) => act.saveGoal({ ...g, title: e.target.value })}
-                style={{ borderColor: g.color }}
+                style={{ borderColor: themed(g.color) }}
               />
               <span className="goal-total">{totals[g.id] ?? 0}</span>
               <button className="link danger" onClick={() => confirm(`Remove “${g.title}”? Its bricks move to Everything else.`) && act.dropGoal(g.id)}>Remove</button>
             </div>
             <div className="swatches">
               {GOAL_COLORS.map((c) => (
-                <button key={c} className={c === g.color ? 'on' : ''} style={{ background: c }} onClick={() => act.saveGoal({ ...g, color: c })} aria-label={`Colour ${c}`} />
+                <button key={c} className={c === g.color ? 'on' : ''} style={{ background: themed(c) }} onClick={() => act.saveGoal({ ...g, color: c })} aria-label={`Colour ${c}`} />
               ))}
             </div>
           </div>
@@ -78,7 +97,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife }
           return (
             <div key={c.id} className="goal-row">
               <div className="goal-line">
-                <input value={c.title} onChange={(e) => act.saveChapter({ ...c, title: e.target.value })} style={{ borderColor: c.color }} />
+                <input value={c.title} onChange={(e) => act.saveChapter({ ...c, title: e.target.value })} style={{ borderColor: themed(c.color) }} />
                 <button className="link danger" onClick={() => act.dropChapter(c.id)}>Remove</button>
               </div>
               <div className="chapter-span">
@@ -118,7 +137,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife }
               </div>
               <div className="swatches">
                 {CHAPTER_COLORS.map((col) => (
-                  <button key={col} className={col === c.color ? 'on' : ''} style={{ background: col }} onClick={() => act.saveChapter({ ...c, color: col })} aria-label={`Colour ${col}`} />
+                  <button key={col} className={col === c.color ? 'on' : ''} style={{ background: themed(col) }} onClick={() => act.saveChapter({ ...c, color: col })} aria-label={`Colour ${col}`} />
                 ))}
               </div>
             </div>

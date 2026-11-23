@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Brick, Chapter, Goal, Settings } from './types'
-import { BG, INK, LINE_STRONG, MUTED, TODAY, alpha, readableInk } from './palette'
+import { AHEAD, BG, CORNER, INK, LINE_STRONG, LIVED, MUTED, NUM, SANS, TODAY, alpha, drawPaper, readableInk } from './palette'
 import { DAY, birthTime, chapterLabel, chapterSpan } from './time'
 import { drawSky } from './sky'
 
@@ -233,10 +233,11 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.fillStyle = BG
     ctx.fillRect(0, 0, size.w, size.h)
+    drawPaper(ctx, 0, 0, size.w, size.h)
 
     const sw = cw - gx
     const sh = ch - gy
-    const r = Math.min(2, sw / 4, sh / 4)
+    const r = Math.min(2, sw / 4, sh / 4) * CORNER
 
     // the dark before you were born
     if (pan > 0) drawSky(ctx, { edge: pan - gx / 2, top: y0 - 30, bottom: y0 + gridH + 8, width: size.w, birth, rounded: true })
@@ -244,7 +245,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
     const max = Math.max(4, ...[...weeks.values()].map((w) => Math.max(...Object.entries(w).filter(([k]) => k !== 'other').map(([, v]) => v), 0)))
 
     // ages along the top
-    ctx.font = '500 11px Inter, system-ui, sans-serif'
+    ctx.font = `500 11px ${NUM}`
     ctx.textAlign = 'left'
     ctx.textBaseline = 'alphabetic'
     const every = cw >= 14 ? 5 : 10
@@ -281,7 +282,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
         }
         if (i > nowIdx) {
           ctx.globalAlpha = fade
-          ctx.fillStyle = chapter ? alpha(chapter.c.color, 0.3) : '#FFFFFF'
+          ctx.fillStyle = chapter ? alpha(chapter.c.color, 0.3) : AHEAD
           ctx.fill()
           ctx.strokeStyle = LINE_STRONG
           ctx.lineWidth = 0.75
@@ -290,7 +291,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
           continue
         }
         const w = focusIsChapter ? undefined : weeks.get(i)
-        let colour = chapter ? alpha(chapter.c.color, 0.85) : '#D9D4C9' // a week lived
+        let colour = chapter ? alpha(chapter.c.color, 0.85) : LIVED // a week lived
         if (w) {
           let best = ''
           let bestV = 0
@@ -309,7 +310,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
     }
 
     // chapter bars under the strip, each spanning its years
-    ctx.font = '600 12px Inter, system-ui, sans-serif'
+    ctx.font = `600 12px ${SANS}`
     ctx.textBaseline = 'middle'
     ctx.textAlign = 'left'
     for (const sp of spans) {
@@ -320,7 +321,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
       ctx.globalAlpha = focus && focus !== sp.c.id ? 0.35 : 1
       ctx.fillStyle = sp.c.color
       ctx.beginPath()
-      ctx.roundRect(x1, y, Math.max(4, x2 - x1), BAR, 6)
+      ctx.roundRect(x1, y, Math.max(4, x2 - x1), BAR, 6 * CORNER)
       ctx.fill()
       ctx.save()
       ctx.clip()

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { THEMES, THEME_KEYS, applyTheme, themeOf, themed } from './palette'
 import { LifeGrid } from './LifeGrid'
 import { Timeline, presetView, type Hover, type Info, type Lane, type Pick, type Preset, type TimelineHandle } from './Timeline'
 import { Composer } from './Composer'
@@ -31,6 +32,27 @@ export default function App() {
   const [sheet, setSheet] = useState(false)
   const [narrow, setNarrow] = useState(() => window.innerWidth < 720)
   const [mode, setMode] = useState<'timeline' | 'life'>('timeline')
+  const [fontTick, setFontTick] = useState(0)
+
+  // the look: switch the inks before anything below reads them
+  const theme = state.settings.theme ?? 'paper'
+  useMemo(() => applyTheme(theme), [theme])
+  useEffect(() => {
+    // canvas text can't wait for a web font by itself: load the look's fonts, then redraw
+    const t = themeOf(theme)
+    const want = [t.sans, t.num, t.display].map((f) => document.fonts.load(`16px ${f}`).catch(() => []))
+    let live = true
+    Promise.all(want).then(() => live && setFontTick((n) => n + 1))
+    return () => { live = false }
+  }, [theme])
+  const nextLook = () => {
+    const i = THEME_KEYS.indexOf(theme as (typeof THEME_KEYS)[number])
+    act.settings({ theme: THEME_KEYS[(i + 1) % THEME_KEYS.length] })
+  }
+
+  // goals and chapters keep their Paper colour in storage and wear the look's version on screen
+  const goals = useMemo(() => state.goals.map((g) => ({ ...g, color: themed(g.color) })), [state.goals, theme])
+  const chapters = useMemo(() => state.chapters.map((c) => ({ ...c, color: themed(c.color) })), [state.chapters, theme])
 
   function choose(p: Preset) {
     setPick(null)
@@ -126,16 +148,17 @@ export default function App() {
     return true
   }
 
-  const goalOf = (b: Brick) => state.goals.find((g) => g.id === b.goalId)
+  const goalOf = (b: Brick) => goals.find((g) => g.id === b.goalId)
   const picked = pick && state.bricks.find((b) => b.id === pick.brick.id)
 
   return (
     <div className="app">
       <Timeline
         ref={tl}
-        goals={state.goals}
+        goals={goals}
         bricks={state.bricks}
         settings={state.settings}
+        look={`${theme}:${fontTick}`}
         bottomPad={narrow ? 150 : 96}
         onLanes={setLanes}
         onInfo={setInfo}
@@ -146,8 +169,8 @@ export default function App() {
 
       {mode === 'life' && (
         <LifeGrid
-          goals={state.goals}
-          chapters={state.chapters}
+          goals={goals}
+          chapters={chapters}
           bricks={state.bricks}
           settings={state.settings}
           bottomPad={narrow ? 150 : 96}
@@ -163,6 +186,10 @@ export default function App() {
           <span className="scale">{mode === 'life' ? 'one column per year' : info.scale}</span>
         </div>
         <div className="top-right">
+          <button className="pill look" onClick={nextLook} title="Switch the look">
+            <span className="look-dots">{THEMES[theme as keyof typeof THEMES]?.goals.slice(0, 3).map((c) => <i key={c} style={{ background: c }} />)}</span>
+            {themeOf(theme).name}
+          </button>
           {hasSample && (
             <button className="pill ghost" onClick={() => setSheet(true)} title="These bricks are made up">
               Sample data
@@ -205,7 +232,7 @@ export default function App() {
       {picked && pick && (
         <BrickCard
           brick={picked}
-          goals={state.goals}
+          goals={goals}
           goal={goalOf(picked)}
           x={pick.x}
           y={pick.y}
