@@ -1,0 +1,89 @@
+import type { Draft, Goal } from './types'
+import { DAY, HOUR, startOfDay } from './time'
+
+/**
+ * The offline fallback: no model, just a few rules. It finds the day and the
+ * part of the day, guesses the goal by word stems, and calls everything one
+ * brick unless the note sounds like a step that cannot be walked back.
+ */
+const PARTS: [RegExp, number][] = [
+  [/\b(early morning|at dawn)\b|зранку рано/i, 7],
+  [/\bmorning\b|вранці|зранку|ранок/i, 9],
+  [/\b(lunch|noon|midday)\b|обід/i, 12.5],
+  [/\bafternoon\b|після обіду|вдень/i, 14],
+  [/\b(evening|tonight)\b|ввечері|вечір/i, 19],
+  [/\bnight\b|вночі|ніч/i, 22],
+]
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+const BIG = /\b(appl(y|ied)|sent|submitted|signed|paid|booked|registered|passed|published|launched|shipped)\b|подала|відправила|підписала|оплатила/i
+
+function stems(s: string): string[] {
+  return s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 4).map((w) => w.slice(0, 5))
+}
+
+const TIME_LEAD = /^(?:and\s+|then\s+|also\s+)?(?:(?:this|yesterday|today|tomorrow|in the|on)\s+(?:morning|afternoon|evening|night|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|yesterday|today|tonight|this morning|at lunch|after lunch|at \d{1,2}(?::\d{2})?\s*(?:am|pm)?|вчора(?:\s+\S+)?|сьогодні|зранку|вранці|ввечері)[\s,:]*/i
+
+/** "This morning I applied for a job, and yesterday evening I ran" → two notes. */
+export function parseNote(text: string, goals: Goal[], now = Date.now()): Draft[] {
+  const parts = text
+    .split(/\s*(?:[,;.]\s*(?:and\s+)?|\s+and\s+|\s+then\s+)(?=(?:this|yesterday|today|tonight|in the|on|at|later|after|вчора|сьогодні|зранку|ввечері)\b)/i)
+    .map((p) => p.trim())
+    .filter(Boolean)
+  return parts.map((p) => ({ ...parseLocally(p, goals, now), text }))
+}
+
+function minutesIn(text: string): number {
+  const h = /(\d+(?:\.\d+)?)\s*(?:h|hours?|год)/i.exec(text)
+  const m = /(\d+)\s*(?:m|min|mins|minutes?|хв)/i.exec(text)
+  const total = (h ? +h[1] * 60 : 0) + (m ? +m[1] : 0)
+  return total ? Math.max(10, Math.min(720, Math.round(total))) : 60
+}
+
+export function parseLocally(text: string, goals: Goal[], now = Date.now()): Draft {
+  const lower = text.toLowerCase()
+  let day = startOfDay(now)
+  if (/day before yesterday|позавчора/.test(lower)) day -= 2 * DAY
+  else if (/yesterday|вчора/.test(lower)) day -= DAY
+  else if (/last week|минулого тижня/.test(lower)) day -= 7 * DAY
+  else {
+    const w = WEEKDAYS.findIndex((d) => lower.includes(d))
+    if (w >= 0) day -= (((new Date(now).getDay() - w) + 7) % 7) * DAY
+  }
+
+  let hour: number | null = null
+  const clock = /\bat (\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i.exec(text) ?? /\b(\d{1,2}):(\d{2})\b/.exec(text)
+  if (clock) {
+    let h = +clock[1]
+    if (clock[3]?.toLowerCase() === 'pm' && h < 12) h += 12
+    hour = h + (clock[2] ? +clock[2] / 60 : 0)
+  } else {
+    for (const [re, h] of PARTS) if (re.test(text)) { hour = h; break }
+  }
+
+  const minutes = minutesIn(text)
+  const start = hour === null
+    ? (day === startOfDay(now) ? now - minutes * 60_000 : day + 12 * HOUR)
+    : day + hour * HOUR
+
+  const words = new Set(stems(text))
+  let goalId: string | null = null
+  let best = 0
+  for (const g of goals) {
+    const hits = stems(g.title).filter((s) => words.has(s)).length
+    if (hits > best) { best = hits; goalId = g.id }
+  }
+  if (!goalId && /\b(job|interview|portfolio|cv|resume|recruiter)\b|робот|співбесід/i.test(text)) {
+    goalId = goals.find((g) => /job|work|career|робот/i.test(g.title))?.id ?? null
+  }
+
+  const bit = text.trim().replace(TIME_LEAD, '').replace(/^i\s+(?:did\s+|was\s+|have\s+|had\s+)?/i, '').replace(/[.!]+$/, '')
+  return {
+    goalId,
+    text,
+    bit: bit.charAt(0).toUpperCase() + bit.slice(1, 60),
+    weight: BIG.test(text) ? 5 : 1,
+    start,
+    minutes,
+    theme: goalId ? null : 'other',
+  }
+}

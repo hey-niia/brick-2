@@ -1,0 +1,835 @@
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
+import type { Brick, Goal, Settings } from './types'
+import { BG, INK, LINE, LINE_STRONG, MUTED, OTHER, TODAY, WEEKEND, alpha, readableInk, shade } from './palette'
+import { DAY, HOUR, UNITS, UNIT_DAYS, YEAR_DAYS, addDays, birthTime, startOfDay, unitNext, unitStart, type Unit } from './time'
+
+/*
+ * One continuous strip of time, drawn on a canvas.
+ *
+ * The whole view is two numbers: the moment at the left edge and how many
+ * pixels a day gets. Everything else — whether you see hours, days, months
+ * or a lifetime — follows from the second number. Zoomed in, a brick is a
+ * labelled chip in its day. Zoomed out past the point where words fit, the
+ * bricks of each week, month or year are stacked into a column, so a goal
+ * reads as a wall that grew over the years.
+ */
+
+export const HEADER_H = 84
+const LABEL_H = 34
+const CHIP_H = 24
+const CHIP_GAP = 4
+const MAX_PPD = 24 * 180
+const CHIP_PPD = 46 // below this, days are too narrow for words: stack instead
+const TIMED_PPD = 640 // above this, chips sit at their real hour
+
+export type Preset = 'day' | 'week' | 'month' | 'year' | 'life'
+export type View = { left: number; ppd: number }
+export type Lane = { key: string; title: string; color: string; top: number; height: number }
+export type Info = { title: string; scale: string; inView: Record<string, number> }
+export type Pick = { brick: Brick; x: number; y: number }
+export type Hover = { x: number; y: number; lines: string[] } | null
+
+export type TimelineHandle = {
+  preset(p: Preset): void
+  goTo(t: number, ppd?: number): void
+  zoomBy(f: number): void
+  flash(ids: string[]): void
+  view(): View
+}
+
+type Props = {
+  goals: Goal[]
+  bricks: Brick[]
+  settings: Settings
+  bottomPad: number
+  onLanes(lanes: Lane[]): void
+  onInfo(info: Info): void
+  onPick(pick: Pick | null): void
+  onHover(h: Hover): void
+}
+
+type Hit = { x: number; y: number; w: number; h: number; brick?: Brick; lines?: string[] }
+
+export function layoutLanes(H: number, bottomPad: number, goals: Goal[]): Lane[] {
+  const top = HEADER_H + 4
+  const avail = Math.max(120, H - bottomPad - top)
+  const otherH = goals.length ? Math.round(Math.min(120, Math.max(72, avail * 0.17))) : avail
+  const gh = goals.length ? (avail - otherH) / goals.length : 0
+  const lanes: Lane[] = goals.map((g, i) => ({ key: g.id, title: g.title, color: g.color, top: top + i * gh, height: gh }))
+  lanes.push({ key: 'other', title: 'Everything else', color: OTHER, top: top + goals.length * gh, height: otherH })
+  return lanes
+}
+
+function minPpd(W: number) {
+  return W / (YEAR_DAYS * 100)
+}
+
+export function presetView(p: Preset, W: number, settings: Settings, now = Date.now()): View {
+  const usable = W - 40
+  if (p === 'life') {
+    const b = birthTime(settings.birth)
+    const from = b ?? addDays(startOfDay(now), -Math.round(YEAR_DAYS * 30))
+    const span = (settings.lifespan || 80) * YEAR_DAYS + YEAR_DAYS * 2
+    const ppd = usable / span
+    return { ppd, left: from - YEAR_DAYS * DAY - (20 / ppd) * DAY }
+  }
+  const days = { day: 1.15, week: Math.min(14, Math.max(5, usable / 64)), month: 62, year: 420 }[p]
+  const ppd = usable / days
+  // today sits a little left of centre, so there is room for what is coming
+  const anchor = p === 'day' ? now - 0.45 * (W / ppd) * DAY : now
+  const left = p === 'day' ? anchor : anchor - (W * 0.42 / ppd) * DAY
+  return { ppd, left }
+}
+
+const ease = (t: number) => 1 - Math.pow(1 - t, 3)
+
+export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(props, ref) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const size = useRef({ w: 1200, h: 800, dpr: 1 })
+  const view = useRef<View>({ left: Date.now() - 6 * DAY, ppd: 100 })
+  const live = useRef(props)
+  live.current = props
+  const hits = useRef<Hit[]>([])
+  const frame = useRef(0)
+  const anim = useRef<{ from: View; to: View; t0: number; ms: number } | null>(null)
+  const glide = useRef<{ v: number; t: number } | null>(null)
+  const flashes = useRef<{ ids: Set<string>; until: number } | null>(null)
+  const lastInfo = useRef('')
+  const lastLanes = useRef('')
+  const ready = useRef(false)
+
+  // --- derived data, rebuilt only when the bricks change -------------------
+
+  const laneOf = useMemo(() => {
+    const ids = new Set(props.goals.map((g) => g.id))
+    return (b: Brick) => (b.goalId && ids.has(b.goalId) ? b.goalId : 'other')
+  }, [props.goals])
+
+  const byDay = useMemo(() => {
+    const m = new Map<number, Brick[]>()
+    for (const b of [...props.bricks].sort((a, z) => a.start - z.start)) {
+      const k = startOfDay(b.start)
+      const list = m.get(k)
+      if (list) list.push(b)
+      else m.set(k, [b])
+    }
+    return m
+  }, [props.bricks])
+
+  const sums = useMemo(() => {
+    const out = {} as Record<Unit, { cells: Map<string, number>; max: number }>
+    for (const u of UNITS) {
+      const cells = new Map<string, number>()
+      let max = 0
+      for (const b of props.bricks) {
+        const k = `${laneOf(b)}|${unitStart(b.start, u)}`
+        const v = (cells.get(k) ?? 0) + b.weight
+        cells.set(k, v)
+        if (v > max) max = v
+      }
+      out[u] = { cells, max }
+    }
+    return out
+  }, [props.bricks, laneOf])
+
+  const derived = useRef({ laneOf, byDay, sums })
+  derived.current = { laneOf, byDay, sums }
+
+  // --- the frame loop ------------------------------------------------------
+
+  const request = () => {
+    if (!frame.current) frame.current = requestAnimationFrame(tick)
+  }
+
+  function clampView(v: View): View {
+    const W = size.current.w
+    const ppd = Math.min(MAX_PPD, Math.max(minPpd(W), v.ppd))
+    const lo = new Date(1900, 0, 1).getTime()
+    const hi = new Date(2160, 0, 1).getTime() - (W / ppd) * DAY
+    return { ppd, left: Math.min(hi, Math.max(lo, v.left)) }
+  }
+
+  function tick(now: number) {
+    frame.current = 0
+    let again = false
+    const a = anim.current
+    if (a) {
+      const k = Math.min(1, (now - a.t0) / a.ms)
+      const e = ease(k)
+      const W = size.current.w
+      // interpolate the zoom in log space and the centre in time, so the
+      // journey from a day to a lifetime feels even all the way
+      const ppd = Math.exp(Math.log(a.from.ppd) + (Math.log(a.to.ppd) - Math.log(a.from.ppd)) * e)
+      const c0 = a.from.left + (W / 2 / a.from.ppd) * DAY
+      const c1 = a.to.left + (W / 2 / a.to.ppd) * DAY
+      const c = c0 + (c1 - c0) * e
+      view.current = clampView({ ppd, left: c - (W / 2 / ppd) * DAY })
+      if (k < 1) again = true
+      else anim.current = null
+    }
+    const g = glide.current
+    if (g) {
+      const dt = Math.min(40, now - g.t)
+      g.t = now
+      view.current = clampView({ ...view.current, left: view.current.left + (g.v * dt / view.current.ppd) * DAY })
+      g.v *= Math.pow(0.93, dt / 16)
+      if (Math.abs(g.v) > 0.02) again = true
+      else glide.current = null
+    }
+    if (flashes.current) {
+      if (Date.now() > flashes.current.until) flashes.current = null
+      again = true
+    }
+    draw()
+    if (again) request()
+  }
+
+  function animateTo(to: View, ms = 520) {
+    glide.current = null
+    anim.current = { from: { ...view.current }, to: clampView(to), t0: performance.now(), ms }
+    request()
+  }
+
+  function zoomAt(x: number, f: number) {
+    anim.current = null
+    const v = view.current
+    const t = v.left + (x / v.ppd) * DAY
+    const ppd = Math.min(MAX_PPD, Math.max(minPpd(size.current.w), v.ppd * f))
+    view.current = clampView({ ppd, left: t - (x / ppd) * DAY })
+    request()
+  }
+
+  function panBy(dx: number) {
+    anim.current = null
+    const v = view.current
+    view.current = clampView({ ...v, left: v.left + (dx / v.ppd) * DAY })
+    request()
+  }
+
+  useImperativeHandle(ref, () => ({
+    preset(p) {
+      animateTo(presetView(p, size.current.w, live.current.settings), 700)
+    },
+    goTo(t, ppd) {
+      const v = view.current
+      const p = ppd ?? v.ppd
+      animateTo({ ppd: p, left: t - (size.current.w * 0.45 / p) * DAY })
+    },
+    zoomBy(f) {
+      const v = view.current
+      const W = size.current.w
+      const c = v.left + (W / 2 / v.ppd) * DAY
+      const ppd = v.ppd * f
+      animateTo({ ppd, left: c - (W / 2 / ppd) * DAY }, 280)
+    },
+    flash(ids) {
+      flashes.current = { ids: new Set(ids), until: Date.now() + 2200 }
+      request()
+    },
+    view: () => ({ ...view.current }),
+  }))
+
+  // --- sizing --------------------------------------------------------------
+
+  useEffect(() => {
+    const el = canvas.current!
+    const fit = () => {
+      const r = el.getBoundingClientRect()
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      size.current = { w: r.width, h: r.height, dpr }
+      el.width = Math.round(r.width * dpr)
+      el.height = Math.round(r.height * dpr)
+      if (!ready.current) {
+        ready.current = true
+        view.current = clampView(presetView('week', r.width, live.current.settings))
+      }
+      request()
+    }
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    fit()
+    const clock = setInterval(request, 30_000)
+    return () => { ro.disconnect(); clearInterval(clock); cancelAnimationFrame(frame.current); frame.current = 0 }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(request, [props.bricks, props.goals, props.settings, props.bottomPad])
+
+  // --- input ---------------------------------------------------------------
+
+  useEffect(() => {
+    const el = canvas.current!
+    const pointers = new Map<number, { x: number; y: number }>()
+    let pinch: { d: number; mx: number } | null = null
+    let drag: { x: number; moved: number; last: number; t: number; v: number } | null = null
+    let mouseX = size.current.w / 2
+    let gestureScale = 1
+
+    const local = (e: { clientX: number; clientY: number }) => {
+      const r = el.getBoundingClientRect()
+      return { x: e.clientX - r.left, y: e.clientY - r.top }
+    }
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      const { x } = local(e)
+      live.current.onPick(null)
+      if (e.ctrlKey || e.metaKey) {
+        // a trackpad pinch arrives as a wheel with ctrl held
+        zoomAt(x, Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0085)))
+      } else {
+        glide.current = null
+        const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
+        panBy(d * (e.deltaMode ? 30 : 1))
+      }
+    }
+
+    const onDown = (e: PointerEvent) => {
+      el.setPointerCapture(e.pointerId)
+      const p = local(e)
+      pointers.set(e.pointerId, p)
+      anim.current = null
+      glide.current = null
+      if (pointers.size === 1) drag = { x: p.x, moved: 0, last: p.x, t: performance.now(), v: 0 }
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()]
+        pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2 }
+        drag = null
+      }
+    }
+
+    const onMove = (e: PointerEvent) => {
+      const p = local(e)
+      mouseX = p.x
+      if (!pointers.has(e.pointerId)) {
+        hover(p.x, p.y)
+        return
+      }
+      pointers.set(e.pointerId, p)
+      if (pinch && pointers.size >= 2) {
+        const [a, b] = [...pointers.values()]
+        const d = Math.hypot(a.x - b.x, a.y - b.y)
+        const mx = (a.x + b.x) / 2
+        panBy(pinch.mx - mx)
+        zoomAt(mx, d / pinch.d)
+        pinch = { d, mx }
+        return
+      }
+      if (drag) {
+        const dx = p.x - drag.last
+        const now = performance.now()
+        drag.v = 0.8 * (-dx / Math.max(1, now - drag.t)) + 0.2 * drag.v
+        drag.t = now
+        drag.last = p.x
+        drag.moved += Math.abs(dx)
+        if (drag.moved > 3) {
+          live.current.onHover(null)
+          panBy(-dx)
+        }
+      }
+    }
+
+    const onUp = (e: PointerEvent) => {
+      const p = local(e)
+      pointers.delete(e.pointerId)
+      if (pointers.size < 2) pinch = null
+      if (drag && pointers.size === 0) {
+        if (drag.moved <= 3) click(p.x, p.y)
+        else if (Math.abs(drag.v) > 0.15 && performance.now() - drag.t < 80) {
+          glide.current = { v: drag.v * 16, t: performance.now() }
+          request()
+        }
+        drag = null
+      }
+    }
+
+    const onLeave = () => live.current.onHover(null)
+
+    // desktop Safari reports trackpad pinches as gesture events, not wheels
+    const onGestureStart = (e: Event) => { e.preventDefault(); gestureScale = 1 }
+    const onGestureChange = (e: Event) => {
+      e.preventDefault()
+      const s = (e as unknown as { scale: number }).scale
+      zoomAt(mouseX, s / gestureScale)
+      gestureScale = s
+    }
+
+    el.addEventListener('wheel', onWheel, { passive: false })
+    el.addEventListener('pointerdown', onDown)
+    el.addEventListener('pointermove', onMove)
+    el.addEventListener('pointerup', onUp)
+    el.addEventListener('pointercancel', onUp)
+    el.addEventListener('pointerleave', onLeave)
+    el.addEventListener('gesturestart', onGestureStart)
+    el.addEventListener('gesturechange', onGestureChange)
+    return () => {
+      el.removeEventListener('wheel', onWheel)
+      el.removeEventListener('pointerdown', onDown)
+      el.removeEventListener('pointermove', onMove)
+      el.removeEventListener('pointerup', onUp)
+      el.removeEventListener('pointercancel', onUp)
+      el.removeEventListener('pointerleave', onLeave)
+      el.removeEventListener('gesturestart', onGestureStart)
+      el.removeEventListener('gesturechange', onGestureChange)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  function hitAt(x: number, y: number): Hit | undefined {
+    for (let i = hits.current.length - 1; i >= 0; i--) {
+      const h = hits.current[i]
+      if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h
+    }
+  }
+
+  function click(x: number, y: number) {
+    const h = hitAt(x, y)
+    if (h?.brick) live.current.onPick({ brick: h.brick, x: h.x + Math.min(h.w, 220) / 2, y: h.y + h.h })
+    else if (h?.lines && view.current.ppd < CHIP_PPD) {
+      // a column: zoom into it
+      live.current.onPick(null)
+      const v = view.current
+      zoomAt(x, Math.min(6, CHIP_PPD * 1.6 / v.ppd))
+    } else live.current.onPick(null)
+  }
+
+  function hover(x: number, y: number) {
+    const h = hitAt(x, y)
+    el().style.cursor = h ? 'pointer' : 'grab'
+    live.current.onHover(h?.lines ? { x: h.x + h.w / 2, y: h.y, lines: h.lines } : null)
+  }
+
+  const el = () => canvas.current!
+
+  // --- drawing -------------------------------------------------------------
+
+  function draw() {
+    const c = canvas.current
+    if (!c) return
+    const ctx = c.getContext('2d')!
+    const { w: W, h: H, dpr } = size.current
+    const { left, ppd } = view.current
+    const { goals, settings, bottomPad } = live.current
+    const { laneOf: lane, byDay: days, sums: totals } = derived.current
+    const right = left + (W / ppd) * DAY
+    const X = (t: number) => ((t - left) * ppd) / DAY
+    const now = Date.now()
+    const lanes = layoutLanes(H, bottomPad, goals)
+    const laneBy = new Map(lanes.map((l) => [l.key, l]))
+    const flashing = flashes.current
+    const pulse = flashing ? 0.5 + 0.5 * Math.sin(now / 110) : 0
+    hits.current = []
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.fillStyle = BG
+    ctx.fillRect(0, 0, W, H)
+
+    // life: before you were born and after the span, hatched and quiet
+    const birth = birthTime(settings.birth)
+    if (birth) {
+      const end = new Date(birth)
+      end.setFullYear(end.getFullYear() + (settings.lifespan || 80))
+      const hatch = (x0: number, x1: number) => {
+        if (x1 <= 0 || x0 >= W) return
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(Math.max(0, x0), 0, Math.min(W, x1) - Math.max(0, x0), H)
+        ctx.clip()
+        ctx.fillStyle = 'rgba(40,36,28,0.05)'
+        ctx.fillRect(0, 0, W, H)
+        ctx.strokeStyle = 'rgba(40,36,28,0.06)'
+        ctx.lineWidth = 1
+        for (let s = -H; s < W; s += 9) {
+          ctx.beginPath()
+          ctx.moveTo(s, H)
+          ctx.lineTo(s + H, 0)
+          ctx.stroke()
+        }
+        ctx.restore()
+      }
+      hatch(-1e9, X(birth))
+      hatch(X(end.getTime()), 1e9)
+    }
+
+    // --- grid ---
+    const vline = (x: number, color: string, from = 0) => {
+      ctx.fillStyle = color
+      ctx.fillRect(Math.round(x), from, 1, H - from)
+    }
+    if (ppd >= 12) {
+      for (let d = startOfDay(left); d < right; d = addDays(d, 1)) {
+        const x0 = X(d)
+        const x1 = X(addDays(d, 1))
+        const wd = new Date(d).getDay()
+        if (wd === 0 || wd === 6) {
+          ctx.fillStyle = WEEKEND
+          ctx.fillRect(x0, 0, x1 - x0, H)
+        }
+        const first = new Date(d).getDate() === 1
+        if (first || ppd >= 26) vline(x0, first ? LINE_STRONG : LINE, first ? 0 : HEADER_H)
+        if (ppd >= TIMED_PPD) {
+          for (let h = 1; h < 24; h++) {
+            const hx = X(d + h * HOUR)
+            if (hx > 0 && hx < W) {
+              ctx.fillStyle = h % 6 === 0 ? 'rgba(40,36,28,0.06)' : 'rgba(40,36,28,0.03)'
+              ctx.fillRect(Math.round(hx), HEADER_H, 1, H - HEADER_H)
+            }
+          }
+        }
+      }
+    } else if (ppd >= 0.45) {
+      for (let m = unitStart(left, 'month'); m < right; m = unitNext(m, 'month')) {
+        const d = new Date(m)
+        if (ppd >= 1.2 && d.getMonth() % 2 === 1) {
+          ctx.fillStyle = 'rgba(40,36,28,0.018)'
+          ctx.fillRect(X(m), HEADER_H, X(unitNext(m, 'month')) - X(m), H - HEADER_H)
+        }
+        vline(X(m), d.getMonth() === 0 ? LINE_STRONG : LINE, d.getMonth() === 0 ? 0 : HEADER_H)
+      }
+    } else {
+      for (let y = unitStart(left, 'year'); y < right; y = unitNext(y, 'year')) {
+        const yr = new Date(y).getFullYear()
+        if (Math.floor(yr / 10) % 2 === 1) {
+          ctx.fillStyle = 'rgba(40,36,28,0.02)'
+          ctx.fillRect(X(y), HEADER_H, X(unitNext(y, 'year')) - X(y), H - HEADER_H)
+        }
+        if (yr % 10 === 0) vline(X(y), LINE_STRONG)
+        else if (ppd * YEAR_DAYS >= 7) vline(X(y), LINE, HEADER_H)
+      }
+    }
+
+    // --- lanes ---
+    for (const l of lanes) {
+      ctx.fillStyle = alpha(l.key === 'other' ? '#8C887E' : l.color, 0.035)
+      ctx.fillRect(0, l.top, W, l.height)
+      ctx.fillStyle = LINE
+      ctx.fillRect(0, Math.round(l.top + l.height) - 1, W, 1)
+    }
+
+    // --- bricks ---
+    const inView: Record<string, number> = {}
+    for (const l of lanes) inView[l.key] = 0
+
+    if (ppd >= CHIP_PPD) {
+      ctx.font = '600 13px Inter, system-ui, sans-serif'
+      ctx.textBaseline = 'middle'
+      const counted = new Set<string>()
+      const timed = ppd >= TIMED_PPD
+      // rows per lane, for the timed mode: each row remembers where it ends
+      const rows = new Map<string, number[]>()
+      for (let d = startOfDay(left - (timed ? DAY : 0)); d < right; d = addDays(d, 1)) {
+        const list = days.get(d)
+        if (!list) continue
+        const x0 = X(d)
+        const x1 = X(addDays(d, 1))
+        const perLane = new Map<string, number>()
+        for (const b of list) {
+          const key = lane(b)
+          const l = laneBy.get(key)!
+          if (!counted.has(b.id) && b.start >= left && b.start < right) {
+            inView[key] += b.weight
+            counted.add(b.id)
+          }
+          const maxRows = Math.max(1, Math.floor((l.height - LABEL_H - 6) / (CHIP_H + CHIP_GAP)))
+          let x: number
+          let w: number
+          let row: number
+          if (timed) {
+            x = X(b.start)
+            w = Math.max(54, (b.minutes / 1440) * ppd - 3)
+            const ends = rows.get(key) ?? []
+            row = ends.findIndex((e) => e <= x - 2)
+            if (row < 0) row = ends.length
+            ends[row] = x + w
+            rows.set(key, ends)
+            if (row >= maxRows) continue
+          } else {
+            row = perLane.get(key) ?? 0
+            perLane.set(key, row + 1)
+            x = x0 + 3
+            w = x1 - x0 - 6
+            if (row >= maxRows) {
+              if (row === maxRows) {
+                const extra = list.filter((o) => lane(o) === key).length - maxRows + 1
+                const y = l.top + LABEL_H + (maxRows - 1) * (CHIP_H + CHIP_GAP)
+                ctx.fillStyle = BG
+                ctx.fillRect(x, y, w, CHIP_H)
+                ctx.fillStyle = alpha(l.color, 0.16)
+                rounded(ctx, x, y, w, CHIP_H, 6)
+                ctx.fill()
+                ctx.fillStyle = INK
+                ctx.fillText(`+${extra} more`, x + 9, y + CHIP_H / 2 + 0.5)
+              }
+              continue
+            }
+          }
+          const y = l.top + LABEL_H + row * (CHIP_H + CHIP_GAP)
+          if (x + w < 0 || x > W) continue
+          const fill = key === 'other' ? '#D9D5CC' : l.color
+          const lit = flashing?.ids.has(b.id)
+          if (lit) {
+            ctx.fillStyle = alpha(fill, 0.25 + 0.25 * pulse)
+            rounded(ctx, x - 4, y - 4, w + 8, CHIP_H + 8, 9)
+            ctx.fill()
+          }
+          ctx.fillStyle = fill
+          rounded(ctx, x, y, w, CHIP_H, 6)
+          ctx.fill()
+          // the bottom edge, so a chip reads as a brick with some depth
+          ctx.fillStyle = shade(fill, 0.82)
+          ctx.fillRect(x + 6, y + CHIP_H - 2, w - 12, 2)
+          const ink = key === 'other' ? INK : readableInk(fill)
+          ctx.save()
+          ctx.beginPath()
+          ctx.rect(x + 1, y, w - 2, CHIP_H)
+          ctx.clip()
+          ctx.fillStyle = ink
+          let tx = x + 9
+          if (timed) {
+            const hh = new Date(b.start)
+            ctx.globalAlpha = 0.7
+            ctx.font = '500 12px Inter, system-ui, sans-serif'
+            const stamp = `${String(hh.getHours()).padStart(2, '0')}:${String(hh.getMinutes()).padStart(2, '0')}`
+            ctx.fillText(stamp, tx, y + CHIP_H / 2 + 0.5)
+            tx += ctx.measureText(stamp).width + 7
+            ctx.globalAlpha = 1
+            ctx.font = '600 13px Inter, system-ui, sans-serif'
+          }
+          ctx.fillText(b.bit, tx, y + CHIP_H / 2 + 0.5)
+          if (b.weight > 1 && w > 128) {
+            // weight as little stacked bricks on the right edge
+            const pips = Math.min(8, b.weight)
+            ctx.fillStyle = BG
+            ctx.globalAlpha = 1
+            const bx = x + w - 8 - pips * 4
+            ctx.fillStyle = fill
+            ctx.fillRect(bx - 8, y + 1, pips * 4 + 16, CHIP_H - 3)
+            ctx.fillStyle = ink
+            ctx.globalAlpha = 0.85
+            for (let i = 0; i < pips; i++) ctx.fillRect(bx + i * 4, y + 8, 3, 8)
+            ctx.globalAlpha = 1
+          }
+          ctx.restore()
+          hits.current.push({ x, y, w, h: CHIP_H, brick: b })
+        }
+      }
+    } else {
+      // stack: pick the finest calendar unit whose columns are still wide enough
+      const unit: Unit = UNITS.find((u) => UNIT_DAYS[u] * ppd >= 7) ?? 'year'
+      const { cells, max } = totals[unit]
+      const top = Math.max(6, max) * 1.08
+      for (let s = unitStart(left, unit); s < right; s = unitNext(s, unit)) {
+        const e = unitNext(s, unit)
+        const x0 = X(s)
+        const x1 = X(e)
+        const gap = Math.min(3, Math.max(1, (x1 - x0) * 0.14))
+        for (const l of lanes) {
+          const v = cells.get(`${l.key}|${s}`)
+          if (!v) continue
+          inView[l.key] += v
+          const innerTop = l.top + LABEL_H
+          const innerH = l.height - LABEL_H - 6
+          const u = innerH / top
+          const h = Math.max(2, v * u)
+          const base = l.top + l.height - 6
+          const fill = l.key === 'other' ? '#CFCAC0' : l.color
+          const bx = x0 + gap / 2
+          const bw = Math.max(1, x1 - x0 - gap)
+          if (u >= 4 && v <= 120 && bw >= 4) {
+            // one brick per unit of effort, laid from the ground up
+            for (let i = 0; i < v; i++) {
+              ctx.fillStyle = i % 2 ? fill : shade(fill, 0.92)
+              rounded(ctx, bx, base - (i + 1) * u + 0.75, bw, u - 1.5, Math.min(2, u / 3))
+              ctx.fill()
+            }
+          } else {
+            ctx.fillStyle = fill
+            rounded(ctx, bx, base - h, bw, h, Math.min(3, bw / 3))
+            ctx.fill()
+            ctx.fillStyle = shade(fill, 0.8)
+            ctx.fillRect(bx, base - h, bw, Math.min(2, h))
+          }
+          hits.current.push({
+            x: bx, y: Math.min(base - h, innerTop + innerH - 24), w: bw, h: Math.max(h, 24),
+            lines: [l.title, `${v} brick${v === 1 ? '' : 's'}`, spanLabel(s, unit)],
+          })
+        }
+      }
+      if (flashing) {
+        // a brick just laid inside a column: ring that column
+        for (const b of live.current.bricks) {
+          if (!flashing.ids.has(b.id)) continue
+          const s = unitStart(b.start, unit)
+          const l = laneBy.get(lane(b))!
+          ctx.strokeStyle = alpha(INK, 0.35 + 0.4 * pulse)
+          ctx.lineWidth = 2
+          rounded(ctx, X(s) - 2, l.top + LABEL_H - 4, X(unitNext(s, unit)) - X(s) + 4, l.height - LABEL_H, 5)
+          ctx.stroke()
+        }
+      }
+    }
+
+    // --- now ---
+    const nx = X(now)
+    if (nx > -10 && nx < W + 10) {
+      ctx.fillStyle = TODAY
+      ctx.fillRect(Math.round(nx) - 1, HEADER_H, 2, H - HEADER_H)
+    }
+
+    // --- header ---
+    drawHeader(ctx, W, left, right, ppd, X, birth)
+    if (nx > -10 && nx < W + 10) {
+      ctx.fillStyle = TODAY
+      ctx.beginPath()
+      ctx.moveTo(nx - 7, HEADER_H - 9)
+      ctx.lineTo(nx + 7, HEADER_H - 9)
+      ctx.lineTo(nx, HEADER_H + 2)
+      ctx.closePath()
+      ctx.fill()
+    }
+
+    // --- tell React what it needs for the DOM bits ---
+    const centre = left + (W / 2 / ppd) * DAY
+    const info: Info = { title: titleFor(centre, ppd, birth), scale: scaleFor(ppd), inView }
+    const sInfo = JSON.stringify(info)
+    if (sInfo !== lastInfo.current) {
+      lastInfo.current = sInfo
+      live.current.onInfo(info)
+    }
+    const sLanes = JSON.stringify(lanes)
+    if (sLanes !== lastLanes.current) {
+      lastLanes.current = sLanes
+      live.current.onLanes(lanes)
+    }
+  }
+
+  return <canvas ref={canvas} className="timeline" />
+})
+
+function drawHeader(
+  ctx: CanvasRenderingContext2D, W: number, left: number, right: number, ppd: number,
+  X: (t: number) => number, birth: number | null,
+) {
+  ctx.fillStyle = BG
+  ctx.fillRect(0, 0, W, HEADER_H)
+  const shadow = ctx.createLinearGradient(0, HEADER_H, 0, HEADER_H + 10)
+  shadow.addColorStop(0, 'rgba(40,36,28,0.07)')
+  shadow.addColorStop(1, 'rgba(40,36,28,0)')
+  ctx.fillStyle = shadow
+  ctx.fillRect(0, HEADER_H, W, 10)
+  ctx.fillStyle = LINE
+  ctx.fillRect(0, HEADER_H - 1, W, 1)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
+
+  if (ppd >= 12) {
+    const today = startOfDay(Date.now())
+    for (let d = startOfDay(left); d < right; d = addDays(d, 1)) {
+      const x0 = X(d)
+      const x1 = X(addDays(d, 1))
+      const date = new Date(d)
+      const wd = date.getDay()
+      if (wd === 0 || wd === 6) {
+        ctx.fillStyle = WEEKEND
+        ctx.fillRect(x0, 0, x1 - x0, HEADER_H - 1)
+      }
+      const isToday = d === today
+      if (ppd >= TIMED_PPD) {
+        ctx.textAlign = 'left'
+        ctx.fillStyle = isToday ? TODAY : INK
+        ctx.font = '600 15px Inter, system-ui, sans-serif'
+        const label = date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })
+        ctx.fillText(label, Math.max(x0 + 10, Math.min(16, x1 - 140)), 54)
+        ctx.font = '500 12px Inter, system-ui, sans-serif'
+        ctx.fillStyle = MUTED
+        const step = [1, 2, 3, 6].find((s) => s * (ppd / 24) >= 44) ?? 6
+        for (let h = step; h < 24; h += step) {
+          const hx = X(d + h * HOUR)
+          if (hx > 0 && hx < W) ctx.fillText(`${String(h).padStart(2, '0')}:00`, hx + 4, 76)
+        }
+        ctx.textAlign = 'center'
+        continue
+      }
+      const cx = (x0 + x1) / 2
+      if (ppd >= 30) {
+        ctx.font = '500 13px Inter, system-ui, sans-serif'
+        ctx.fillStyle = isToday ? TODAY : MUTED
+        ctx.fillText(date.toLocaleDateString('en-US', { weekday: ppd >= 64 ? 'short' : 'narrow' }), cx, 52)
+      }
+      ctx.font = `${isToday ? 700 : 600} ${ppd >= 30 ? 17 : 12}px Inter, system-ui, sans-serif`
+      ctx.fillStyle = isToday ? TODAY : INK
+      if (ppd >= 30 || date.getDate() % (ppd >= 18 ? 2 : 7) === 1 || date.getDate() === 1) {
+        ctx.fillText(String(date.getDate()), cx, ppd >= 30 ? 75 : 72)
+      }
+    }
+  } else if (ppd >= 0.45) {
+    ctx.textAlign = 'left'
+    for (let m = unitStart(left, 'month'); m < right; m = unitNext(m, 'month')) {
+      const d = new Date(m)
+      const x = X(m)
+      const w = X(unitNext(m, 'month')) - x
+      if (d.getMonth() === 0) {
+        ctx.font = '700 15px Inter, system-ui, sans-serif'
+        ctx.fillStyle = INK
+        ctx.fillText(String(d.getFullYear()), x + 6, 52)
+      }
+      ctx.font = '500 13px Inter, system-ui, sans-serif'
+      ctx.fillStyle = MUTED
+      const name = w >= 34 ? d.toLocaleDateString('en-US', { month: 'short' }) : w >= 10 ? d.toLocaleDateString('en-US', { month: 'narrow' }) : ''
+      if (name) ctx.fillText(name, x + (w >= 34 ? 6 : 2), 75)
+    }
+  } else {
+    ctx.textAlign = 'left'
+    const step = [1, 2, 5, 10, 20].find((s) => s * YEAR_DAYS * ppd >= 46) ?? 20
+    for (let y = unitStart(left, 'year'); y < right; y = unitNext(y, 'year')) {
+      const yr = new Date(y).getFullYear()
+      if (yr % step !== 0) continue
+      const x = X(y)
+      ctx.font = `${yr % 10 === 0 ? 700 : 600} 14px Inter, system-ui, sans-serif`
+      ctx.fillStyle = INK
+      ctx.fillText(String(yr), x + 5, 54)
+      if (birth) {
+        const age = yr - new Date(birth).getFullYear()
+        if (age >= 0) {
+          ctx.font = '500 12px Inter, system-ui, sans-serif'
+          ctx.fillStyle = MUTED
+          ctx.fillText(age === 0 ? 'born' : `${age} y`, x + 5, 74)
+        }
+      }
+    }
+  }
+  ctx.textAlign = 'left'
+}
+
+function titleFor(t: number, ppd: number, birth: number | null): string {
+  const d = new Date(t)
+  if (ppd >= 12) return `${d.toLocaleDateString('en-US', { month: 'long' })} ’${String(d.getFullYear()).slice(2)}`
+  if (ppd >= 0.45) return String(d.getFullYear())
+  if (birth) {
+    const age = Math.floor((Date.now() - birth) / (YEAR_DAYS * DAY))
+    return age >= 0 ? `Your life · you are ${age}` : 'Your life'
+  }
+  return 'Your life'
+}
+
+function scaleFor(ppd: number): string {
+  if (ppd >= TIMED_PPD) return 'hours'
+  if (ppd >= CHIP_PPD) return 'days'
+  const unit = UNITS.find((u) => UNIT_DAYS[u] * ppd >= 7) ?? 'year'
+  return `bricks per ${unit}`
+}
+
+function spanLabel(s: number, u: Unit): string {
+  const d = new Date(s)
+  if (u === 'day') return d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+  if (u === 'week') return `Week of ${d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}`
+  if (u === 'month') return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+  if (u === 'quarter') return `Q${Math.floor(d.getMonth() / 3) + 1} ${d.getFullYear()}`
+  return String(d.getFullYear())
+}
+
+function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2))
+  ctx.beginPath()
+  ctx.roundRect(x, y, w, h, rr)
+}

@@ -1,0 +1,207 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Timeline, type Hover, type Info, type Lane, type Pick, type Preset, type TimelineHandle } from './Timeline'
+import { Composer } from './Composer'
+import { BrickCard } from './BrickCard'
+import { SettingsSheet } from './Settings'
+import { useStore } from './store'
+import { classify } from './classify'
+import { whenLabel } from './time'
+import type { Brick } from './types'
+
+const PRESETS: { key: Preset; label: string; hint: string }[] = [
+  { key: 'day', label: 'Day', hint: '1' },
+  { key: 'week', label: 'Weeks', hint: '2' },
+  { key: 'month', label: 'Months', hint: '3' },
+  { key: 'year', label: 'Year', hint: '4' },
+  { key: 'life', label: 'Life', hint: '5' },
+]
+
+type Toast = { text: string; ids: string[] } | null
+
+export default function App() {
+  const [state, act] = useStore()
+  const tl = useRef<TimelineHandle>(null)
+  const [lanes, setLanes] = useState<Lane[]>([])
+  const [info, setInfo] = useState<Info>({ title: '', scale: '', inView: {} })
+  const [pick, setPick] = useState<Pick | null>(null)
+  const [hover, setHover] = useState<Hover>(null)
+  const [toast, setToast] = useState<Toast>(null)
+  const [busy, setBusy] = useState(false)
+  const [sheet, setSheet] = useState(false)
+  const [narrow, setNarrow] = useState(() => window.innerWidth < 720)
+
+  useEffect(() => {
+    const on = () => setNarrow(window.innerWidth < 720)
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+
+  const totals = useMemo(() => {
+    const t: Record<string, number> = { other: 0 }
+    const ids = new Set(state.goals.map((g) => g.id))
+    for (const b of state.bricks) {
+      const k = b.goalId && ids.has(b.goalId) ? b.goalId : 'other'
+      t[k] = (t[k] ?? 0) + b.weight
+    }
+    return t
+  }, [state.bricks, state.goals])
+
+  const hasSample = useMemo(() => state.bricks.some((b) => b.sample), [state.bricks])
+
+  // keyboard: 1–5 presets, t for today, +/- zoom
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.metaKey || e.ctrlKey) return
+      const p = PRESETS.find((x) => x.hint === e.key)
+      if (p) tl.current?.preset(p.key)
+      else if (e.key === 't') tl.current?.goTo(Date.now())
+      else if (e.key === '=' || e.key === '+') tl.current?.zoomBy(1.6)
+      else if (e.key === '-') tl.current?.zoomBy(1 / 1.6)
+      else if (e.key === 'Escape') { setPick(null); setSheet(false) }
+    }
+    window.addEventListener('keydown', on)
+    return () => window.removeEventListener('keydown', on)
+  }, [])
+
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 6000)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  async function submit(text: string) {
+    setBusy(true)
+    setPick(null)
+    const { drafts, ai } = await classify(text, state.goals)
+    setBusy(false)
+    const made = act.lay(drafts)
+    const first = made.reduce((a, b) => (b.start < a.start ? b : a), made[0])
+    // bring the brick into view if it is off-screen, keep the zoom
+    const v = tl.current?.view()
+    if (v) {
+      const right = v.left + (window.innerWidth / v.ppd) * 86_400_000
+      if (first.start < v.left || first.start > right) tl.current?.goTo(first.start)
+    }
+    setTimeout(() => tl.current?.flash(made.map((m) => m.id)), 60)
+    const weight = made.reduce((s, b) => s + b.weight, 0)
+    const goal = state.goals.find((g) => g.id === first.goalId)
+    const what = made.length > 1
+      ? `${made.length} things`
+      : `${goal ? `toward ${goal.title}` : 'to everything else'} · ${whenLabel(first.start)}`
+    setToast({
+      text: `${weight} brick${weight === 1 ? '' : 's'} laid ${what}${ai ? '' : ' · offline guess'}`,
+      ids: made.map((m) => m.id),
+    })
+    return true
+  }
+
+  const goalOf = (b: Brick) => state.goals.find((g) => g.id === b.goalId)
+  const picked = pick && state.bricks.find((b) => b.id === pick.brick.id)
+
+  return (
+    <div className="app">
+      <Timeline
+        ref={tl}
+        goals={state.goals}
+        bricks={state.bricks}
+        settings={state.settings}
+        bottomPad={narrow ? 150 : 96}
+        onLanes={setLanes}
+        onInfo={setInfo}
+        onPick={setPick}
+        onHover={setHover}
+      />
+
+      <header className="top">
+        <div className="title">
+          <h1>{info.title}</h1>
+          <span className="scale">{info.scale}</span>
+        </div>
+        <div className="top-right">
+          {hasSample && (
+            <button className="pill ghost" onClick={() => setSheet(true)} title="These bricks are made up">
+              Sample data
+            </button>
+          )}
+          <button className="icon" onClick={() => setSheet(true)} aria-label="Goals and settings">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+          </button>
+        </div>
+      </header>
+
+      {lanes.map((l) => (
+        <div key={l.key} className="lane-label" style={{ top: l.top + 7 }}>
+          <span className="dot" style={{ background: l.color }} />
+          <span className="lane-title">{l.title}</span>
+          <span className="lane-count">
+            <b>{totals[l.key] ?? 0}</b> bricks
+            {info.inView[l.key] !== undefined && info.inView[l.key] !== (totals[l.key] ?? 0) && (
+              <span className="muted"> · {info.inView[l.key]} in view</span>
+            )}
+          </span>
+        </div>
+      ))}
+
+      {state.goals.length === 0 && (
+        <div className="empty">
+          <p>Name up to three goals, then tell Brick what you did.</p>
+          <button className="pill solid" onClick={() => setSheet(true)}>Set your goals</button>
+        </div>
+      )}
+
+      {hover && (
+        <div className="tip" style={{ left: hover.x, top: hover.y }}>
+          <b>{hover.lines[1]}</b>
+          <span>{hover.lines[0]}</span>
+          <span className="muted">{hover.lines[2]}</span>
+        </div>
+      )}
+
+      {picked && pick && (
+        <BrickCard
+          brick={picked}
+          goals={state.goals}
+          goal={goalOf(picked)}
+          x={pick.x}
+          y={pick.y}
+          onEdit={(patch) => act.edit(picked.id, patch)}
+          onRemove={() => { act.remove([picked.id]); setPick(null) }}
+          onClose={() => setPick(null)}
+        />
+      )}
+
+      <footer className={`bottom ${narrow ? 'narrow' : ''}`}>
+        <Composer busy={busy} onSubmit={submit} goals={state.goals} />
+        <nav className="zoom" aria-label="Zoom">
+          <button className="today" onClick={() => tl.current?.goTo(Date.now())} title="Today (T)">Today</button>
+          <div className="seg">
+            {PRESETS.map((p) => (
+              <button key={p.key} onClick={() => tl.current?.preset(p.key)} title={`${p.label} (${p.hint})`}>
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </nav>
+      </footer>
+
+      {toast && (
+        <div className="toast">
+          <span>{toast.text}</span>
+          <button onClick={() => { act.remove(toast.ids); setToast(null) }}>Undo</button>
+        </div>
+      )}
+
+      {sheet && (
+        <SettingsSheet
+          state={state}
+          totals={totals}
+          hasSample={hasSample}
+          act={act}
+          onClose={() => setSheet(false)}
+          onLife={() => { setSheet(false); setTimeout(() => tl.current?.preset('life'), 50) }}
+        />
+      )}
+    </div>
+  )
+}

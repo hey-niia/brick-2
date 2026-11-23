@@ -1,0 +1,99 @@
+import { useRef } from 'react'
+import type { State } from './types'
+import { GOAL_COLORS } from './palette'
+import { uid, useStore } from './store'
+
+type Actions = ReturnType<typeof useStore>[1]
+
+export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife }: {
+  state: State
+  totals: Record<string, number>
+  hasSample: boolean
+  act: Actions
+  onClose(): void
+  onLife(): void
+}) {
+  const file = useRef<HTMLInputElement>(null)
+
+  function exportAll() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `brick-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+
+  async function importAll(f: File) {
+    try {
+      const next = JSON.parse(await f.text()) as State
+      if (!Array.isArray(next.goals) || !Array.isArray(next.bricks)) throw new Error('not a Brick file')
+      act.replace(next)
+      onClose()
+    } catch (e) {
+      alert(`Could not read that file: ${(e as Error).message}`)
+    }
+  }
+
+  const free = GOAL_COLORS.find((c) => !state.goals.some((g) => g.color === c)) ?? GOAL_COLORS[0]
+
+  return (
+    <div className="scrim" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <aside className="sheet" role="dialog" aria-label="Goals and settings">
+        <div className="sheet-head">
+          <h2>Goals</h2>
+          <button className="icon" onClick={onClose} aria-label="Close">✕</button>
+        </div>
+        <p className="muted small">Three at most. Every brick you lay is sorted into one of these, or into everything else.</p>
+
+        {state.goals.map((g) => (
+          <div key={g.id} className="goal-row">
+            <div className="goal-line">
+              <input
+                value={g.title}
+                onChange={(e) => act.saveGoal({ ...g, title: e.target.value })}
+                style={{ borderColor: g.color }}
+              />
+              <span className="goal-total">{totals[g.id] ?? 0}</span>
+              <button className="link danger" onClick={() => confirm(`Remove “${g.title}”? Its bricks move to Everything else.`) && act.dropGoal(g.id)}>Remove</button>
+            </div>
+            <div className="swatches">
+              {GOAL_COLORS.map((c) => (
+                <button key={c} className={c === g.color ? 'on' : ''} style={{ background: c }} onClick={() => act.saveGoal({ ...g, color: c })} aria-label={`Colour ${c}`} />
+              ))}
+            </div>
+          </div>
+        ))}
+        {state.goals.length < 3 && (
+          <button className="pill solid" onClick={() => act.saveGoal({ id: uid(), title: 'New goal', color: free, createdAt: Date.now() })}>
+            + Add a goal
+          </button>
+        )}
+
+        <h2>Your life</h2>
+        <p className="muted small">With a birthday, the Life view spans your whole life and marks your age on every year.</p>
+        <div className="field-row">
+          <label>
+            Born
+            <input type="date" value={state.settings.birth ?? ''} onChange={(e) => act.settings({ birth: e.target.value || null })} />
+          </label>
+          <label>
+            Years to show
+            <input type="number" min={30} max={110} value={state.settings.lifespan} onChange={(e) => act.settings({ lifespan: Math.max(30, Math.min(110, Number(e.target.value) || 80)) })} />
+          </label>
+        </div>
+        <button className="pill" onClick={onLife}>See the Life view</button>
+
+        <h2>Data</h2>
+        <p className="muted small">Everything stays in this browser. Only the sentence you type is sent off to be sorted.</p>
+        <div className="field-row wrap">
+          {hasSample && <button className="pill solid" onClick={() => act.clearSample()}>Clear sample data</button>}
+          <button className="pill" onClick={exportAll}>Save a backup</button>
+          <button className="pill" onClick={() => file.current?.click()}>Restore</button>
+          <input ref={file} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importAll(e.target.files[0])} />
+        </div>
+        <p className="muted small keys">Pinch or ⌘-scroll to zoom · drag or scroll to move · 1–5 jump between scales · T for today · / to type</p>
+      </aside>
+    </div>
+  )
+}
