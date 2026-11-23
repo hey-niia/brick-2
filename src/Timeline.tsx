@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import type { Brick, Goal, Settings } from './types'
 import { BG, INK, LINE, LINE_STRONG, MUTED, OTHER, TODAY, WEEKEND, alpha, readableInk, shade } from './palette'
+import { drawSky } from './sky'
 import { DAY, HOUR, UNITS, UNIT_DAYS, YEAR_DAYS, addDays, birthTime, startOfDay, unitNext, unitStart, type Unit } from './time'
 
 /*
@@ -99,6 +100,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
   const lastInfo = useRef('')
   const lastLanes = useRef('')
   const ready = useRef(false)
+  const twinkle = useRef(0)
 
   // --- derived data, rebuilt only when the bricks change -------------------
 
@@ -262,7 +264,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
     ro.observe(el)
     fit()
     const clock = setInterval(request, 30_000)
-    return () => { ro.disconnect(); clearInterval(clock); cancelAnimationFrame(frame.current); frame.current = 0 }
+    return () => { ro.disconnect(); clearInterval(clock); clearTimeout(twinkle.current); cancelAnimationFrame(frame.current); frame.current = 0 }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -437,32 +439,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
     ctx.fillStyle = BG
     ctx.fillRect(0, 0, W, H)
 
-    // life: before you were born and after the span, hatched and quiet
     const birth = birthTime(settings.birth)
-    if (birth) {
-      const end = new Date(birth)
-      end.setFullYear(end.getFullYear() + (settings.lifespan || 80))
-      const hatch = (x0: number, x1: number) => {
-        if (x1 <= 0 || x0 >= W) return
-        ctx.save()
-        ctx.beginPath()
-        ctx.rect(Math.max(0, x0), 0, Math.min(W, x1) - Math.max(0, x0), H)
-        ctx.clip()
-        ctx.fillStyle = 'rgba(40,36,28,0.05)'
-        ctx.fillRect(0, 0, W, H)
-        ctx.strokeStyle = 'rgba(40,36,28,0.06)'
-        ctx.lineWidth = 1
-        for (let s = -H; s < W; s += 9) {
-          ctx.beginPath()
-          ctx.moveTo(s, H)
-          ctx.lineTo(s + H, 0)
-          ctx.stroke()
-        }
-        ctx.restore()
-      }
-      hatch(-1e9, X(birth))
-      hatch(X(end.getTime()), 1e9)
-    }
 
     // --- grid ---
     const vline = (x: number, color: string, from = 0) => {
@@ -517,6 +494,13 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
       ctx.fillRect(0, l.top, W, l.height)
       ctx.fillStyle = LINE
       ctx.fillRect(0, Math.round(l.top + l.height) - 1, W, 1)
+    }
+
+    // the dark before you were born, with stars; the future has no end drawn on it
+    if (birth && X(birth) > 0) {
+      drawSky(ctx, { edge: X(birth), top: HEADER_H, bottom: H, width: W, birth })
+      // keep the stars twinkling while the dark is on screen
+      if (!twinkle.current) twinkle.current = window.setTimeout(() => { twinkle.current = 0; request() }, 60)
     }
 
     // --- bricks ---

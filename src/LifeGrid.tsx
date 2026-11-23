@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Brick, Chapter, Goal, Settings } from './types'
 import { BG, INK, LINE_STRONG, MUTED, TODAY, alpha, readableInk } from './palette'
 import { DAY, birthTime, chapterLabel, chapterSpan } from './time'
+import { drawSky } from './sky'
 
 /*
  * Your life in weeks, as one strip from edge to edge.
@@ -35,7 +36,6 @@ type Props = {
 
 type Cell = { start: number; end: number; row: number; col: number }
 type Week = Record<string, number>
-type Star = { fx: number; fy: number; r: number; phase: number; speed: number }
 
 function yearStart(birth: number, row: number): number {
   const d = new Date(birth)
@@ -62,17 +62,6 @@ function cellAt(birth: number, row: number, col: number): Cell {
 
 const fmt = (n: number) => n.toLocaleString('en-US')
 
-/** A fixed sky, so the stars do not jump around between renders. */
-const SKY: Star[] = (() => {
-  let seed = 7
-  const r = () => {
-    seed = (seed * 16807) % 2147483647
-    return seed / 2147483647
-  }
-  return Array.from({ length: 220 }, () => ({
-    fx: r(), fy: r(), r: r() < 0.08 ? 1.6 + r() : 0.5 + r() * 0.9, phase: r() * 6.28, speed: 0.6 + r() * 1.8,
-  }))
-})()
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 3)
 
@@ -248,48 +237,9 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
     const sw = cw - gx
     const sh = ch - gy
     const r = Math.min(2, sw / 4, sh / 4)
-    const t = performance.now() / 1000
 
     // the dark before you were born
-    if (pan > 0) {
-      const edge = pan - gx / 2
-      const top = y0 - 30
-      const bottom = y0 + gridH + 8
-      const sky = ctx.createLinearGradient(0, 0, edge, 0)
-      sky.addColorStop(0, '#0B0D1C')
-      sky.addColorStop(1, '#1C2140')
-      ctx.fillStyle = sky
-      ctx.beginPath()
-      ctx.roundRect(-20, top, edge + 20, bottom - top, [0, 10, 10, 0])
-      ctx.fill()
-      ctx.save()
-      ctx.clip()
-      for (const s of SKY) {
-        const x = edge - s.fx * maxLeft
-        if (x < -4) continue
-        const y = top + s.fy * (bottom - top)
-        ctx.globalAlpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase))
-        ctx.fillStyle = '#FFFFFF'
-        ctx.beginPath()
-        ctx.arc(x, y, s.r, 0, Math.PI * 2)
-        ctx.fill()
-      }
-      ctx.globalAlpha = Math.min(1, Math.max(0, (edge - 120) / 120))
-      if (ctx.globalAlpha > 0) {
-        const cx = edge / 2
-        const cy = top + (bottom - top) / 2
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.fillStyle = '#FFFFFF'
-        ctx.font = '600 18px Inter, system-ui, sans-serif'
-        ctx.fillText('You were not born yet', cx, cy - 10)
-        ctx.font = '500 13px Inter, system-ui, sans-serif'
-        ctx.fillStyle = 'rgba(255,255,255,0.6)'
-        ctx.fillText(`It begins on ${new Date(birth).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}`, cx, cy + 16)
-      }
-      ctx.restore()
-      ctx.globalAlpha = 1
-    }
+    if (pan > 0) drawSky(ctx, { edge: pan - gx / 2, top: y0 - 30, bottom: y0 + gridH + 8, width: size.w, birth, rounded: true })
 
     const max = Math.max(4, ...[...weeks.values()].map((w) => Math.max(...Object.entries(w).filter(([k]) => k !== 'other').map(([, v]) => v), 0)))
 
