@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import type { Brick, Goal, Settings } from './types'
-import { BG, CORNER, INK, PAPER, fw, LINE, LINE_STRONG, LIVED, MUTED, NUM, OTHER, OUTLINE, SANS, TODAY, WEEKEND, alpha, drawPaper, readableInk } from './palette'
+import { BG, CORNER, FAINT, INK, PAPER, fw, LINE, LINE_STRONG, LIVED, MUTED, NUM, OTHER, OUTLINE, SANS, TODAY, WEEKEND, alpha, drawPaper, readableInk } from './palette'
 import { drawSky } from './sky'
 import { DAY, HOUR, UNITS, UNIT_DAYS, YEAR_DAYS, addDays, birthTime, startOfDay, unitNext, unitStart, type Unit } from './time'
 
@@ -739,8 +739,8 @@ function drawHeader(
       const isToday = d === today
       if (ppd >= TIMED_PPD) {
         ctx.textAlign = 'left'
-        ctx.fillStyle = isToday ? TODAY : INK
-        ctx.font = `${fw(600)} 15px ${NUM}`
+        ctx.fillStyle = isToday ? TODAY : MUTED
+        ctx.font = `${fw(500)} 14px ${NUM}`
         const label = date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })
         ctx.fillText(label, Math.max(x0 + 10, Math.min(16, x1 - 140)), 54)
         ctx.font = `${fw(500)} 12px ${NUM}`
@@ -755,12 +755,12 @@ function drawHeader(
       }
       const cx = (x0 + x1) / 2
       if (ppd >= 30) {
-        ctx.font = `${fw(500)} 13px ${NUM}`
-        ctx.fillStyle = isToday ? TODAY : MUTED
+        ctx.font = `${fw(400)} 12px ${NUM}`
+        ctx.fillStyle = isToday ? TODAY : FAINT
         ctx.fillText(date.toLocaleDateString('en-US', { weekday: ppd >= 64 ? 'short' : 'narrow' }), cx, 52)
       }
-      ctx.font = `${fw(isToday ? 700 : 600)} ${ppd >= 30 ? 17 : 12}px ${NUM}`
-      ctx.fillStyle = isToday ? TODAY : INK
+      ctx.font = `${fw(isToday ? 600 : 400)} ${ppd >= 30 ? 15 : 11}px ${NUM}`
+      ctx.fillStyle = isToday ? TODAY : MUTED
       if (ppd >= 30 || date.getDate() % (ppd >= 18 ? 2 : 7) === 1 || date.getDate() === 1) {
         ctx.fillText(String(date.getDate()), cx, ppd >= 30 ? 75 : 72)
       }
@@ -772,12 +772,12 @@ function drawHeader(
       const x = X(m)
       const w = X(unitNext(m, 'month')) - x
       if (d.getMonth() === 0) {
-        ctx.font = `${fw(700)} 15px ${NUM}`
-        ctx.fillStyle = INK
+        ctx.font = `${fw(500)} 13px ${NUM}`
+        ctx.fillStyle = MUTED
         ctx.fillText(String(d.getFullYear()), x + 6, 52)
       }
-      ctx.font = `${fw(500)} 13px ${NUM}`
-      ctx.fillStyle = MUTED
+      ctx.font = `${fw(400)} 12px ${NUM}`
+      ctx.fillStyle = FAINT
       const name = w >= 34 ? d.toLocaleDateString('en-US', { month: 'short' }) : w >= 10 ? d.toLocaleDateString('en-US', { month: 'narrow' }) : ''
       if (name) ctx.fillText(name, x + (w >= 34 ? 6 : 2), 75)
     }
@@ -788,14 +788,14 @@ function drawHeader(
       const yr = new Date(y).getFullYear()
       if (yr % step !== 0) continue
       const x = X(y)
-      ctx.font = `${fw(yr % 10 === 0 ? 700 : 600)} 14px ${NUM}`
-      ctx.fillStyle = INK
+      ctx.font = `${fw(yr % 10 === 0 ? 600 : 400)} 13px ${NUM}`
+      ctx.fillStyle = yr % 10 === 0 ? INK : MUTED
       ctx.fillText(String(yr), x + 5, 54)
       if (birth) {
         const age = yr - new Date(birth).getFullYear()
         if (age >= 0) {
-          ctx.font = `${fw(500)} 12px ${NUM}`
-          ctx.fillStyle = MUTED
+          ctx.font = `${fw(400)} 11px ${NUM}`
+          ctx.fillStyle = FAINT
           ctx.fillText(age === 0 ? 'born' : `${age} y`, x + 5, 74)
         }
       }
