@@ -5,6 +5,8 @@ import { Timeline, presetView, type Hover, type Info, type Lane, type Pick, type
 import { Composer } from './Composer'
 import { BrickCard } from './BrickCard'
 import { SettingsSheet } from './Settings'
+import { Welcome } from './Welcome'
+import { sampleState } from './sample'
 import { useStore } from './store'
 import { classify } from './classify'
 import { chapterLabel, whenLabel } from './time'
@@ -214,10 +216,10 @@ export default function App() {
       ))}
 
       {mode === 'timeline' && state.goals.length === 0 && (
-        <div className="empty">
-          <p>Name up to three goals, then tell Brick what you did.</p>
-          <button className="pill solid" onClick={() => setSheet(true)}>Set your goals</button>
-        </div>
+        <Welcome
+          onStart={(gs) => gs.forEach(act.saveGoal)}
+          onSample={() => act.replace({ ...sampleState(), settings: state.settings })}
+        />
       )}
 
       {mode === 'timeline' && hover && (

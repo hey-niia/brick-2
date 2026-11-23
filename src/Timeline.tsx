@@ -457,10 +457,10 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
         const wd = new Date(d).getDay()
         if (wd === 0 || wd === 6) {
           ctx.fillStyle = WEEKEND
-          ctx.fillRect(x0, 0, x1 - x0, H)
+          ctx.fillRect(x0, HEADER_H, x1 - x0, H - HEADER_H)
         }
         const first = new Date(d).getDate() === 1
-        if (first || ppd >= 26) vline(x0, first ? LINE_STRONG : LINE, first ? 0 : HEADER_H)
+        if (first || ppd >= 26) vline(x0, first ? LINE_STRONG : LINE, HEADER_H)
         if (ppd >= TIMED_PPD) {
           for (let h = 1; h < 24; h++) {
             const hx = X(d + h * HOUR)
@@ -478,7 +478,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
           ctx.fillStyle = alpha(INK, 0.018)
           ctx.fillRect(X(m), HEADER_H, X(unitNext(m, 'month')) - X(m), H - HEADER_H)
         }
-        vline(X(m), d.getMonth() === 0 ? LINE_STRONG : LINE, d.getMonth() === 0 ? 0 : HEADER_H)
+        vline(X(m), d.getMonth() === 0 ? LINE_STRONG : LINE, HEADER_H)
       }
     } else {
       for (let y = unitStart(left, 'year'); y < right; y = unitNext(y, 'year')) {
@@ -487,7 +487,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
           ctx.fillStyle = alpha(INK, 0.02)
           ctx.fillRect(X(y), HEADER_H, X(unitNext(y, 'year')) - X(y), H - HEADER_H)
         }
-        if (yr % 10 === 0) vline(X(y), LINE_STRONG)
+        if (yr % 10 === 0) vline(X(y), LINE_STRONG, HEADER_H)
         else if (ppd * YEAR_DAYS >= 7) vline(X(y), LINE, HEADER_H)
       }
     }
@@ -731,11 +731,6 @@ function drawHeader(
       const x0 = X(d)
       const x1 = X(addDays(d, 1))
       const date = new Date(d)
-      const wd = date.getDay()
-      if (wd === 0 || wd === 6) {
-        ctx.fillStyle = WEEKEND
-        ctx.fillRect(x0, 0, x1 - x0, HEADER_H - 1)
-      }
       const isToday = d === today
       if (ppd >= TIMED_PPD) {
         ctx.textAlign = 'left'

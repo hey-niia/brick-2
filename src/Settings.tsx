@@ -72,6 +72,8 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife }
             <div className="goal-line">
               <input
                 value={g.title}
+                placeholder="Name this goal"
+                autoFocus={!g.title}
                 onChange={(e) => act.saveGoal({ ...g, title: e.target.value })}
                 style={{ borderColor: themed(baseIn(g, look)) }}
               />
@@ -85,11 +87,14 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife }
             </div>
           </div>
         ))}
-        {state.goals.length < 3 && (
-          <button className="pill solid" onClick={() => act.saveGoal({ id: uid(), title: 'New goal', color: free, createdAt: Date.now() })}>
-            + Add a goal
-          </button>
-        )}
+        <button
+          className="pill solid"
+          disabled={state.goals.length >= 3}
+          onClick={() => act.saveGoal({ id: uid(), title: '', color: free, createdAt: Date.now() })}
+        >
+          + Add a goal
+        </button>
+        {state.goals.length >= 3 && <p className="muted small">That's three. Remove one to add another; its bricks stay, under Everything else.</p>}
 
         <h2>Past chapters</h2>
         <p className="muted small">Finished stretches of your life: a business, a job, a degree, a city. You can also just type one in the box, like “From 24 till 32 I ran a business called Leap”.</p>

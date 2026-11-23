@@ -406,3 +406,17 @@ button { cursor: pointer; }
 .today { display: inline-flex; align-items: center; padding: 0 16px; font-size: 14px; }
 .seg { align-items: stretch; padding: 4px; }
 .seg button { display: inline-flex; align-items: center; padding: 0 12px; font-size: 14px; }
+
+/* --- first run --------------------------------------------------------- */
+.welcome { position: absolute; top: 46%; left: 50%; transform: translate(-50%, -50%); width: min(460px, calc(100vw - 32px)); background: var(--panel); border-radius: 12px; box-shadow: 0 0 0 1px var(--line-strong), 0 16px 40px rgba(30, 30, 20, 0.1); padding: 26px; }
+.welcome h2 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.01em; }
+.welcome > p { margin: 0 0 18px; font-size: 14px; line-height: 1.45; }
+.welcome-goals { display: flex; flex-direction: column; gap: 8px; }
+.welcome-goal { display: flex; align-items: center; gap: 10px; background: var(--bg); border-radius: 8px; padding: 0 12px; box-shadow: inset 3px 0 0 var(--c); }
+.welcome-dot { width: 12px; height: 12px; border-radius: 3px; background: var(--c); flex: none; }
+.welcome-goal input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; padding: 12px 0; font-size: 15px; font-weight: 600; }
+.welcome-goal input::placeholder { color: var(--faint); font-weight: 500; }
+.welcome-goal:focus-within { box-shadow: inset 3px 0 0 var(--c), 0 0 0 1.5px var(--c); }
+.welcome-actions { display: flex; align-items: center; gap: 14px; margin-top: 18px; flex-wrap: wrap; }
+.welcome-actions .link { border: 0; background: none; color: var(--muted); font-size: 13px; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.pill:disabled { opacity: 0.4; cursor: default; }
