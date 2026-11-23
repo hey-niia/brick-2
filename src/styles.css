@@ -184,7 +184,7 @@ button { cursor: pointer; }
   gap: 8px;
   align-items: center;
 }
-.bottom:not(.narrow) .zoom { position: absolute; right: 0; }
+.bottom:not(.narrow) .zoom { flex: none; }
 .bottom.narrow .zoom { justify-content: space-between; }
 .today, .seg {
   background: var(--panel);
@@ -204,9 +204,6 @@ button { cursor: pointer; }
 }
 .seg button:hover { background: var(--hover); color: var(--ink); }
 
-@media (max-width: 1180px) and (min-width: 720px) {
-  .bottom:not(.narrow) { justify-content: flex-start; }
-}
 
 /* --- floating bits -------------------------------------------------- */
 

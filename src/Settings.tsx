@@ -175,7 +175,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife }
           <button className="pill" onClick={() => file.current?.click()}>Restore</button>
           <input ref={file} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importAll(e.target.files[0])} />
         </div>
-        <p className="muted small keys">Pinch or ⌘-scroll to zoom · drag or scroll to move · 1–5 jump between scales · T for today · / to type</p>
+        <p className="muted small keys">Pinch or ⌘-scroll to zoom · drag or scroll to move · 1–4 jump between scales · T for today · / to type</p>
       </aside>
     </div>
   )

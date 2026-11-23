@@ -11,11 +11,10 @@ import { chapterLabel, whenLabel } from './time'
 import type { Brick } from './types'
 
 const PRESETS: { key: Preset; label: string; hint: string }[] = [
-  { key: 'day', label: 'Day', hint: '1' },
-  { key: 'week', label: 'Weeks', hint: '2' },
-  { key: 'month', label: 'Months', hint: '3' },
-  { key: 'year', label: 'Year', hint: '4' },
-  { key: 'life', label: 'Life', hint: '5' },
+  { key: 'week', label: 'Weeks', hint: '1' },
+  { key: 'month', label: 'Months', hint: '2' },
+  { key: 'year', label: 'Year', hint: '3' },
+  { key: 'life', label: 'Life', hint: '4' },
 ]
 
 type Toast = { text: string; ids: string[]; chapters?: string[] } | null
@@ -85,7 +84,7 @@ export default function App() {
 
   const hasSample = useMemo(() => state.bricks.some((b) => b.sample), [state.bricks])
 
-  // keyboard: 1–5 presets, t for today, +/- zoom
+  // keyboard: 1–4 presets, t for today, +/- zoom
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName

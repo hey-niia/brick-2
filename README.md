@@ -12,11 +12,10 @@ Brick 1 was a goal tracker with a wall per goal. Brick 2 keeps the idea and chan
 
 **Bricks are weighted by commitment, not time.** Reading up on something is 1. Sending an application is 5. Finishing a milestone is 8. Click any brick to rename it, move it to another goal or change its weight.
 
-**Pinch to zoom.** On a trackpad pinch (or ⌘-scroll); on a phone use two fingers. Scroll or drag to move through time.
+**Pinch to zoom.** On a trackpad pinch (or ⌘-scroll); on a phone use two fingers. Scroll or drag to move through time. Pinch in past Weeks to see single days, with chips at their real hour.
 
 | Zoom | What you see |
 | --- | --- |
-| Day | chips at their real hour |
 | Weeks | chips stacked in day columns, weekends shaded |
 | Months | a stack of bricks per day |
 | Year | a wall of bricks per week |
@@ -25,7 +24,7 @@ Brick 1 was a goal tracker with a wall per goal. Brick 2 keeps the idea and chan
 
 Pinch out past the widest timeline zoom and you land in the Life grid. Click a week, or pinch in, to go back to the timeline at that point. Tap a goal in the Life legend to show only that goal's weeks.
 
-Keys: `1`–`5` jump between scales, `T` goes to today, `+`/`-` zoom, `/` focuses the input.
+Keys: `1`–`4` jump between Weeks, Months, Year and Life, `T` goes to today, `+`/`-` zoom, `/` focuses the input.
 
 **Past chapters.** Finished stretches of your life — a business, a job, a degree, a city — can go on the Life view too. Type one in the same box: *"From the age of 24 till 32 I was doing a business called Leap"* or *"I lived in Lisbon from 2016 to 2019"*. Brick recognises a span with a start and an end and makes it a chapter instead of a brick. Its weeks take the chapter's colour, a ✓ bar with its name runs under those years, and it appears in the legend; tap it there to show only that chapter. Goal bricks still win over a chapter's colour in a week where both apply. Settings → *Past chapters* lets you rename, recolour, change the years or ages, or remove one.
 
