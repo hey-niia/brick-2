@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import type { State } from './types'
-import { GOAL_COLORS } from './palette'
+import { CHAPTER_COLORS, GOAL_COLORS } from './palette'
 import { uid, useStore } from './store'
 
 type Actions = ReturnType<typeof useStore>[1]
@@ -69,6 +69,70 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife }
             + Add a goal
           </button>
         )}
+
+        <h2>Past chapters</h2>
+        <p className="muted small">Finished stretches of your life: a business, a job, a degree, a city. You can also just type one in the box, like “From 24 till 32 I ran a business called Leap”.</p>
+        {state.chapters.map((c) => {
+          const byAge = c.fromAge !== undefined
+          const yr = (t?: number) => (t === undefined ? '' : new Date(t).getFullYear())
+          return (
+            <div key={c.id} className="goal-row">
+              <div className="goal-line">
+                <input value={c.title} onChange={(e) => act.saveChapter({ ...c, title: e.target.value })} style={{ borderColor: c.color }} />
+                <button className="link danger" onClick={() => act.dropChapter(c.id)}>Remove</button>
+              </div>
+              <div className="chapter-span">
+                <span className="muted small">{byAge ? 'age' : 'years'}</span>
+                <input
+                  type="number"
+                  value={byAge ? c.fromAge : yr(c.from)}
+                  onChange={(e) => {
+                    const v = Number(e.target.value)
+                    act.saveChapter(byAge ? { ...c, fromAge: v } : { ...c, from: new Date(v, 0, 1).getTime() })
+                  }}
+                />
+                <span className="muted small">to</span>
+                <input
+                  type="number"
+                  value={byAge ? c.toAge : yr((c.to ?? 1) - 1)}
+                  onChange={(e) => {
+                    const v = Number(e.target.value)
+                    act.saveChapter(byAge ? { ...c, toAge: v } : { ...c, to: new Date(v + 1, 0, 1).getTime() })
+                  }}
+                />
+                <button
+                  className="link"
+                  onClick={() => {
+                    // switch how the span is given, keeping roughly the same years
+                    const b = state.settings.birth ? new Date(state.settings.birth).getFullYear() : null
+                    if (byAge) {
+                      const base = b ?? new Date().getFullYear() - 30
+                      act.saveChapter({ ...c, fromAge: undefined, toAge: undefined, from: new Date(base + (c.fromAge ?? 0), 0, 1).getTime(), to: new Date(base + (c.toAge ?? 1), 0, 1).getTime() })
+                    } else if (b !== null) {
+                      act.saveChapter({ ...c, from: undefined, to: undefined, fromAge: yr(c.from) as number - b, toAge: yr((c.to ?? 1) - 1) as number + 1 - b })
+                    }
+                  }}
+                >
+                  use {byAge ? 'years' : 'ages'}
+                </button>
+              </div>
+              <div className="swatches">
+                {CHAPTER_COLORS.map((col) => (
+                  <button key={col} className={col === c.color ? 'on' : ''} style={{ background: col }} onClick={() => act.saveChapter({ ...c, color: col })} aria-label={`Colour ${col}`} />
+                ))}
+              </div>
+            </div>
+          )
+        })}
+        <button
+          className="pill"
+          onClick={() => {
+            const y = new Date().getFullYear()
+            act.addChapters([{ title: 'New chapter', from: new Date(y - 4, 0, 1).getTime(), to: new Date(y - 1, 0, 1).getTime() }])
+          }}
+        >
+          + Add a chapter
+        </button>
 
         <h2>Your life</h2>
         <p className="muted small">With a birthday, the Life view spans your whole life and marks your age on every year.</p>

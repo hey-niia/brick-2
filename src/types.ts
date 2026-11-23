@@ -22,6 +22,24 @@ export type Brick = {
   sample?: boolean
 }
 
+/**
+ * A finished stretch of your life: a business, a job, a degree, a city.
+ * Given either as ages (resolved against your birthday) or as dates.
+ */
+export type Chapter = {
+  id: string
+  title: string
+  color: string
+  note?: string
+  fromAge?: number
+  toAge?: number
+  /** ms, when given as dates */
+  from?: number
+  to?: number
+}
+
+export type ChapterDraft = Omit<Chapter, 'id' | 'color'>
+
 export type Settings = {
   /** YYYY-MM-DD, used for the life view */
   birth: string | null
@@ -31,6 +49,7 @@ export type Settings = {
 export type State = {
   goals: Goal[]
   bricks: Brick[]
+  chapters: Chapter[]
   settings: Settings
 }
 

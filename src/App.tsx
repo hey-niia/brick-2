@@ -6,7 +6,7 @@ import { BrickCard } from './BrickCard'
 import { SettingsSheet } from './Settings'
 import { useStore } from './store'
 import { classify } from './classify'
-import { whenLabel } from './time'
+import { chapterLabel, whenLabel } from './time'
 import type { Brick } from './types'
 
 const PRESETS: { key: Preset; label: string; hint: string }[] = [
@@ -17,7 +17,7 @@ const PRESETS: { key: Preset; label: string; hint: string }[] = [
   { key: 'life', label: 'Life', hint: '5' },
 ]
 
-type Toast = { text: string; ids: string[] } | null
+type Toast = { text: string; ids: string[]; chapters?: string[] } | null
 
 export default function App() {
   const [state, act] = useStore()
@@ -89,9 +89,22 @@ export default function App() {
   async function submit(text: string) {
     setBusy(true)
     setPick(null)
-    const { drafts, ai } = await classify(text, state.goals)
+    const { drafts, chapters, ai } = await classify(text, state.goals)
     setBusy(false)
+    const told = act.addChapters(chapters)
+    if (told.length && !drafts.length) {
+      // a stretch of the past: show it where it lives, on the life grid
+      setMode('life')
+      const needsBirth = told.some((c) => c.fromAge !== undefined) && !state.settings.birth
+      setToast({
+        text: `Chapter added: ${told.map((c) => `${c.title}, ${chapterLabel(c)}`).join('; ')}${needsBirth ? ' · add your birthday to place it' : ''}${ai ? '' : ' · offline guess'}`,
+        ids: [],
+        chapters: told.map((c) => c.id),
+      })
+      return true
+    }
     const made = act.lay(drafts)
+    if (!made.length) return true
     const first = made.reduce((a, b) => (b.start < a.start ? b : a), made[0])
     // bring the brick into view if it is off-screen, keep the zoom
     const v = tl.current?.view()
@@ -108,6 +121,7 @@ export default function App() {
     setToast({
       text: `${weight} brick${weight === 1 ? '' : 's'} laid ${what}${ai ? '' : ' · offline guess'}`,
       ids: made.map((m) => m.id),
+      chapters: told.map((c) => c.id),
     })
     return true
   }
@@ -133,6 +147,7 @@ export default function App() {
       {mode === 'life' && (
         <LifeGrid
           goals={state.goals}
+          chapters={state.chapters}
           bricks={state.bricks}
           settings={state.settings}
           bottomPad={narrow ? 150 : 96}
@@ -217,7 +232,7 @@ export default function App() {
       {toast && (
         <div className="toast">
           <span>{toast.text}</span>
-          <button onClick={() => { act.remove(toast.ids); setToast(null) }}>Undo</button>
+          <button onClick={() => { act.remove(toast.ids); toast.chapters?.forEach(act.dropChapter); setToast(null) }}>Undo</button>
         </div>
       )}
 

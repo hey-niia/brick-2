@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { Brick, Draft, Goal, Settings, State } from './types'
+import type { Brick, Chapter, ChapterDraft, Draft, Goal, Settings, State } from './types'
+import { CHAPTER_COLORS } from './palette'
 import { sampleState } from './sample'
 
 const KEY = 'brick2.v1'
@@ -9,7 +10,7 @@ function load(): State {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const s = JSON.parse(raw) as State
-      if (Array.isArray(s.goals) && Array.isArray(s.bricks)) return { ...s, settings: { ...{ birth: null, lifespan: 80 }, ...s.settings } }
+      if (Array.isArray(s.goals) && Array.isArray(s.bricks)) return { ...s, chapters: Array.isArray(s.chapters) ? s.chapters : [], settings: { ...{ birth: null, lifespan: 80 }, ...s.settings } }
     }
   } catch { /* private window or bad JSON: start over */ }
   return sampleState()
@@ -64,8 +65,19 @@ export function useStore() {
         }
       })
     },
+    addChapters(drafts: ChapterDraft[]): Chapter[] {
+      const made = drafts.map((d, i) => ({ ...d, id: uid(), color: CHAPTER_COLORS[(state.chapters.length + i) % CHAPTER_COLORS.length] }))
+      setState((s) => ({ ...s, chapters: [...s.chapters, ...made] }))
+      return made
+    },
+    saveChapter(c: Chapter) {
+      setState((s) => ({ ...s, chapters: s.chapters.map((x) => (x.id === c.id ? c : x)) }))
+    },
+    dropChapter(id: string) {
+      setState((s) => ({ ...s, chapters: s.chapters.filter((c) => c.id !== id) }))
+    },
     replace(next: State) {
-      setState(next)
+      setState({ ...next, chapters: Array.isArray(next.chapters) ? next.chapters : [] })
     },
   }
 

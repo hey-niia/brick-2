@@ -1,3 +1,5 @@
+import type { Chapter } from './types'
+
 export const HOUR = 3_600_000
 export const DAY = 86_400_000
 export const YEAR_DAYS = 365.2425
@@ -56,6 +58,28 @@ export function birthTime(birth: string | null): number | null {
   if (!birth) return null
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birth)
   return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : null
+}
+
+/** A chapter's real start and end, or null when it is in ages and there is no birthday yet. */
+export function chapterSpan(c: Chapter, birth: number | null): { from: number; to: number } | null {
+  if (c.from !== undefined && c.to !== undefined) return { from: c.from, to: c.to }
+  if (c.fromAge === undefined || c.toAge === undefined || birth === null) return null
+  const at = (age: number) => {
+    const d = new Date(birth)
+    d.setFullYear(d.getFullYear() + age)
+    return d.getTime()
+  }
+  return { from: at(c.fromAge), to: at(c.toAge) }
+}
+
+export function chapterLabel(c: Chapter): string {
+  if (c.fromAge !== undefined && c.toAge !== undefined) return `age ${c.fromAge}–${c.toAge}`
+  if (c.from !== undefined && c.to !== undefined) {
+    const a = new Date(c.from).getFullYear()
+    const b = new Date(c.to - 1).getFullYear()
+    return a === b ? String(a) : `${a}–${b}`
+  }
+  return ''
 }
 
 export function whenLabel(t: number): string {

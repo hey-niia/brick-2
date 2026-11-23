@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Brick, Goal, Settings } from './types'
-import { BG, INK, LINE_STRONG, MUTED, TODAY, alpha } from './palette'
-import { DAY, birthTime } from './time'
+import type { Brick, Chapter, Goal, Settings } from './types'
+import { BG, INK, LINE_STRONG, MUTED, TODAY, alpha, readableInk } from './palette'
+import { DAY, birthTime, chapterLabel, chapterSpan } from './time'
 
 /*
  * Your life in weeks, as one strip from edge to edge.
@@ -24,6 +24,7 @@ const FADE_OVER = 28 // …and are gone this many years later
 
 type Props = {
   goals: Goal[]
+  chapters: Chapter[]
   bricks: Brick[]
   settings: Settings
   bottomPad: number
@@ -75,7 +76,7 @@ const SKY: Star[] = (() => {
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 3)
 
-export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, onLifespan }: Props) {
+export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen, onBirth, onLifespan }: Props) {
   const birth = birthTime(settings.birth)
   const years = settings.lifespan || 80
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -138,6 +139,29 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
     return out
   }, [weeks])
 
+  // finished chapters, placed in time and stacked where they overlap
+  const spans = useMemo(() => {
+    const out: { c: Chapter; from: number; to: number; lane: number }[] = []
+    const ends: number[] = []
+    const placed = chapters
+      .map((c) => ({ c, s: chapterSpan(c, birth) }))
+      .filter((x): x is { c: Chapter; s: { from: number; to: number } } => x.s !== null && x.s.to > x.s.from)
+      .sort((a, b) => a.s.from - b.s.from)
+    for (const { c, s } of placed) {
+      let lane = ends.findIndex((e) => e <= s.from)
+      if (lane < 0) lane = ends.length
+      ends[lane] = s.to
+      out.push({ c, from: s.from, to: s.to, lane })
+    }
+    return out
+  }, [chapters, birth])
+  const chapterLanes = spans.reduce((m, s) => Math.max(m, s.lane + 1), 0)
+  const chapterAt = (t: number) => {
+    let hit: (typeof spans)[number] | undefined
+    for (const s of spans) if (t >= s.from && t < s.to && (!hit || s.from >= hit.from)) hit = s
+    return hit
+  }
+
   const now = Date.now()
   const nowCell = birth ? cellOf(birth, now) : { row: 0, col: 0 }
   const nowIdx = nowCell.row * WEEKS + nowCell.col
@@ -147,7 +171,9 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
 
   // geometry: the span fills the width exactly; a week is as tall as fits
   const y0 = HEAD_TOP + headH + 30
-  const availH = Math.max(52 * 3, size.h - y0 - bottomPad - 10)
+  const BAR = 22
+  const barsH = chapterLanes ? chapterLanes * (BAR + 4) + 8 : 0
+  const availH = Math.max(52 * 3, size.h - y0 - bottomPad - 10 - barsH)
   const cw = size.w / years
   const ch = Math.min(22, availH / WEEKS)
   const gx = Math.max(1, Math.min(4, cw * 0.18))
@@ -157,6 +183,14 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
   const maxRight = size.w * 0.6
   const ageX = (row: number) => row * cw + pan
   const weekY = (col: number) => y0 + (WEEKS - 1 - col) * ch
+  /** where a moment sits along the strip, in years of age (fractional) */
+  const ageAt = (t: number) => {
+    if (!birth) return 0
+    if (t < birth) return (t - birth) / (365.2425 * DAY)
+    const { row } = cellOf(birth, t)
+    const a = yearStart(birth, row)
+    return row + (t - a) / (yearStart(birth, row + 1) - a)
+  }
   const fadeOf = (row: number) => {
     const start = years - FADE_FROM
     return row < start ? 1 : Math.max(0, 1 - (row - start) / FADE_OVER)
@@ -277,13 +311,17 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
     }
     ctx.globalAlpha = 1
 
+    const focusIsChapter = spans.some((s) => s.c.id === focus)
     for (let row = first; row <= last; row++) {
       const x = ageX(row)
       const fade = fadeOf(row)
       if (fade <= 0.02) break
+      const ys = yearStart(birth, row)
       for (let col = 0; col < WEEKS; col++) {
         const i = row * WEEKS + col
         const y = weekY(col)
+        const ch0 = spans.length ? chapterAt(ys + col * 7 * DAY + 3 * DAY) : undefined
+        const chapter = ch0 && (!focus || focus === ch0.c.id) ? ch0 : undefined
         ctx.beginPath()
         ctx.roundRect(x, y, sw, sh, r)
         if (i === nowIdx) {
@@ -293,7 +331,7 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
         }
         if (i > nowIdx) {
           ctx.globalAlpha = fade
-          ctx.fillStyle = '#FFFFFF'
+          ctx.fillStyle = chapter ? alpha(chapter.c.color, 0.3) : '#FFFFFF'
           ctx.fill()
           ctx.strokeStyle = LINE_STRONG
           ctx.lineWidth = 0.75
@@ -301,8 +339,8 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
           ctx.globalAlpha = 1
           continue
         }
-        const w = weeks.get(i)
-        let colour = '#D9D4C9' // a week lived
+        const w = focusIsChapter ? undefined : weeks.get(i)
+        let colour = chapter ? alpha(chapter.c.color, 0.85) : '#D9D4C9' // a week lived
         if (w) {
           let best = ''
           let bestV = 0
@@ -318,6 +356,28 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
         ctx.fillStyle = colour
         ctx.fill()
       }
+    }
+
+    // chapter bars under the strip, each spanning its years
+    ctx.font = '600 12px Inter, system-ui, sans-serif'
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = 'left'
+    for (const sp of spans) {
+      const x1 = pan + ageAt(sp.from) * cw
+      const x2 = pan + ageAt(sp.to) * cw - gx
+      if (x2 < 0 || x1 > size.w) continue
+      const y = y0 + gridH + 8 + sp.lane * (BAR + 4)
+      ctx.globalAlpha = focus && focus !== sp.c.id ? 0.35 : 1
+      ctx.fillStyle = sp.c.color
+      ctx.beginPath()
+      ctx.roundRect(x1, y, Math.max(4, x2 - x1), BAR, 6)
+      ctx.fill()
+      ctx.save()
+      ctx.clip()
+      ctx.fillStyle = readableInk(sp.c.color)
+      ctx.fillText(`✓ ${sp.c.title}`, Math.max(x1, 0) + 8, y + BAR / 2 + 0.5)
+      ctx.restore()
+      ctx.globalAlpha = 1
     }
 
     if (hover) {
@@ -394,6 +454,7 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
 
   const hc = hover ? cellAt(birth, hover.row, hover.col) : null
   const hw = hover ? weeks.get(hover.row * WEEKS + hover.col) : undefined
+  const hch = hc ? chapterAt(hc.start + 3 * DAY) : undefined
   const pct = Math.round((lived / total) * 100)
   const tipLeft = hover ? Math.max(90, Math.min(size.w - 90, ageX(hover.row) + cw / 2)) : 0
 
@@ -447,6 +508,13 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
               <span className="muted">{fmt(perGoal[g.id]?.bricks ?? 0)} bricks · {fmt(perGoal[g.id]?.weeks ?? 0)} wks</span>
             </button>
           ))}
+          {spans.map(({ c }) => (
+            <button key={c.id} className={focus === c.id ? 'on' : ''} onClick={() => setFocus(focus === c.id ? null : c.id)} title="Finished chapter">
+              <span className="dot done" style={{ background: c.color }}>✓</span>
+              {c.title}
+              <span className="muted">{chapterLabel(c)}</span>
+            </button>
+          ))}
           <span className="key"><span className="sq lived" />lived</span>
           <span className="key"><span className="sq ahead" />ahead</span>
           <span className="key hint">← drag the strip</span>
@@ -456,6 +524,7 @@ export function LifeGrid({ goals, bricks, settings, bottomPad, onOpen, onBirth, 
       {hover && hc && (
         <div className="tip" style={{ left: tipLeft, top: weekY(hover.col) }}>
           <b>Age {hover.row} · week {hover.col + 1}</b>
+          {hch && <span>✓ {hch.c.title}</span>}
           <span className="muted">
             {new Date(hc.start).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })} – {new Date(hc.end - DAY).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}
           </span>

@@ -1,4 +1,4 @@
-import type { Draft, Goal } from './types'
+import type { ChapterDraft, Draft, Goal } from './types'
 import { DAY, HOUR, startOfDay } from './time'
 
 /**
@@ -86,4 +86,43 @@ export function parseLocally(text: string, goals: Goal[], now = Date.now()): Dra
     minutes,
     theme: goalId ? null : 'other',
   }
+}
+
+/**
+ * "From the age of 24 till 32 I was doing a business called Leap",
+ * "I lived in Lisbon from 2016 to 2019", "з 24 до 32 років мала бізнес Leap".
+ * A stretch of the past with a start and an end becomes a chapter.
+ */
+export function parseChapter(text: string): ChapterDraft | null {
+  const T = '(?:till|until|to|through|and|-|–|—|до|по)'
+  const years = new RegExp(`(?:from|between|in|з|із|від)?\\s*(\\d{4})\\s*${T}\\s*(\\d{4})`, 'i').exec(text)
+  const ages = years ? null : new RegExp(`(?:from|between|з|із|від)\\s+(?:the\\s+)?(?:age\\s+(?:of\\s+)?)?(\\d{1,3})\\s*${T}\\s*(?:the\\s+age\\s+of\\s+)?(\\d{1,3})`, 'i').exec(text)
+  if (!years && !ages) return null
+
+  const called = /(?:called|named|під назвою|названий|називався)\s+["“«]?([^"”».,;]+)/i.exec(text)
+  const quoted = /["“«]([^"”»]+)["”»]/.exec(text)
+  let title = (called?.[1] ?? quoted?.[1] ?? '').trim()
+  if (!title) {
+    title = text
+      .replace(years?.[0] ?? ages?.[0] ?? '', '')
+      .replace(/\b(years? old|years?|років|роки)\b/gi, '')
+      .replace(/^[\s,]*(i\s+(was|did|had|ran|worked|lived|studied)\s+)?/i, '')
+      .replace(/^(doing|running|working (on|at)|living in|studying)\s+/i, '')
+      .replace(/^(in|at|on)\s+/i, '')
+      .replace(/[.!]+$/, '')
+      .trim()
+  }
+  title = title.charAt(0).toUpperCase() + title.slice(1, 40)
+  if (!title) return null
+
+  if (years) {
+    const a = +years[1]
+    const b = +years[2]
+    if (b < a || a < 1900) return null
+    return { title, note: text, from: new Date(a, 0, 1).getTime(), to: new Date(b + 1, 0, 1).getTime() }
+  }
+  const a = +ages![1]
+  const b = +ages![2]
+  if (b <= a || b > 120) return null
+  return { title, note: text, fromAge: a, toAge: b }
 }

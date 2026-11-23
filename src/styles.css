@@ -336,3 +336,7 @@ button { cursor: pointer; }
 .life-ask h2 { margin: 0 0 6px; font-size: 18px; }
 
 @media (max-width: 520px) { .scale { display: none; } }
+.life-legend .dot.done { width: 14px; height: 14px; border-radius: 4px; color: #fff; font-size: 9px; font-weight: 800; display: inline-grid; place-items: center; }
+.chapter-span { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding-left: 4px; }
+.chapter-span input { width: 72px; border: 1px solid var(--line); border-radius: 7px; padding: 5px 7px; font-size: 13px; }
+.chapter-span .link { margin-left: auto; font-size: 12px; color: var(--muted); }

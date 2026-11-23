@@ -54,7 +54,17 @@ For every brick:
   "last week" seven days ago. An explicit date or clock time wins. With no time at all, use Now minus minutes.
 - minutes: how long it took, best estimate, 15-600; 60 when there is nothing to go on.
 
-Return ONLY: {"bricks":[{"goalId":...,"weight":...,"bit":"...","theme":...,"start":"...","minutes":...}]}`
+Sometimes the note is not about something done on a day but about a whole stretch of their past:
+"From 24 till 32 I ran a business called Leap", "I lived in Lisbon from 2016 to 2019".
+That is a chapter, not a brick. For each chapter:
+- title: its name, 1-4 words, their own words ("Leap", "Lisbon", "Design degree").
+- note: what it was, a few plain words, or null.
+- either fromAge and toAge (whole years of age, when they speak in ages),
+  or from and to as "YYYY-MM-DD" (when they speak in years or dates; a bare year runs Jan 1 to Dec 31).
+A note that is only a chapter has no bricks.
+
+Return ONLY: {"bricks":[{"goalId":...,"weight":...,"bit":"...","theme":...,"start":"...","minutes":...}],
+"chapters":[{"title":"...","note":...,"fromAge":...,"toAge":...,"from":...,"to":...}]}`
 
 export const health = async () => ({ status: 200, body: { ok: true, ai: Boolean(client) } })
 
@@ -77,6 +87,7 @@ export async function log(body) {
     })
     const bricks = (p.bricks ?? [])
       .slice(0, 12)
+      .filter((b) => b && b.bit)
       .map((b) => {
         const goalId = ids.has(b.goalId) ? b.goalId : null
         return {
@@ -88,8 +99,21 @@ export async function log(body) {
           minutes: Math.max(10, Math.min(720, Math.round(Number(b.minutes) || 60))),
         }
       })
-    if (!bricks.length) throw new Error('no bricks')
-    return { status: 200, body: { bricks } }
+    const DATE = /^\d{4}-\d{2}-\d{2}$/
+    const age = (v) => (Number.isFinite(Number(v)) && v !== null ? Math.max(0, Math.min(120, Math.round(Number(v)))) : undefined)
+    const chapters = (p.chapters ?? [])
+      .slice(0, 6)
+      .map((c) => ({
+        title: String(c.title ?? '').slice(0, 40),
+        note: c.note ? String(c.note).slice(0, 120) : undefined,
+        fromAge: age(c.fromAge),
+        toAge: age(c.toAge),
+        from: DATE.test(String(c.from)) ? c.from : undefined,
+        to: DATE.test(String(c.to)) ? c.to : undefined,
+      }))
+      .filter((c) => c.title && ((c.fromAge !== undefined && c.toAge !== undefined) || (c.from && c.to)))
+    if (!bricks.length && !chapters.length) throw new Error('nothing in the note')
+    return { status: 200, body: { bricks, chapters } }
   } catch (err) {
     console.error('[brick] log failed:', err.message)
     return { status: 502, body: { error: 'log failed' } }

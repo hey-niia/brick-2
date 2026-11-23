@@ -82,6 +82,7 @@ export function sampleState(now = Date.now()): State {
   return {
     goals,
     bricks: bricks.filter((b) => b.start < now),
+    chapters: [],
     settings: { birth: null, lifespan: 80 },
   }
 }

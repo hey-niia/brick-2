@@ -1,11 +1,21 @@
-import type { Draft, Goal } from './types'
+import type { ChapterDraft, Draft, Goal } from './types'
 import { localStamp, parseStamp } from './time'
-import { parseNote } from './parse'
+import { parseChapter, parseNote } from './parse'
 
-type Reply = { bricks: { goalId: string | null; weight: number; bit: string; theme: string | null; start: string; minutes: number }[] }
+type Reply = {
+  bricks: { goalId: string | null; weight: number; bit: string; theme: string | null; start: string; minutes: number }[]
+  chapters?: { title: string; note?: string; fromAge?: number; toAge?: number; from?: string; to?: string }[]
+}
+
+export type Sorted = { drafts: Draft[]; chapters: ChapterDraft[]; ai: boolean }
+
+const day = (s: string) => {
+  const [y, m, d] = s.split('-').map(Number)
+  return new Date(y, m - 1, d).getTime()
+}
 
 /** Ask the model; if it is not there, fall back to the rules. */
-export async function classify(text: string, goals: Goal[]): Promise<{ drafts: Draft[]; ai: boolean }> {
+export async function classify(text: string, goals: Goal[]): Promise<Sorted> {
   const now = Date.now()
   try {
     const res = await fetch('/api/log', {
@@ -18,8 +28,17 @@ export async function classify(text: string, goals: Goal[]): Promise<{ drafts: D
     return {
       ai: true,
       drafts: data.bricks.map((b) => ({ ...b, text, start: parseStamp(b.start) })),
+      chapters: (data.chapters ?? []).map((c) => ({
+        title: c.title,
+        note: c.note ?? text,
+        ...(c.fromAge !== undefined && c.toAge !== undefined
+          ? { fromAge: c.fromAge, toAge: c.toAge }
+          : { from: day(c.from!), to: day(c.to!) + 86_400_000 }),
+      })),
     }
   } catch {
-    return { ai: false, drafts: parseNote(text, goals, now) }
+    const chapter = parseChapter(text)
+    if (chapter) return { ai: false, drafts: [], chapters: [chapter] }
+    return { ai: false, drafts: parseNote(text, goals, now), chapters: [] }
   }
 }

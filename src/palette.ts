@@ -19,6 +19,16 @@ export const GOAL_COLORS = [
   '#E0699B', // rose
 ] as const
 
+/** Quieter inks for finished chapters, so they sit behind the goals. */
+export const CHAPTER_COLORS = [
+  '#B08968', // clay
+  '#7FA39B', // sage
+  '#A48BC0', // lilac
+  '#C9A43A', // ochre
+  '#6F8FAF', // slate
+  '#C98473', // terracotta
+] as const
+
 export function readableInk(hex: string): string {
   const n = parseInt(hex.slice(1), 16)
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
