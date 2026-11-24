@@ -64,10 +64,19 @@ type Theme = {
   tonal?: boolean
   /** graph-paper cells behind everything, in px, with their line colour */
   paper?: { cell: number; line: string; major: string }
+  /** a fine printed grain over the background, like riso paper */
+  grain?: boolean
   shadow: string
   goals: readonly string[]
   chapters: readonly string[]
 }
+
+/*
+ * Paper grain: fractal noise, thresholded so only the darkest specks print,
+ * in a warm grey. One 180px tile, repeated.
+ */
+const GRAIN = `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><filter id="g" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="2" seed="7" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.32  0 0 0 0 0.3  0 0 0 0 0.28  3.2 0 0 0 -1.75"/></filter><rect width="180" height="180" filter="url(#g)" opacity="0.55"/></svg>`
+const GRAIN_URL = `url("data:image/svg+xml,${encodeURIComponent(GRAIN)}")`
 
 const MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace'
 const INTER = 'Inter, system-ui, -apple-system, sans-serif'
@@ -109,11 +118,12 @@ export const THEMES: Record<ThemeKey, Theme> = {
   },
   riso: {
     name: 'Riso',
-    blurb: 'red ink on pastel card',
+    blurb: 'red ink, grainy paper',
     bg: '#EFECE6', ink: '#B5322A', muted: '#C47A72', faint: '#D9A8A2',
     line: '#E6DED6', lineStrong: '#DCC7C0', weekend: 'rgba(181, 50, 42, 0.04)',
     today: '#B5322A', other: '#D8CFC6', lived: '#E4DCD2', ahead: '#F8F5F0', panel: '#F8F5F0',
     sans: '"Space Mono", ui-monospace, monospace', num: '"Space Mono", ui-monospace, monospace', display: '"Space Mono", monospace', displayWeight: 700, displayCase: 'uppercase', radius: 2, tonal: true, corner: 0.5,
+    grain: true,
     shadow: '0 1px 0 rgba(181, 50, 42, 0.25), 0 10px 26px rgba(80, 40, 30, 0.1)',
     goals: ['#F2A7B0', '#F0DE7A', '#9FD8BE', '#A9B4E8', '#7C8CC4', '#D7B6E8', '#F6C29A'],
     chapters: ['#E8CDB7', '#CBE8DA', '#DDD0EE', '#F5ECB8', '#CDD6F2', '#F5D2CC'],
@@ -158,6 +168,16 @@ export let AHEAD = THEMES.paper.ahead
 export let SANS = THEMES.paper.sans
 export let NUM = THEMES.paper.num
 export let PAPER: Theme['paper'] = undefined
+let GRAINED = false
+let grainImg: HTMLImageElement | null = null
+function grainTile(): HTMLImageElement {
+  if (!grainImg) {
+    grainImg = new Image()
+    grainImg.onload = () => window.dispatchEvent(new Event('brick:redraw'))
+    grainImg.src = `data:image/svg+xml,${encodeURIComponent(GRAIN)}`
+  }
+  return grainImg
+}
 export let CORNER = 1
 export let OUTLINE = false
 /** pixel fonts have one weight; faking bold smears them */
@@ -176,7 +196,7 @@ export function applyTheme(key: string | undefined) {
   BG = t.bg; INK = t.ink; MUTED = t.muted; FAINT = t.faint
   LINE = t.line; LINE_STRONG = t.lineStrong; WEEKEND = t.weekend
   TODAY = t.today; OTHER = t.other; LIVED = t.lived; AHEAD = t.ahead
-  SANS = t.sans; NUM = t.num; PAPER = t.paper; CORNER = t.corner; OUTLINE = !!t.outline; FLAT = t.displayWeight === 400 && t.sans.includes('DotGothic')
+  SANS = t.sans; NUM = t.num; PAPER = t.paper; GRAINED = !!t.grain; CORNER = t.corner; OUTLINE = !!t.outline; FLAT = t.displayWeight === 400 && t.sans.includes('DotGothic')
   const root = document.documentElement
   root.dataset.theme = key && key in THEMES ? key : 'paper'
   const css: Record<string, string> = {
@@ -187,7 +207,9 @@ export function applyTheme(key: string | undefined) {
     '--radius': `${t.radius}px`, '--shadow': t.shadow,
     '--paper': t.paper
       ? `linear-gradient(${t.paper.line} 1px, transparent 1px) 0 0 / ${t.paper.cell}px ${t.paper.cell}px, linear-gradient(90deg, ${t.paper.line} 1px, transparent 1px) 0 0 / ${t.paper.cell}px ${t.paper.cell}px, ${t.bg}`
-      : t.bg,
+      : t.grain
+        ? `${GRAIN_URL} 0 0 / 180px 180px, ${t.bg}`
+        : t.bg,
   }
   for (const [k, v] of Object.entries(css)) root.style.setProperty(k, v)
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.bg)
@@ -210,6 +232,16 @@ export function baseIn(item: { color: string; looks?: Record<string, string> }, 
 
 /** Graph-paper cells across a rectangle, fixed to the screen like a sheet under glass. */
 export function drawPaper(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, shift = 0) {
+  if (GRAINED) {
+    const img = grainTile()
+    if (!img.complete) return
+    const pat = ctx.createPattern(img, 'repeat')
+    if (!pat) return
+    pat.setTransform(new DOMMatrix().translate(((shift % 180) + 180) % 180, 0))
+    ctx.fillStyle = pat
+    ctx.fillRect(x, y, w, h)
+    return
+  }
   if (!PAPER) return
   const { cell, line, major } = PAPER
   // shift slides the sheet with the content, so its lines never crawl across the bricks
