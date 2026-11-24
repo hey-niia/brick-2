@@ -490,7 +490,6 @@ button { cursor: pointer; }
 .tag-tip { position: absolute; left: 0; top: calc(100% + 6px); z-index: 5; white-space: nowrap; font-family: var(--num); font-size: 11px; font-weight: 500; background: var(--ink); color: var(--bg); padding: 4px 8px; border-radius: 6px; opacity: 0; pointer-events: none; transform: translateY(-2px); transition: opacity .12s, transform .12s; }
 .life-legend button.tag:hover .tag-tip, .life-legend button.tag:focus-visible .tag-tip { opacity: 1; transform: none; }
 .seg { gap: 4px; }
-.checklist { background: linear-gradient(var(--bg), var(--bg)) 0 0 / 100% 64px no-repeat, var(--paper); }
 
 /* goal tags placed on the timeline under the strip */
 .life-legend.pins { position: absolute; inset: 0; pointer-events: none; display: block; }
