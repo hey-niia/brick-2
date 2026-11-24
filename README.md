@@ -54,6 +54,16 @@ builds Brick and runs it at http://localhost:5179. Your data is saved to a file,
 
 To get a Dock icon: open http://localhost:5179 in Safari and choose File → Add to Dock, or in Chrome use the install icon in the address bar. The app needs `npm run app` (or `npm start` after a build) running in the background. It uses the same address as `npm run dev` (5179), so whatever you already had in the browser there is what gets saved to the file the first time; stop `npm run dev` before starting it.
 
+### Start with your Mac
+
+```bash
+npm run autostart
+```
+
+installs a background service (a LaunchAgent, `com.brick.app`) that starts Brick when you log in and restarts it if it stops. Logs go to `~/Library/Logs/Brick.log`. After pulling changes, `npm run update` rebuilds and restarts it. `sh scripts/autostart.sh remove` takes it out again.
+
+Several Brick windows can be open at once: each save carries the revision it started from, and if another window saved first, the two are merged (new items from both kept, edits and deletions respected) instead of one overwriting the other.
+
 ## Privacy
 
 Goals, bricks, steps and chapters live on your Mac: in the data file above when the local server runs, and in this browser's `localStorage` (`brick2.v1`) as a quick copy. Only the sentence you type is sent to the API to be sorted. Settings has *Save a backup* and *Restore*.

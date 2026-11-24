@@ -10,7 +10,9 @@
     "build": "tsc -p tsconfig.json && vite build",
     "preview": "vite preview",
     "app": "npm run build && API_PORT=5179 node server/index.js",
-    "start": "API_PORT=5179 node server/index.js"
+    "start": "API_PORT=5179 node server/index.js",
+    "autostart": "sh scripts/autostart.sh",
+    "update": "npm run build && launchctl kickstart -k gui/$(id -u)/com.brick.app"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.13.0",
