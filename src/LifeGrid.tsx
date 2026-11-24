@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Brick, Chapter, Goal, Settings } from './types'
 import { AHEAD, BG, fw, CORNER, INK, LINE_STRONG, LIVED, MUTED, NUM, SANS, TODAY, alpha, drawPaper, readableInk } from './palette'
-import { DAY, birthTime, chapterSpan } from './time'
+import { DAY, birthTime, chapterLabel, chapterSpan } from './time'
 import { drawSky } from './sky'
 
 /*
@@ -75,6 +75,9 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
   const [headH, setHeadH] = useState(90)
   const [focus, setFocus] = useState<string | null>(null)
   const [hover, setHover] = useState<{ row: number; col: number } | null>(null)
+  // a chapter bar under the pointer, for its full name
+  const [barTip, setBarTip] = useState<{ id: string; x: number; y: number } | null>(null)
+  const bars = useRef<{ id: string; x: number; y: number; w: number; h: number }[]>([])
   const [pan, setPan] = useState(0)
   const [, setTick] = useState(0)
   const panRef = useRef(0)
@@ -310,6 +313,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
     }
 
     // chapter bars under the strip, each spanning its years
+    bars.current = []
     ctx.font = `${fw(600)} 12px ${SANS}`
     ctx.textBaseline = 'middle'
     ctx.textAlign = 'left'
@@ -318,6 +322,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
       const x2 = pan + ageAt(sp.to) * cw - gx
       if (x2 < 0 || x1 > size.w) continue
       const y = y0 + gridH + 8 + sp.lane * (BAR + 4)
+      bars.current.push({ id: sp.c.id, x: x1, y, w: Math.max(4, x2 - x1), h: BAR })
       ctx.globalAlpha = focus && focus !== sp.c.id ? 0.35 : 1
       ctx.fillStyle = sp.c.color
       ctx.beginPath()
@@ -429,7 +434,12 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
               return
             }
           }
-          setHover(locate(e))
+          const box = canvas.current?.getBoundingClientRect()
+          const px = e.clientX - (box?.left ?? 0)
+          const py = e.clientY - (box?.top ?? 0)
+          const bar = bars.current.find((b) => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h)
+          setBarTip(bar ? { id: bar.id, x: Math.max(90, Math.min(size.w - 90, px)), y: bar.y } : null)
+          setHover(bar ? null : locate(e))
         }}
         onPointerUp={(e) => {
           const d = drag.current
@@ -440,7 +450,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
           } else settle(0)
         }}
         onPointerCancel={() => { drag.current = null; settle(0) }}
-        onPointerLeave={() => setHover(null)}
+        onPointerLeave={() => { setHover(null); setBarTip(null) }}
         style={{ cursor: drag.current && drag.current.moved > 4 ? 'grabbing' : hover ? 'pointer' : 'grab' }}
       />
 
@@ -463,6 +473,16 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
           ))}
         </div>
       </div>
+
+      {barTip && (() => {
+        const c = chapters.find((x) => x.id === barTip.id)
+        return c ? (
+          <div className="tip" style={{ left: barTip.x, top: barTip.y }}>
+            <b>✓ {c.title}</b>
+            <span className="muted">{chapterLabel(c)}</span>
+          </div>
+        ) : null
+      })()}
 
       {hover && hc && (
         <div className="tip" style={{ left: tipLeft, top: weekY(hover.col) }}>
