@@ -500,8 +500,11 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
 
     // --- lanes ---
     for (const l of lanes) {
-      ctx.fillStyle = alpha(l.key === 'other' ? MUTED : l.color, 0.035)
-      ctx.fillRect(0, l.top, W, l.height)
+      // the last lane, everything else, has no floor: it just runs on to the bottom of the window
+      const open = l.key === 'other'
+      ctx.fillStyle = alpha(open ? MUTED : l.color, 0.035)
+      ctx.fillRect(0, l.top, W, open ? H - l.top : l.height)
+      if (open) continue
       ctx.fillStyle = LINE
       ctx.fillRect(0, Math.round(l.top + l.height) - 1, W, 1)
     }
