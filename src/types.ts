@@ -49,8 +49,6 @@ export type Settings = {
   lifespan: number
   /** the look: paper, blocks, poster, riso, hogan */
   theme?: string
-  /** the Riso dot pattern, as tweaked */
-  dots?: { size: number; gap: number; strength: number; colors: string[] }
 }
 
 /** A step toward a goal. Ticking it off lays it on the timeline as a brick. */

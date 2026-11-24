@@ -469,18 +469,3 @@ button { cursor: pointer; }
 .sure-yes { border: 0; background: #c0392b; color: #fff; border-radius: 6px; padding: 6px 12px; font-weight: 600; font-size: 13px; }
 .sure-no { border: 0; background: transparent; color: var(--muted); border-radius: 6px; padding: 6px 10px; font-weight: 600; font-size: 13px; }
 .sure-no:hover { background: var(--hover); color: var(--ink); }
-
-/* --- tweak panel ------------------------------------------------------- */
-.tweaks { position: absolute; top: 58px; right: 16px; z-index: 4; width: 260px; background: var(--panel); border-radius: 10px; box-shadow: 0 0 0 1px var(--line-strong), 0 16px 36px rgba(30, 30, 20, 0.12); padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
-.tweaks-head { display: flex; align-items: center; gap: 10px; }
-.tweaks-head b { flex: 1; }
-.tweaks-head .link { color: var(--muted); font-size: 12px; }
-.tweaks-x { border: 0; background: none; color: var(--muted); padding: 2px 4px; border-radius: 5px; }
-.tweaks-x:hover { background: var(--hover); color: var(--ink); }
-.tweaks-row { display: grid; grid-template-columns: 58px 1fr 44px; align-items: center; gap: 8px; color: var(--muted); }
-.tweaks-row input { width: 100%; accent-color: var(--ink); }
-.tweaks-row em { font-style: normal; font-family: var(--num); font-size: 11px; text-align: right; color: var(--ink); }
-.tweaks-inks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-.tweaks-ink { position: relative; height: 26px; border-radius: 6px; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
-.tweaks-ink input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-.pill.on { box-shadow: 0 0 0 1.5px var(--ink); }
