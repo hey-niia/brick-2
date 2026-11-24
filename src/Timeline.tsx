@@ -714,7 +714,6 @@ function drawHeader(
 ) {
   ctx.fillStyle = BG
   ctx.fillRect(0, 0, W, HEADER_H)
-  drawPaper(ctx, 0, 0, W, HEADER_H, X(0))
   const shadow = ctx.createLinearGradient(0, HEADER_H, 0, HEADER_H + 10)
   shadow.addColorStop(0, alpha(INK, 0.07))
   shadow.addColorStop(1, alpha(INK, 0))
