@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Brick, Chapter, Goal, Settings } from './types'
-import { AHEAD, BG, fw, CORNER, INK, LINE_STRONG, LIVED, MUTED, NUM, SANS, TODAY, alpha, drawPaper, readableInk } from './palette'
+import { AHEAD, BG, fw, CORNER, FAINT, INK, LINE_STRONG, LIVED, MUTED, NUM, SANS, TODAY, alpha, drawPaper, readableInk } from './palette'
 import { DAY, birthTime, chapterLabel, chapterSpan } from './time'
 import { drawSky } from './sky'
 
@@ -290,25 +290,29 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
     const r = Math.min(2, sw / 4, sh / 4) * CORNER
 
     // the dark before you were born
-    if (pan > 0) drawSky(ctx, { edge: pan - gx / 2, top: y0 - 30, bottom: y0 + gridH + 8, width: size.w, birth, rounded: true })
+    if (pan > 0) drawSky(ctx, { edge: pan - gx / 2, top: y0 - 44, bottom: y0 + gridH + 8, width: size.w, birth, rounded: true })
 
     const max = Math.max(4, ...[...weeks.values()].map((w) => Math.max(...Object.entries(w).filter(([k]) => k !== 'other').map(([, v]) => v), 0)))
 
-    // ages along the top
-    ctx.font = `${fw(500)} 11px ${NUM}`
+    // the same scale as the timeline: the year on top, your age under it
     ctx.textAlign = 'left'
     ctx.textBaseline = 'alphabetic'
-    const every = cw >= 14 ? 5 : 10
+    const born = new Date(birth).getFullYear()
+    const every = [1, 2, 5, 10, 20].find((st) => st * cw >= 46) ?? 20
     const first = Math.max(0, Math.floor(-pan / cw) - 1)
     const last = Math.ceil((size.w - pan) / cw) + 1
     for (let row = first; row <= last; row++) {
       const fade = fadeOf(row)
       if (fade <= 0.02) break
-      if (row % every === 0) {
-        ctx.globalAlpha = fade
-        ctx.fillStyle = row % 10 === 0 ? INK : MUTED
-        ctx.fillText(row === 0 ? 'born' : String(row), ageX(row) + 1, y0 - 10)
-      }
+      const yr = born + row
+      if (row !== 0 && (yr % every !== 0 || row * cw < 46)) continue // born gets a label; nothing crowds it
+      ctx.globalAlpha = fade
+      ctx.font = `${fw(yr % 10 === 0 ? 600 : 400)} 13px ${NUM}`
+      ctx.fillStyle = yr % 10 === 0 ? INK : MUTED
+      ctx.fillText(String(yr), ageX(row) + 1, y0 - 24)
+      ctx.font = `${fw(400)} 11px ${NUM}`
+      ctx.fillStyle = FAINT
+      ctx.fillText(row === 0 ? 'born' : `${row} y`, ageX(row) + 1, y0 - 8)
     }
     ctx.globalAlpha = 1
 
