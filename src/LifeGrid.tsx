@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Brick, Chapter, Goal, Settings } from './types'
 import { AHEAD, BG, fw, CORNER, INK, LINE_STRONG, LIVED, MUTED, NUM, SANS, TODAY, alpha, drawPaper, readableInk } from './palette'
-import { DAY, birthTime, chapterLabel, chapterSpan } from './time'
+import { DAY, birthTime, chapterSpan } from './time'
 import { drawSky } from './sky'
 
 /*
@@ -459,12 +459,6 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
             <button key={g.id} className={`tag ${focus === g.id ? 'on' : ''}`} style={{ ['--fill' as string]: g.color, color: readableInk(g.color) }} onClick={() => setFocus(focus === g.id ? null : g.id)}>
               {g.title}
               <span className="muted">{fmt(perGoal[g.id]?.bricks ?? 0)} bricks · {fmt(perGoal[g.id]?.weeks ?? 0)} wks</span>
-            </button>
-          ))}
-          {spans.map(({ c }) => (
-            <button key={c.id} className={`tag ${focus === c.id ? 'on' : ''}`} style={{ ['--fill' as string]: c.color, color: readableInk(c.color) }} onClick={() => setFocus(focus === c.id ? null : c.id)} title="Finished chapter">
-              ✓ {c.title}
-              <span className="muted">{chapterLabel(c)}</span>
             </button>
           ))}
         </div>
