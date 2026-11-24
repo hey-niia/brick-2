@@ -20,6 +20,12 @@ const PRESETS: { key: Preset; label: string; hint: string }[] = [
   { key: 'life', label: 'Life', hint: '4' },
 ]
 
+/** Soft capsules of your goal colours along the bottom (Riso): left %, bottom px, width, height. */
+const GLOW: [number, number, number, number][] = [
+  [-4, -40, 320, 150], [14, -10, 260, 130], [30, -50, 380, 160], [52, -20, 240, 130],
+  [64, -45, 340, 150], [82, -15, 300, 140], [94, -40, 260, 150], [6, 60, 220, 110], [42, 50, 260, 110], [72, 55, 220, 110],
+]
+
 type Toast = { text: string; ids: string[]; chapters?: string[]; task?: string; before?: State; plain?: boolean } | null
 
 export default function App() {
@@ -193,7 +199,13 @@ export default function App() {
         />
       )}
 
-      {theme === 'riso' && <><div className="riso-wash" aria-hidden /><div className="riso-glow" aria-hidden /></>}
+      {theme === 'riso' && (
+        <div className="glow" aria-hidden>
+          {GLOW.map(([x, y, w, h], i) => (
+            <i key={i} style={{ left: `${x}%`, bottom: `${y}px`, width: `${w}px`, height: `${h}px`, background: swatch[i % swatch.length] }} />
+          ))}
+        </div>
+      )}
 
       <header className="top">
         <div className="seg view-switch" role="tablist" aria-label="View">

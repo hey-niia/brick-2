@@ -145,12 +145,11 @@ export const THEMES: Record<ThemeKey, Theme> = {
   },
   riso: {
     name: 'Riso',
-    blurb: 'red ink, grainy paper',
+    blurb: 'red ink, soft glow',
     bg: '#EFECE6', ink: '#B5322A', muted: '#C47A72', faint: '#D9A8A2',
     line: '#E6DED6', lineStrong: '#DCC7C0', weekend: 'rgba(181, 50, 42, 0.04)',
     today: '#B5322A', other: '#D8CFC6', lived: '#E4DCD2', ahead: '#F8F5F0', panel: '#F8F5F0',
     sans: '"Space Mono", ui-monospace, monospace', num: '"Space Mono", ui-monospace, monospace', display: '"Space Mono", monospace', displayWeight: 700, displayCase: 'uppercase', radius: 2, tonal: true, corner: 0.5,
-    grain: true,
     shadow: '0 1px 0 rgba(181, 50, 42, 0.25), 0 10px 26px rgba(80, 40, 30, 0.1)',
     goals: ['#F2A7B0', '#F0DE7A', '#9FD8BE', '#A9B4E8', '#7C8CC4', '#D7B6E8', '#F6C29A'],
     chapters: ['#E8CDB7', '#CBE8DA', '#DDD0EE', '#F5ECB8', '#CDD6F2', '#F5D2CC'],
