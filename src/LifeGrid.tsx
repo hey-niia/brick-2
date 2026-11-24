@@ -3,6 +3,7 @@ import type { Brick, Chapter, Goal, Settings } from './types'
 import { AHEAD, BG, fw, CORNER, FAINT, INK, LINE_STRONG, LIVED, MUTED, NUM, SANS, TODAY, alpha, drawPaper, readableInk } from './palette'
 import { DAY, birthTime, chapterLabel, chapterSpan } from './time'
 import { drawSky } from './sky'
+import { HEADER_H } from './Timeline'
 
 /*
  * Your life in weeks, as one strip from edge to edge.
@@ -19,7 +20,6 @@ import { drawSky } from './sky'
  */
 
 const WEEKS = 52
-const HEAD_TOP = 52 // the stats block starts under the title
 const FADE_FROM = 14 // the last this-many years of the span start to fade
 const FADE_OVER = 28 // …and are gone this many years later
 
@@ -173,12 +173,14 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
   const left = Math.max(0, total - lived - 1)
 
   // geometry: the span fills the width exactly; a week is as tall as fits
-  const y0 = HEAD_TOP + headH + 54 // room under the tags before the ages row and the dark
+  // the strip starts exactly where the calendar's does, so the year row sits on the same line in every view
+  const y0 = HEADER_H
   const BAR = 22
   const lanes = Math.max(chapterLanes, goals.length ? 1 : 0)
   const barsH = lanes ? lanes * (BAR + 4) + 8 : 0
   // fill down to just above the input; bottomPad already includes the input's own height
-  const availH = Math.max(52 * 3, size.h - y0 - (bottomPad - 22) - barsH)
+  // fill down to the lived/ahead bar, which sits just above the input
+  const availH = Math.max(52 * 3, size.h - y0 - (bottomPad - 22) - barsH - (headH + 10))
   const cw = size.w / years
   const ch = Math.min(26, availH / WEEKS)
   const gx = Math.max(1, Math.min(4, cw * 0.18))
@@ -283,14 +285,14 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.fillStyle = BG
     ctx.fillRect(0, 0, size.w, size.h)
-    drawPaper(ctx, 0, 0, size.w, size.h, pan)
+    drawPaper(ctx, 0, y0, size.w, size.h - y0, pan) // the header band stays plain, as on the calendar
 
     const sw = cw - gx
     const sh = ch - gy
     const r = Math.min(2, sw / 4, sh / 4) * CORNER
 
     // the dark before you were born
-    if (pan > 0) drawSky(ctx, { edge: pan - gx / 2, top: y0 - 44, bottom: y0 + gridH + 8, width: size.w, birth, rounded: true })
+    if (pan > 0) drawSky(ctx, { edge: pan - gx / 2, top: y0, bottom: y0 + gridH + 8, width: size.w, birth, rounded: true })
 
     const max = Math.max(4, ...[...weeks.values()].map((w) => Math.max(...Object.entries(w).filter(([k]) => k !== 'other').map(([, v]) => v), 0)))
 
@@ -309,10 +311,10 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
       ctx.globalAlpha = fade
       ctx.font = `${fw(yr % 10 === 0 ? 600 : 400)} 13px ${NUM}`
       ctx.fillStyle = yr % 10 === 0 ? INK : MUTED
-      ctx.fillText(String(yr), ageX(row) + 1, y0 - 24)
+      ctx.fillText(String(yr), ageX(row) + 1, 62)
       ctx.font = `${fw(400)} 11px ${NUM}`
       ctx.fillStyle = FAINT
-      ctx.fillText(row === 0 ? 'born' : `${row} y`, ageX(row) + 1, y0 - 8)
+      ctx.fillText(row === 0 ? 'born' : `${row} y`, ageX(row) + 1, 82)
     }
     ctx.globalAlpha = 1
 
@@ -504,7 +506,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
         style={{ cursor: drag.current && drag.current.moved > 4 ? 'grabbing' : hover ? 'pointer' : 'grab' }}
       />
 
-      <div ref={head} className="life-head" style={{ left: 16, width: size.w - 32 }}>
+      <div ref={head} className="life-head" style={{ left: 16, width: size.w - 32, top: y0 + gridH + 8 + barsH + 4 }}>
         <div className="life-split">
           <span className="lived" style={{ flexGrow: Math.max(pct, 18) }}>
             lived <b>{fmt(lived)}</b> weeks

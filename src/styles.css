@@ -326,7 +326,7 @@ button { cursor: pointer; }
 .life { position: absolute; inset: 0; background: var(--bg); }
 .life-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .life-legend .hint { font-style: italic; }
-.life-head { position: absolute; top: 52px; display: flex; flex-direction: column; gap: 8px; max-width: calc(100vw - 32px); }
+.life-head { position: absolute; display: flex; flex-direction: column; gap: 8px; max-width: calc(100vw - 32px); }
 .life-stat { margin: 0; font-size: 14px; line-height: 1.4; }
 .life-stat b { font-variant-numeric: tabular-nums; }
 .life-bar { height: 6px; border-radius: 3px; background: var(--ahead); box-shadow: inset 0 0 0 1px var(--line-strong); overflow: hidden; }
