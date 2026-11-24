@@ -270,12 +270,7 @@ export default function App() {
           onEdit={act.editTask}
           onDrop={act.dropTask}
           onRetime={act.retimeTask}
-          onToggle={(id) => {
-            const b = act.toggleTask(id)
-            if (!b) return
-            const g = goals.find((x) => x.id === b.goalId)
-            setToast({ text: `Brick laid toward ${g?.title ?? 'your goal'} · ${whenLabel(b.start)}`, ids: [], task: id })
-          }}
+          onToggle={(id) => { act.toggleTask(id) }}
         />
       )}
 
