@@ -75,7 +75,28 @@ type Theme = {
  * Paper grain: fractal noise, thresholded so only the darkest specks print,
  * in a warm grey. One 180px tile, repeated.
  */
-const GRAIN = `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><filter id="g" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="2" seed="7" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.32  0 0 0 0 0.3  0 0 0 0 0.28  3.2 0 0 0 -1.75"/></filter><rect width="180" height="180" filter="url(#g)" opacity="0.55"/></svg>`
+const GRAIN = `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><filter id="g" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="2" seed="7" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.32  0 0 0 0 0.3  0 0 0 0 0.28  3.2 0 0 0 -1.75"/></filter><rect width="180" height="180" filter="url(#g)" opacity="0.35"/></svg>`
+/*
+ * Riso ink: where the drum skipped, the paper shows through. Light specks,
+ * a slightly uneven density, and a few short scratches, all in paper colour,
+ * laid over a coloured surface.
+ */
+const RISO_INK = (() => {
+  let seed = 11
+  const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  const streaks = Array.from({ length: 9 }, () => {
+    const x = r() * 240, y = r() * 240, len = 5 + r() * 12, a = (-68 + r() * 16) * Math.PI / 180
+    return `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + Math.cos(a) * len).toFixed(1)}" y2="${(y + Math.sin(a) * len).toFixed(1)}" stroke-width="${(0.8 + r() * 0.9).toFixed(1)}" opacity="${(0.45 + r() * 0.4).toFixed(2)}"/>`
+  }).join('')
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240">`
+    + `<filter id="s" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.97  0 0 0 0 0.96  0 0 0 0 0.94  4.2 0 0 0 -2.55"/></filter>`
+    + `<filter id="m" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="5" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0.9 0 0 0 -0.35"/></filter>`
+    + `<rect width="240" height="240" filter="url(#m)" opacity="0.35"/>`
+    + `<rect width="240" height="240" filter="url(#s)"/>`
+    + `<g stroke="#F7F5F0" stroke-linecap="round">${streaks}</g></svg>`
+})()
+const INK_URL = `url("data:image/svg+xml,${encodeURIComponent(RISO_INK)}")`
+
 const GRAIN_URL = `url("data:image/svg+xml,${encodeURIComponent(GRAIN)}")`
 
 const MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace'
@@ -206,6 +227,7 @@ export function applyTheme(key: string | undefined) {
     '--display-weight': String(t.displayWeight), '--display-case': t.displayCase,
     '--radius': `${t.radius}px`, '--shadow': t.shadow,
     '--grain': t.grain ? GRAIN_URL : 'none',
+    '--ink-texture': t.grain ? INK_URL : 'none',
     '--paper': t.paper
       ? `linear-gradient(${t.paper.line} 1px, transparent 1px) 0 0 / ${t.paper.cell}px ${t.paper.cell}px, linear-gradient(90deg, ${t.paper.line} 1px, transparent 1px) 0 0 / ${t.paper.cell}px ${t.paper.cell}px, ${t.bg}`
       : t.grain

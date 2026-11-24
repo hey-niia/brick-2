@@ -473,12 +473,12 @@ button { cursor: pointer; }
 /* Riso: coloured surfaces carry the same paper grain as the background */
 [data-theme="riso"] .cl-head, [data-theme="riso"] .life-legend .tag, [data-theme="riso"] .goal-line input.tagged,
 [data-theme="riso"] .cl-box.on, [data-theme="riso"] .look-dots i {
-  background-image: var(--grain) !important; background-size: 180px 180px !important; background-blend-mode: multiply;
+  background-image: var(--ink-texture) !important; background-size: 240px 240px !important;
 }
 
 /* coloured surfaces take their colour from --fill; Riso prints it as slightly see-through ink */
 .cl-head, .life-legend .tag, .goal-line input.tagged { background-color: var(--fill); }
 [data-theme="riso"] .cl-head, [data-theme="riso"] .life-legend .tag, [data-theme="riso"] .goal-line input.tagged {
-  background-color: color-mix(in srgb, var(--fill) 72%, transparent);
+  background-color: color-mix(in srgb, var(--fill) 88%, transparent);
 }
-[data-theme="riso"] .cl-box.on { background-color: color-mix(in srgb, var(--c) 72%, transparent); }
+[data-theme="riso"] .cl-box.on { background-color: color-mix(in srgb, var(--c) 88%, transparent); }
