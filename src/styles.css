@@ -457,3 +457,6 @@ button { cursor: pointer; }
 .goal-line input.tagged { border-left: 0; border-radius: 7px; padding: 9px 12px; }
 .goal-line input.tagged::placeholder { color: inherit; opacity: 0.6; }
 .toast { z-index: 6; }
+
+/* the chosen option in a switch: a quiet fill, not black */
+.seg button.on { background: color-mix(in srgb, var(--ink) 8%, var(--panel)); color: var(--ink); }

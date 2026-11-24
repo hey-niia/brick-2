@@ -88,7 +88,6 @@ export default function App() {
     return t
   }, [state.bricks, state.goals])
 
-  const openSteps = state.tasks.filter((t) => !t.done && goals.some((g) => g.id === t.goalId)).length
   const hasSample = useMemo(() => state.bricks.some((b) => b.sample), [state.bricks])
 
   // keyboard: 1–4 presets, t for today, +/- zoom
@@ -189,7 +188,7 @@ export default function App() {
       <header className="top">
         <div className="seg view-switch" role="tablist" aria-label="View">
           <button role="tab" aria-selected={view === 'checklist'} className={view === 'checklist' ? 'on' : ''} onClick={() => { setView('checklist'); setPick(null); setHover(null) }}>
-            Checklist{openSteps > 0 && <span className="count">{openSteps}</span>}
+            Checklist
           </button>
           <button role="tab" aria-selected={view === 'calendar'} className={view === 'calendar' ? 'on' : ''} onClick={() => setView('calendar')}>Calendar</button>
         </div>
