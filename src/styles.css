@@ -477,3 +477,5 @@ button { cursor: pointer; }
   background-color: color-mix(in srgb, var(--fill) 88%, transparent);
 }
 [data-theme="riso"] .cl-box.on { background-color: color-mix(in srgb, var(--c) 88%, transparent); }
+.save-row { display: flex; align-items: center; gap: 12px; margin: 8px 0 2px; }
+.save-row .link { color: var(--muted); }

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { State } from './types'
+import type { Chapter, Goal, State } from './types'
 import { CHAPTER_COLORS, GOAL_COLORS, THEMES, THEME_KEYS, baseIn, readableInk, themed } from './palette'
 import { uid, useStore } from './store'
 
@@ -18,6 +18,10 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
   const file = useRef<HTMLInputElement>(null)
   // which goal or chapter is asking "are you sure?"
   const [asking, setAsking] = useState<string | null>(null)
+  // edits wait here until Save
+  const [drafts, setDrafts] = useState<Record<string, Goal | Chapter>>({})
+  const draft = (x: Goal | Chapter) => setDrafts((d) => ({ ...d, [x.id]: x }))
+  const forget = (id: string) => setDrafts((d) => { const n = { ...d }; delete n[id]; return n })
 
   function exportAll() {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })
@@ -71,14 +75,16 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
         <h2>Goals</h2>
         <p className="muted small">Three at most. Every brick you lay is sorted into one of these, or into everything else.</p>
 
-        {state.goals.map((g) => (
+        {state.goals.map((g0) => {
+          const g = (drafts[g0.id] as Goal | undefined) ?? g0
+          return (
           <div key={g.id} className="goal-row">
             <div className="goal-line">
               <input
                 value={g.title}
                 placeholder="Name this goal"
                 autoFocus={!g.title}
-                onChange={(e) => act.saveGoal({ ...g, title: e.target.value })}
+                onChange={(e) => draft({ ...g, title: e.target.value })}
                 className="tagged" style={{ ['--fill' as string]: themed(baseIn(g, look)), color: readableInk(themed(baseIn(g, look))) }}
               />
               <Sure
@@ -87,16 +93,18 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
                 note="Its bricks stay, under Everything else."
                 onAsk={() => setAsking(g.id)}
                 onCancel={() => setAsking(null)}
-                onYes={() => { setAsking(null); act.dropGoal(g.id); onToast(`Removed “${g.title || 'goal'}”. Its bricks moved to Everything else`, state) }}
+                onYes={() => { setAsking(null); forget(g.id); act.dropGoal(g.id); onToast(`Removed “${g.title || 'goal'}”. Its bricks moved to Everything else`, state) }}
               />
             </div>
+            {drafts[g.id] && <SaveRow onSave={() => { act.saveGoal(g as Goal); forget(g.id); onToast('Goal saved') }} onCancel={() => forget(g.id)} />}
             <div className="swatches">
               {GOAL_COLORS.map((c) => (
-                <button key={c} className={c === baseIn(g, look) ? 'on' : ''} style={{ background: themed(c) }} onClick={() => act.saveGoal({ ...g, looks: { ...g.looks, [look]: c } })} aria-label={`Colour ${c}`} />
+                <button key={c} className={c === baseIn(g, look) ? 'on' : ''} style={{ background: themed(c) }} onClick={() => draft({ ...g, looks: { ...g.looks, [look]: c } })} aria-label={`Colour ${c}`} />
               ))}
             </div>
           </div>
-        ))}
+          )
+        })}
         <button
           className="pill solid"
           disabled={state.goals.length >= 3}
@@ -108,19 +116,20 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
 
         <h2>Past chapters</h2>
         <p className="muted small">Finished stretches of your life: a business, a job, a degree, a city. You can also just type one in the box, like “From 24 till 32 I ran a business called Leap”.</p>
-        {state.chapters.map((c) => {
+        {state.chapters.map((c0) => {
+          const c = (drafts[c0.id] as Chapter | undefined) ?? c0
           const byAge = c.fromAge !== undefined
           const yr = (t?: number) => (t === undefined ? '' : new Date(t).getFullYear())
           return (
             <div key={c.id} className="goal-row">
               <div className="goal-line">
-                <input value={c.title} onChange={(e) => act.saveChapter({ ...c, title: e.target.value })} className="tagged" style={{ ['--fill' as string]: themed(baseIn(c, look)), color: readableInk(themed(baseIn(c, look))) }} />
+                <input value={c.title} onChange={(e) => draft({ ...c, title: e.target.value })} className="tagged" style={{ ['--fill' as string]: themed(baseIn(c, look)), color: readableInk(themed(baseIn(c, look))) }} />
                 <Sure
                   asking={asking === c.id}
                   what={c.title || 'this chapter'}
                   onAsk={() => setAsking(c.id)}
                   onCancel={() => setAsking(null)}
-                  onYes={() => { setAsking(null); act.dropChapter(c.id); onToast(`Removed chapter “${c.title}”`, state) }}
+                  onYes={() => { setAsking(null); forget(c.id); act.dropChapter(c.id); onToast(`Removed chapter “${c.title}”`, state) }}
                 />
               </div>
               <div className="chapter-span">
@@ -130,7 +139,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
                   value={byAge ? c.fromAge : yr(c.from)}
                   onChange={(e) => {
                     const v = Number(e.target.value)
-                    act.saveChapter(byAge ? { ...c, fromAge: v } : { ...c, from: new Date(v, 0, 1).getTime() })
+                    draft(byAge ? { ...c, fromAge: v } : { ...c, from: new Date(v, 0, 1).getTime() })
                   }}
                 />
                 <span className="muted small">to</span>
@@ -139,7 +148,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
                   value={byAge ? c.toAge : yr((c.to ?? 1) - 1)}
                   onChange={(e) => {
                     const v = Number(e.target.value)
-                    act.saveChapter(byAge ? { ...c, toAge: v } : { ...c, to: new Date(v + 1, 0, 1).getTime() })
+                    draft(byAge ? { ...c, toAge: v } : { ...c, to: new Date(v + 1, 0, 1).getTime() })
                   }}
                 />
                 <button
@@ -149,18 +158,19 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
                     const b = state.settings.birth ? new Date(state.settings.birth).getFullYear() : null
                     if (byAge) {
                       const base = b ?? new Date().getFullYear() - 30
-                      act.saveChapter({ ...c, fromAge: undefined, toAge: undefined, from: new Date(base + (c.fromAge ?? 0), 0, 1).getTime(), to: new Date(base + (c.toAge ?? 1), 0, 1).getTime() })
+                      draft({ ...c, fromAge: undefined, toAge: undefined, from: new Date(base + (c.fromAge ?? 0), 0, 1).getTime(), to: new Date(base + (c.toAge ?? 1), 0, 1).getTime() })
                     } else if (b !== null) {
-                      act.saveChapter({ ...c, from: undefined, to: undefined, fromAge: yr(c.from) as number - b, toAge: yr((c.to ?? 1) - 1) as number + 1 - b })
+                      draft({ ...c, from: undefined, to: undefined, fromAge: yr(c.from) as number - b, toAge: yr((c.to ?? 1) - 1) as number + 1 - b })
                     }
                   }}
                 >
                   use {byAge ? 'years' : 'ages'}
                 </button>
               </div>
+              {drafts[c.id] && <SaveRow onSave={() => { act.saveChapter(c); forget(c.id); onToast('Chapter saved') }} onCancel={() => forget(c.id)} />}
               <div className="swatches">
                 {CHAPTER_COLORS.map((col) => (
-                  <button key={col} className={col === baseIn(c, look) ? 'on' : ''} style={{ background: themed(col) }} onClick={() => act.saveChapter({ ...c, looks: { ...c.looks, [look]: col } })} aria-label={`Colour ${col}`} />
+                  <button key={col} className={col === baseIn(c, look) ? 'on' : ''} style={{ background: themed(col) }} onClick={() => draft({ ...c, looks: { ...c.looks, [look]: col } })} aria-label={`Colour ${col}`} />
                 ))}
               </div>
             </div>
@@ -227,6 +237,15 @@ function Sure({ asking, what, note, onAsk, onCancel, onYes }: { asking: boolean;
       <span>Delete “{what}”?{note && <em> {note}</em>}</span>
       <button className="sure-yes" onClick={onYes} autoFocus>Delete</button>
       <button className="sure-no" onClick={onCancel}>Cancel</button>
+    </div>
+  )
+}
+
+function SaveRow({ onSave, onCancel }: { onSave(): void; onCancel(): void }) {
+  return (
+    <div className="save-row">
+      <button className="pill solid" onClick={onSave}>Save</button>
+      <button className="link" onClick={onCancel}>Cancel</button>
     </div>
   )
 }
