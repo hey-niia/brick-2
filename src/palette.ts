@@ -66,6 +66,8 @@ type Theme = {
   paper?: { cell: number; line: string; major: string }
   /** a fine printed grain over the background, like riso paper */
   grain?: boolean
+  /** a fine grid of dots behind everything: spacing in px and dot colour */
+  dotgrid?: { gap: number; color: string }
   shadow: string
   goals: readonly string[]
   chapters: readonly string[]
@@ -150,6 +152,7 @@ export const THEMES: Record<ThemeKey, Theme> = {
     line: '#E6DED6', lineStrong: '#DCC7C0', weekend: 'rgba(181, 50, 42, 0.04)',
     today: '#B5322A', other: '#D8CFC6', lived: '#E4DCD2', ahead: '#F8F5F0', panel: '#F8F5F0',
     sans: '"Space Mono", ui-monospace, monospace', num: '"Space Mono", ui-monospace, monospace', display: '"Space Mono", monospace', displayWeight: 700, displayCase: 'uppercase', radius: 2, tonal: true, corner: 0.5,
+    dotgrid: { gap: 6, color: 'rgba(110, 100, 120, 0.22)' },
     shadow: '0 1px 0 rgba(181, 50, 42, 0.25), 0 10px 26px rgba(80, 40, 30, 0.1)',
     goals: ['#F2A7B0', '#F0DE7A', '#9FD8BE', '#A9B4E8', '#7C8CC4', '#D7B6E8', '#F6C29A'],
     chapters: ['#E8CDB7', '#CBE8DA', '#DDD0EE', '#F5ECB8', '#CDD6F2', '#F5D2CC'],
@@ -201,6 +204,8 @@ export let SANS = THEMES.paper.sans
 export let NUM = THEMES.paper.num
 export let PAPER: Theme['paper'] = undefined
 let GRAINED = false
+let DOTGRID: { gap: number; color: string } | null = null
+const dotTiles = new Map<string, HTMLCanvasElement>()
 let grainImg: HTMLImageElement | null = null
 function grainTile(): HTMLImageElement {
   if (!grainImg) {
@@ -228,7 +233,7 @@ export function applyTheme(key: string | undefined) {
   BG = t.bg; INK = t.ink; MUTED = t.muted; FAINT = t.faint
   LINE = t.line; LINE_STRONG = t.lineStrong; WEEKEND = t.weekend
   TODAY = t.today; OTHER = t.other; LIVED = t.lived; AHEAD = t.ahead
-  SANS = t.sans; NUM = t.num; PAPER = t.paper; GRAINED = !!t.grain; CORNER = t.corner; OUTLINE = !!t.outline; FLAT = t.displayWeight === 400 && t.sans.includes('DotGothic')
+  SANS = t.sans; NUM = t.num; PAPER = t.paper; GRAINED = !!t.grain; DOTGRID = t.dotgrid ?? null; CORNER = t.corner; OUTLINE = !!t.outline; FLAT = t.displayWeight === 400 && t.sans.includes('DotGothic')
   const root = document.documentElement
   root.dataset.theme = key && key in THEMES ? key : 'paper'
   const css: Record<string, string> = {
@@ -242,9 +247,11 @@ export function applyTheme(key: string | undefined) {
     '--stipple': STIPPLE_URL,
     '--paper': t.paper
       ? `linear-gradient(${t.paper.line} 1px, transparent 1px) 0 0 / ${t.paper.cell}px ${t.paper.cell}px, linear-gradient(90deg, ${t.paper.line} 1px, transparent 1px) 0 0 / ${t.paper.cell}px ${t.paper.cell}px, ${t.bg}`
-      : t.grain
-        ? `${GRAIN_URL} 0 0 / 180px 180px, ${t.bg}`
-        : t.bg,
+      : t.dotgrid
+        ? `radial-gradient(circle at 1px 1px, ${t.dotgrid.color} 0.6px, transparent 0.9px) 0 0 / ${t.dotgrid.gap}px ${t.dotgrid.gap}px, ${t.bg}`
+        : t.grain
+          ? `${GRAIN_URL} 0 0 / 180px 180px, ${t.bg}`
+          : t.bg,
   }
   for (const [k, v] of Object.entries(css)) root.style.setProperty(k, v)
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.bg)
@@ -267,6 +274,25 @@ export function baseIn(item: { color: string; looks?: Record<string, string> }, 
 
 /** Graph-paper cells across a rectangle, fixed to the screen like a sheet under glass. */
 export function drawPaper(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, shift = 0) {
+  if (DOTGRID) {
+    const { gap, color } = DOTGRID
+    const key = `${gap}|${color}`
+    let tile = dotTiles.get(key)
+    if (!tile) {
+      tile = document.createElement('canvas')
+      tile.width = tile.height = gap
+      const t = tile.getContext('2d')!
+      t.fillStyle = color
+      t.fillRect(0.5, 0.5, 1, 1)
+      dotTiles.set(key, tile)
+    }
+    const pat = ctx.createPattern(tile, 'repeat')
+    if (!pat) return
+    pat.setTransform(new DOMMatrix().translate(((shift % gap) + gap) % gap, 0))
+    ctx.fillStyle = pat
+    ctx.fillRect(x, y, w, h)
+    return
+  }
   if (GRAINED) {
     const img = grainTile()
     if (!img.complete) return
