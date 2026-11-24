@@ -34,7 +34,7 @@ export default function App() {
   const [sheet, setSheet] = useState(false)
   const [narrow, setNarrow] = useState(() => window.innerWidth < 720)
   const [mode, setMode] = useState<'timeline' | 'life'>('timeline')
-  const [view, setView] = useState<'calendar' | 'checklist'>('calendar')
+  const [view, setView] = useState<'calendar' | 'checklist'>('checklist')
   const [fontTick, setFontTick] = useState(0)
 
   // the look: switch the inks before anything below reads them
@@ -187,17 +187,17 @@ export default function App() {
       )}
 
       <header className="top">
+        <div className="seg view-switch" role="tablist" aria-label="View">
+          <button role="tab" aria-selected={view === 'checklist'} className={view === 'checklist' ? 'on' : ''} onClick={() => { setView('checklist'); setPick(null); setHover(null) }}>
+            Checklist{openSteps > 0 && <span className="count">{openSteps}</span>}
+          </button>
+          <button role="tab" aria-selected={view === 'calendar'} className={view === 'calendar' ? 'on' : ''} onClick={() => setView('calendar')}>Calendar</button>
+        </div>
         <div className="title">
           <h1>{view === 'checklist' ? 'Next steps' : mode === 'life' ? 'Your life in weeks' : info.title}</h1>
           <span className="scale">{view === 'checklist' ? 'tick one off and it becomes a brick' : mode === 'life' ? 'one column per year' : info.scale}</span>
         </div>
         <div className="top-right">
-        <div className="seg view-switch" role="tablist" aria-label="View">
-          <button role="tab" aria-selected={view === 'calendar'} className={view === 'calendar' ? 'on' : ''} onClick={() => setView('calendar')}>Calendar</button>
-          <button role="tab" aria-selected={view === 'checklist'} className={view === 'checklist' ? 'on' : ''} onClick={() => { setView('checklist'); setPick(null); setHover(null) }}>
-            Checklist{openSteps > 0 && <span className="count">{openSteps}</span>}
-          </button>
-        </div>
           <button className="pill look" onClick={nextLook} title="Switch the look">
             <span className="look-dots">{swatch.map((c, i) => <i key={i} style={{ background: c }} />)}</span>
             {themeOf(theme).name}

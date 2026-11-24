@@ -423,7 +423,7 @@ button { cursor: pointer; }
 
 /* --- calendar | checklist ------------------------------------------------ */
 .top { height: 46px; }
-.view-switch { height: 36px; padding: 3px; }
+.top .view-switch { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); height: 34px; padding: 3px; }
 .view-switch button { font-size: 13px; padding: 0 14px; gap: 6px; }
 .view-switch .count { font-family: var(--num); font-size: 11px; background: var(--hover); border-radius: 4px; padding: 1px 5px; }
 .view-switch button.on .count { background: color-mix(in srgb, var(--bg) 25%, transparent); }

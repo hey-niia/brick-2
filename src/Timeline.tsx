@@ -15,7 +15,7 @@ import { DAY, HOUR, UNITS, UNIT_DAYS, YEAR_DAYS, addDays, birthTime, startOfDay,
  * reads as a wall that grew over the years.
  */
 
-export const HEADER_H = 84
+export const HEADER_H = 92
 const LABEL_H = 34
 const CHIP_H = 24
 const CHIP_GAP = 4
@@ -737,13 +737,13 @@ function drawHeader(
         ctx.fillStyle = isToday ? TODAY : MUTED
         ctx.font = `${fw(500)} 14px ${NUM}`
         const label = date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })
-        ctx.fillText(label, Math.max(x0 + 10, Math.min(16, x1 - 140)), 54)
+        ctx.fillText(label, Math.max(x0 + 10, Math.min(16, x1 - 140)), 62)
         ctx.font = `${fw(500)} 12px ${NUM}`
         ctx.fillStyle = MUTED
         const step = [1, 2, 3, 6].find((s) => s * (ppd / 24) >= 44) ?? 6
         for (let h = step; h < 24; h += step) {
           const hx = X(d + h * HOUR)
-          if (hx > 0 && hx < W) ctx.fillText(`${String(h).padStart(2, '0')}:00`, hx + 4, 76)
+          if (hx > 0 && hx < W) ctx.fillText(`${String(h).padStart(2, '0')}:00`, hx + 4, 84)
         }
         ctx.textAlign = 'center'
         continue
@@ -752,12 +752,12 @@ function drawHeader(
       if (ppd >= 30) {
         ctx.font = `${fw(400)} 12px ${NUM}`
         ctx.fillStyle = isToday ? TODAY : FAINT
-        ctx.fillText(date.toLocaleDateString('en-US', { weekday: ppd >= 64 ? 'short' : 'narrow' }), cx, 52)
+        ctx.fillText(date.toLocaleDateString('en-US', { weekday: ppd >= 64 ? 'short' : 'narrow' }), cx, 60)
       }
       ctx.font = `${fw(isToday ? 600 : 400)} ${ppd >= 30 ? 15 : 11}px ${NUM}`
       ctx.fillStyle = isToday ? TODAY : MUTED
       if (ppd >= 30 || date.getDate() % (ppd >= 18 ? 2 : 7) === 1 || date.getDate() === 1) {
-        ctx.fillText(String(date.getDate()), cx, ppd >= 30 ? 75 : 72)
+        ctx.fillText(String(date.getDate()), cx, ppd >= 30 ? 83 : 80)
       }
     }
   } else if (ppd >= 0.45) {
@@ -769,12 +769,12 @@ function drawHeader(
       if (d.getMonth() === 0) {
         ctx.font = `${fw(500)} 13px ${NUM}`
         ctx.fillStyle = MUTED
-        ctx.fillText(String(d.getFullYear()), x + 6, 52)
+        ctx.fillText(String(d.getFullYear()), x + 6, 60)
       }
       ctx.font = `${fw(400)} 12px ${NUM}`
       ctx.fillStyle = FAINT
       const name = w >= 34 ? d.toLocaleDateString('en-US', { month: 'short' }) : w >= 10 ? d.toLocaleDateString('en-US', { month: 'narrow' }) : ''
-      if (name) ctx.fillText(name, x + (w >= 34 ? 6 : 2), 75)
+      if (name) ctx.fillText(name, x + (w >= 34 ? 6 : 2), 83)
     }
   } else {
     ctx.textAlign = 'left'
@@ -785,13 +785,13 @@ function drawHeader(
       const x = X(y)
       ctx.font = `${fw(yr % 10 === 0 ? 600 : 400)} 13px ${NUM}`
       ctx.fillStyle = yr % 10 === 0 ? INK : MUTED
-      ctx.fillText(String(yr), x + 5, 54)
+      ctx.fillText(String(yr), x + 5, 62)
       if (birth) {
         const age = yr - new Date(birth).getFullYear()
         if (age >= 0) {
           ctx.font = `${fw(400)} 11px ${NUM}`
           ctx.fillStyle = FAINT
-          ctx.fillText(age === 0 ? 'born' : `${age} y`, x + 5, 74)
+          ctx.fillText(age === 0 ? 'born' : `${age} y`, x + 5, 82)
         }
       }
     }
