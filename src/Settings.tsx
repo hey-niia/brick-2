@@ -78,6 +78,8 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
 
         {state.goals.map((g0) => {
           const g = (drafts[g0.id] as Goal | undefined) ?? g0
+          // colour applies at once; only a new name waits for Save
+          const nowG = (patch: Partial<Goal>) => { act.saveGoal({ ...g0, ...patch }); if (drafts[g0.id]) draft({ ...g, ...patch }) }
           return (
           <div key={g.id} className="goal-row">
             <div className="goal-line">
@@ -97,10 +99,10 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
                 onYes={() => { setAsking(null); forget(g.id); act.dropGoal(g.id); onToast(`Removed “${g.title || 'goal'}”. Its bricks moved to Everything else`, state) }}
               />
             </div>
-            {drafts[g.id] && <SaveRow onSave={() => { act.saveGoal(g as Goal); forget(g.id); onToast('Goal saved') }} onCancel={() => forget(g.id)} />}
+            {drafts[g.id] && g.title !== g0.title && <SaveRow onSave={() => { act.saveGoal(g as Goal); forget(g.id); onToast('Goal saved') }} />}
             <div className="swatches">
               {GOAL_COLORS.map((c) => (
-                <button key={c} className={c === baseIn(g, look) ? 'on' : ''} style={{ background: themed(c) }} onClick={() => draft({ ...g, looks: { ...g.looks, [look]: c } })} aria-label={`Colour ${c}`} />
+                <button key={c} className={c === baseIn(g, look) ? 'on' : ''} style={{ background: themed(c) }} onClick={() => nowG({ looks: { ...g.looks, [look]: c } })} aria-label={`Colour ${c}`} />
               ))}
             </div>
           </div>
@@ -119,6 +121,8 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
         <p className="muted small">Finished stretches of your life: a business, a job, a degree, a city. You can also just type one in the box, like “From 24 till 32 I ran a business called Leap”.</p>
         {state.chapters.map((c0) => {
           const c = (drafts[c0.id] as Chapter | undefined) ?? c0
+          // years and colour apply at once; only a new name waits for Save
+          const nowC = (patch: Partial<Chapter>) => { act.saveChapter({ ...c0, ...patch }); if (drafts[c0.id]) draft({ ...c, ...patch }) }
           const byAge = c.fromAge !== undefined
           const yr = (t?: number) => (t === undefined ? '' : new Date(t).getFullYear())
           return (
@@ -140,7 +144,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
                   value={byAge ? c.fromAge : yr(c.from)}
                   onChange={(e) => {
                     const v = Number(e.target.value)
-                    draft(byAge ? { ...c, fromAge: v } : { ...c, from: new Date(v, 0, 1).getTime() })
+                    nowC(byAge ? { fromAge: v } : { from: new Date(v, 0, 1).getTime() })
                   }}
                 />
                 <span className="muted small">to</span>
@@ -149,7 +153,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
                   value={byAge ? c.toAge : yr((c.to ?? 1) - 1)}
                   onChange={(e) => {
                     const v = Number(e.target.value)
-                    draft(byAge ? { ...c, toAge: v } : { ...c, to: new Date(v + 1, 0, 1).getTime() })
+                    nowC(byAge ? { toAge: v } : { to: new Date(v + 1, 0, 1).getTime() })
                   }}
                 />
                 <button
@@ -159,19 +163,19 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
                     const b = state.settings.birth ? new Date(state.settings.birth).getFullYear() : null
                     if (byAge) {
                       const base = b ?? new Date().getFullYear() - 30
-                      draft({ ...c, fromAge: undefined, toAge: undefined, from: new Date(base + (c.fromAge ?? 0), 0, 1).getTime(), to: new Date(base + (c.toAge ?? 1), 0, 1).getTime() })
+                      nowC({ fromAge: undefined, toAge: undefined, from: new Date(base + (c.fromAge ?? 0), 0, 1).getTime(), to: new Date(base + (c.toAge ?? 1), 0, 1).getTime() })
                     } else if (b !== null) {
-                      draft({ ...c, from: undefined, to: undefined, fromAge: yr(c.from) as number - b, toAge: yr((c.to ?? 1) - 1) as number + 1 - b })
+                      nowC({ from: undefined, to: undefined, fromAge: yr(c.from) as number - b, toAge: yr((c.to ?? 1) - 1) as number + 1 - b })
                     }
                   }}
                 >
                   use {byAge ? 'years' : 'ages'}
                 </button>
               </div>
-              {drafts[c.id] && <SaveRow onSave={() => { act.saveChapter(c); forget(c.id); onToast('Chapter saved') }} onCancel={() => forget(c.id)} />}
+              {drafts[c.id] && c.title !== c0.title && <SaveRow onSave={() => { act.saveChapter(c); forget(c.id); onToast('Chapter saved') }} />}
               <div className="swatches">
                 {CHAPTER_COLORS.map((col) => (
-                  <button key={col} className={col === baseIn(c, look) ? 'on' : ''} style={{ background: themed(col) }} onClick={() => draft({ ...c, looks: { ...c.looks, [look]: col } })} aria-label={`Colour ${col}`} />
+                  <button key={col} className={col === baseIn(c, look) ? 'on' : ''} style={{ background: themed(col) }} onClick={() => nowC({ looks: { ...c.looks, [look]: col } })} aria-label={`Colour ${col}`} />
                 ))}
               </div>
             </div>
@@ -249,11 +253,10 @@ function Sure({ asking, what, note, onAsk, onCancel, onYes }: { asking: boolean;
   )
 }
 
-function SaveRow({ onSave, onCancel }: { onSave(): void; onCancel(): void }) {
+function SaveRow({ onSave }: { onSave(): void }) {
   return (
     <div className="save-row">
       <button className="pill solid" onClick={onSave}>Save</button>
-      <button className="link" onClick={onCancel}>Cancel</button>
     </div>
   )
 }
