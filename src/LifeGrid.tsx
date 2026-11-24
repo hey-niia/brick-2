@@ -196,14 +196,30 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
     const a = yearStart(birth, row)
     return row + (t - a) / (yearStart(birth, row + 1) - a)
   }
+  // chapter bars: as long as their years, but stretched to show the whole name when the row has room
+  const chapterBars = (() => {
+    const m = measureCtx()
+    m.font = `600 12px ${SANS}`
+    const raw = spans.map((sp) => {
+      const x1 = pan + ageAt(sp.from) * cw
+      const span = Math.max(4, pan + ageAt(sp.to) * cw - gx - x1)
+      return { sp, x1, w: Math.max(span, m.measureText(`✓ ${sp.c.title}`).width + 18), span }
+    })
+    for (const b of raw) {
+      const next = raw.filter((o) => o.sp.lane === b.sp.lane && o.x1 > b.x1).sort((p, q) => p.x1 - q.x1)[0]
+      if (next) b.w = Math.max(b.span, Math.min(b.w, next.x1 - 6 - b.x1))
+    }
+    return raw
+  })()
+
   // goal tags: start at the goal's beginning, pushed right past whatever already sits on that row
   const pins = (() => {
     if (!birth) return []
     const m = measureCtx()
     m.font = `600 12px ${SANS}`
-    const taken: [number, number][] = spans
-      .filter((sp) => sp.lane === 0)
-      .map((sp) => [pan + ageAt(sp.from) * cw, pan + ageAt(sp.to) * cw - gx] as [number, number])
+    const taken: [number, number][] = chapterBars
+      .filter((b) => b.sp.lane === 0)
+      .map((b) => [b.x1, b.x1 + b.w] as [number, number])
     const out: { g: Goal; x: number }[] = []
     for (const g of [...goals].sort((a, b) => goalStart[a.id] - goalStart[b.id])) {
       const w = m.measureText(g.title).width + 20
@@ -348,16 +364,15 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
     ctx.font = `${fw(600)} 12px ${SANS}`
     ctx.textBaseline = 'middle'
     ctx.textAlign = 'left'
-    for (const sp of spans) {
-      const x1 = pan + ageAt(sp.from) * cw
-      const x2 = pan + ageAt(sp.to) * cw - gx
+    for (const { sp, x1, w } of chapterBars) {
+      const x2 = x1 + w
       if (x2 < 0 || x1 > size.w) continue
       const y = y0 + gridH + 8 + sp.lane * (BAR + 4)
-      bars.current.push({ id: sp.c.id, x: x1, y, w: Math.max(4, x2 - x1), h: BAR })
+      bars.current.push({ id: sp.c.id, x: x1, y, w, h: BAR })
       ctx.globalAlpha = focus && focus !== sp.c.id ? 0.35 : 1
       ctx.fillStyle = sp.c.color
       ctx.beginPath()
-      ctx.roundRect(x1, y, Math.max(4, x2 - x1), BAR, 6 * CORNER)
+      ctx.roundRect(x1, y, w, BAR, 6 * CORNER)
       ctx.fill()
       ctx.save()
       ctx.clip()
