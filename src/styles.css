@@ -469,3 +469,9 @@ button { cursor: pointer; }
 .sure-yes { border: 0; background: #c0392b; color: #fff; border-radius: 6px; padding: 6px 12px; font-weight: 600; font-size: 13px; }
 .sure-no { border: 0; background: transparent; color: var(--muted); border-radius: 6px; padding: 6px 10px; font-weight: 600; font-size: 13px; }
 .sure-no:hover { background: var(--hover); color: var(--ink); }
+
+/* Riso: coloured surfaces carry the same paper grain as the background */
+[data-theme="riso"] .cl-head, [data-theme="riso"] .life-legend .tag, [data-theme="riso"] .goal-line input.tagged,
+[data-theme="riso"] .cl-box.on, [data-theme="riso"] .look-dots i {
+  background-image: var(--grain) !important; background-size: 180px 180px !important; background-blend-mode: multiply;
+}

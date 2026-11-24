@@ -205,6 +205,7 @@ export function applyTheme(key: string | undefined) {
     '--ahead': t.ahead, '--sans': t.sans, '--num': t.num, '--display': t.display,
     '--display-weight': String(t.displayWeight), '--display-case': t.displayCase,
     '--radius': `${t.radius}px`, '--shadow': t.shadow,
+    '--grain': t.grain ? GRAIN_URL : 'none',
     '--paper': t.paper
       ? `linear-gradient(${t.paper.line} 1px, transparent 1px) 0 0 / ${t.paper.cell}px ${t.paper.cell}px, linear-gradient(90deg, ${t.paper.line} 1px, transparent 1px) 0 0 / ${t.paper.cell}px ${t.paper.cell}px, ${t.bg}`
       : t.grain
