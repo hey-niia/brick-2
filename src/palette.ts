@@ -244,7 +244,7 @@ export function applyTheme(key: string | undefined) {
   root.dataset.theme = key && key in THEMES ? key : 'paper'
   const css: Record<string, string> = {
     '--bg': t.bg, '--ink': t.ink, '--muted': t.muted, '--faint': t.faint, '--line': t.line,
-    '--line-strong': t.lineStrong, '--panel': t.panel, '--today': shade(t.today, 0.62), '--lived': t.lived,
+    '--line-strong': t.lineStrong, '--panel': t.panel, '--today': shade(t.today, 0.62), '--today-line': t.today, '--lived': t.lived,
     '--ahead': t.ahead, '--sans': t.sans, '--num': t.num, '--display': t.display,
     '--display-weight': String(t.displayWeight), '--display-case': t.displayCase,
     '--radius': `${t.radius}px`, '--shadow': t.shadow,

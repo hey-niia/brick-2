@@ -107,7 +107,7 @@ export default function App() {
     const ids = new Set(state.goals.map((g) => g.id))
     for (const b of state.bricks) {
       const k = b.goalId && ids.has(b.goalId) ? b.goalId : 'other'
-      t[k] = (t[k] ?? 0) + b.weight
+      t[k] = (t[k] ?? 0) + 1 // one thing done, one brick
     }
     return t
   }, [state.bricks, state.goals])
@@ -164,7 +164,7 @@ export default function App() {
       if (first.start < v.left || first.start > right) tl.current?.goTo(first.start)
     }
     setTimeout(() => tl.current?.flash(made.map((m) => m.id)), 60)
-    const weight = made.reduce((s, b) => s + b.weight, 0)
+    const weight = made.length
     const goal = state.goals.find((g) => g.id === first.goalId)
     const what = made.length > 1
       ? `${made.length} things`

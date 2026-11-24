@@ -116,7 +116,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
       const k = row * WEEKS + col
       const key = b.goalId && goalIds.has(b.goalId) ? b.goalId : 'other'
       const w = m.get(k) ?? {}
-      w[key] = (w[key] ?? 0) + b.weight
+      w[key] = (w[key] ?? 0) + 1
       m.set(k, w)
     }
     return m

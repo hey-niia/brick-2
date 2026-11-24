@@ -129,7 +129,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
       let max = 0
       for (const b of props.bricks) {
         const k = `${laneOf(b)}|${unitStart(b.start, u)}`
-        const v = (cells.get(k) ?? 0) + b.weight
+        const v = (cells.get(k) ?? 0) + 1 // a brick is one thing you did, whatever its size
         cells.set(k, v)
         if (v > max) max = v
       }
@@ -537,7 +537,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
           const key = lane(b)
           const l = laneBy.get(key)!
           if (!counted.has(b.id) && b.start >= left && b.start < right) {
-            inView[key] += b.weight
+            inView[key] += 1
             counted.add(b.id)
           }
           const maxRows = Math.max(1, Math.floor((l.height - LABEL_H - 6) / (CHIP_H + CHIP_GAP)))
@@ -609,19 +609,6 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
             ctx.font = `${fw(600)} 13px ${SANS}`
           }
           ctx.fillText(b.bit, tx, y + CHIP_H / 2 + 0.5)
-          if (b.weight > 1 && w > 128) {
-            // weight as little stacked bricks on the right edge
-            const pips = Math.min(8, b.weight)
-            ctx.fillStyle = BG
-            ctx.globalAlpha = 1
-            const bx = x + w - 8 - pips * 4
-            ctx.fillStyle = fill
-            ctx.fillRect(bx - 8, y + 1, pips * 4 + 16, CHIP_H - 3)
-            ctx.fillStyle = ink
-            ctx.globalAlpha = 0.85
-            for (let i = 0; i < pips; i++) ctx.fillRect(bx + i * 4, y + 8, 3, 8)
-            ctx.globalAlpha = 1
-          }
           ctx.restore()
           hits.current.push({ x, y, w, h: CHIP_H, brick: b })
         }
