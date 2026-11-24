@@ -165,9 +165,10 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
   const y0 = HEAD_TOP + headH + 54 // room under the tags before the ages row and the dark
   const BAR = 22
   const barsH = chapterLanes ? chapterLanes * (BAR + 4) + 8 : 0
-  const availH = Math.max(52 * 3, size.h - y0 - bottomPad - 10 - barsH)
+  // fill down to just above the input; bottomPad already includes the input's own height
+  const availH = Math.max(52 * 3, size.h - y0 - (bottomPad - 22) - barsH)
   const cw = size.w / years
-  const ch = Math.min(22, availH / WEEKS)
+  const ch = Math.min(26, availH / WEEKS)
   const gx = Math.max(1, Math.min(4, cw * 0.18))
   const gy = Math.max(1, Math.min(4, ch * 0.2))
   const gridH = WEEKS * ch
