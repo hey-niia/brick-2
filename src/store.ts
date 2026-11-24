@@ -50,7 +50,8 @@ export function useStore() {
         } else if (r.status === 404) {
           disk.current = 'yes'
           // nothing on disk yet: keep what this browser has, unless it's only the made-up sample
-          if (latest.current.bricks.some((b) => !b.sample) || latest.current.tasks.length || latest.current.chapters.length) await put(latest.current)
+          const s = latest.current
+          if (s.goals.some((g) => !g.id.startsWith('g-')) || s.bricks.some((b) => !b.sample) || s.chapters.length) await put(s)
         } else disk.current = 'no'
       })
       .catch(() => { disk.current = 'no' })
