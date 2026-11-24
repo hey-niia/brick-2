@@ -36,6 +36,8 @@ export default function App() {
   const [mode, setMode] = useState<'timeline' | 'life'>('timeline')
   const [view, setView] = useState<'calendar' | 'checklist'>('checklist')
   const [fontTick, setFontTick] = useState(0)
+  const [lifeMounted, setLifeMounted] = useState(false)
+  const [lifeIn, setLifeIn] = useState(false)
 
   // the look: switch the inks before anything below reads them
   const theme = state.settings.theme ?? 'paper'
@@ -69,7 +71,8 @@ export default function App() {
     setPick(null)
     setHover(null)
     setView('calendar')
-    if (p === 'life') { setMode('life'); return }
+    // the calendar keeps zooming out underneath while the life grid fades in over it
+    if (p === 'life') { tl.current?.preset('life'); setMode('life'); return }
     setMode('timeline')
     tl.current?.preset(p)
   }
@@ -79,6 +82,19 @@ export default function App() {
     setMode('timeline')
     tl.current?.goTo(t, presetView(zoom, window.innerWidth, state.settings).ppd)
   }
+
+  // Life fades and settles in over the calendar, and fades out before it goes
+  useEffect(() => {
+    if (mode === 'life') {
+      setLifeMounted(true)
+      // let it paint once at opacity 0, then fade in
+      const t = setTimeout(() => setLifeIn(true), 30)
+      return () => clearTimeout(t)
+    }
+    setLifeIn(false)
+    const t = setTimeout(() => setLifeMounted(false), 420)
+    return () => clearTimeout(t)
+  }, [mode])
 
   useEffect(() => {
     const on = () => setNarrow(window.innerWidth < 720)
@@ -180,7 +196,8 @@ export default function App() {
         onZoomedOut={() => { setPick(null); setHover(null); setMode('life') }}
       />
 
-      {mode === 'life' && (
+      {lifeMounted && (
+        <div className={`life-fade ${lifeIn ? 'in' : ''}`}>
         <LifeGrid
           goals={goals}
           chapters={chapters}
@@ -191,6 +208,7 @@ export default function App() {
           onBirth={(birth) => act.settings({ birth })}
           onLifespan={(lifespan) => act.settings({ lifespan })}
         />
+        </div>
       )}
 
       <header className="top">

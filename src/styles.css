@@ -495,3 +495,8 @@ button { cursor: pointer; }
 .life-legend.pins { position: absolute; inset: 0; pointer-events: none; display: block; }
 .life-legend.pins button.tag { position: absolute; pointer-events: auto; padding: 0 9px; white-space: nowrap; font-size: 12px; }
 .life-legend.pins .tag-tip { top: auto; bottom: calc(100% + 6px); }
+
+/* moving between the calendar and Life: a soft fade with a slight settle */
+.life-fade { position: absolute; inset: 0; opacity: 0; transform: scale(1.025); transform-origin: 50% 40%; transition: opacity .38s ease, transform .5s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
+.life-fade.in { opacity: 1; transform: none; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .life-fade { transition: opacity .2s ease; transform: none; } }
