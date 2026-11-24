@@ -68,12 +68,14 @@ export default function App() {
   function choose(p: Preset) {
     setPick(null)
     setHover(null)
+    setView('calendar')
     if (p === 'life') { setMode('life'); return }
     setMode('timeline')
     tl.current?.preset(p)
   }
 
   function openAt(t: number, zoom: 'week' | 'year') {
+    setView('calendar')
     setMode('timeline')
     tl.current?.goTo(t, presetView(zoom, window.innerWidth, state.settings).ppd)
   }
