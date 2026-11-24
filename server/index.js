@@ -36,21 +36,38 @@ app.post('/api/log', carry(log))
 
 // --- your data, on disk ----------------------------------------------------
 
-app.get('/api/state', async (_req, res) => {
+/*
+ * Each save carries the revision it was based on. If the file has moved on
+ * (another window saved in between), the save is refused with 409 and the
+ * current file, so that window merges instead of overwriting.
+ */
+async function current() {
   try {
-    res.type('json').send(await readFile(FILE, 'utf8'))
+    const file = JSON.parse(await readFile(FILE, 'utf8'))
+    const { _rev = 0, ...state } = file
+    return { rev: _rev, state }
   } catch {
-    res.status(404).json({ error: 'no saved data yet' })
+    return null
   }
+}
+
+app.get('/api/state', async (_req, res) => {
+  const now = await current()
+  if (!now) return res.status(404).json({ error: 'no saved data yet' })
+  res.json(now)
 })
 
 async function save(req, res) {
-  const state = typeof req.body === 'string' ? JSON.parse(req.body) : req.body
-  if (!state || !Array.isArray(state.goals) || !Array.isArray(state.bricks)) {
-    return res.status(400).json({ error: 'not a Brick state' })
+  const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body
+  const state = body?.state
+  if (!state || !Array.isArray(state.goals) || !Array.isArray(state.bricks) || typeof body.base !== 'number') {
+    return res.status(400).json({ error: 'not a Brick save' })
   }
+  const now = await current()
+  const rev = now?.rev ?? 0
+  if (now && body.base !== rev) return res.status(409).json(now)
   await mkdir(BACKUPS, { recursive: true })
-  // first save of the day: keep yesterday's file as a backup
+  // first save of the day: keep the previous file as a backup
   const today = new Date().toISOString().slice(0, 10)
   const daily = join(BACKUPS, `brick-${today}.json`)
   if (existsSync(FILE) && !existsSync(daily)) {
@@ -60,9 +77,9 @@ async function save(req, res) {
   }
   // write whole, then swap, so a crash never leaves half a file
   const tmp = `${FILE}.tmp`
-  await writeFile(tmp, JSON.stringify(state, null, 1))
+  await writeFile(tmp, JSON.stringify({ ...state, _rev: rev + 1 }, null, 1))
   await rename(tmp, FILE)
-  res.json({ ok: true, savedAt: Date.now() })
+  res.json({ ok: true, rev: rev + 1 })
 }
 app.put('/api/state', (req, res) => save(req, res).catch((e) => res.status(500).json({ error: e.message })))
 app.post('/api/state', (req, res) => save(req, res).catch((e) => res.status(500).json({ error: e.message })))

@@ -25,6 +25,37 @@ function load(): State {
  * written back a moment later. With no server (a static deploy) it stays
  * browser-only.
  */
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+/**
+ * Three-way merge by id. base is what both sides last agreed on. An item changed
+ * on one side wins; created on either side is kept; deleted on one side goes,
+ * unless the other side changed it meanwhile.
+ */
+function mergeList<T extends { id: string }>(base: T[], mine: T[], theirs: T[]): T[] {
+  const B = new Map(base.map((x) => [x.id, x]))
+  const M = new Map(mine.map((x) => [x.id, x]))
+  const Th = new Map(theirs.map((x) => [x.id, x]))
+  const out: T[] = []
+  for (const id of new Set([...M.keys(), ...Th.keys()])) {
+    const b = B.get(id), m = M.get(id), t = Th.get(id)
+    if (m && t) out.push(b && same(m, b) ? t : m)
+    else if (m) { if (!b || !same(m, b)) out.push(m) }
+    else if (t) { if (!b || !same(t, b)) out.push(t) }
+  }
+  return out
+}
+
+function merge3(base: State, mine: State, theirs: State): State {
+  return {
+    goals: mergeList(base.goals, mine.goals, theirs.goals),
+    bricks: mergeList(base.bricks, mine.bricks, theirs.bricks),
+    chapters: mergeList(base.chapters, mine.chapters, theirs.chapters),
+    tasks: mergeList(base.tasks, mine.tasks, theirs.tasks),
+    settings: same(mine.settings, base.settings) ? theirs.settings : mine.settings,
+  }
+}
+
 export type SaveStatus = 'local' | 'saving' | 'saved' | 'error'
 
 export const uid = () => Math.random().toString(36).slice(2, 10)
@@ -35,49 +66,90 @@ export function useStore() {
   const disk = useRef<'unknown' | 'yes' | 'no'>('unknown')
   const latest = useRef(state)
   latest.current = state
+  // what the file held when this window last agreed with it, and its revision
+  const synced = useRef<State | null>(null)
+  const rev = useRef(0)
+  const busy = useRef(false)
 
-  // on open: take what's on disk, or seed the file with what this browser has
-  useEffect(() => {
-    let live = true
-    fetch('/api/state')
-      .then(async (r) => {
-        if (!live) return
-        if (r.ok) {
-          const s = normal(await r.json())
-          disk.current = 'yes'
-          if (s) setState(s)
-          setSave('saved')
-        } else if (r.status === 404) {
-          disk.current = 'yes'
-          // nothing on disk yet: keep what this browser has, unless it's only the made-up sample
-          const s = latest.current
-          if (s.goals.some((g) => !g.id.startsWith('g-')) || s.bricks.some((b) => !b.sample) || s.chapters.length) await put(s)
-        } else disk.current = 'no'
-      })
-      .catch(() => { disk.current = 'no' })
-    // closing the window: send the last word
-    const flush = () => {
-      if (disk.current === 'yes') navigator.sendBeacon('/api/state', new Blob([JSON.stringify(latest.current)], { type: 'text/plain' }))
-    }
-    window.addEventListener('pagehide', flush)
-    return () => { live = false; window.removeEventListener('pagehide', flush) }
-  }, [])
+  /** Take the file's version, keeping whatever this window changed since it last synced. */
+  function adopt(remote: { rev: number; state: State }) {
+    const theirs = normal(remote.state)
+    if (!theirs) return
+    const merged = synced.current ? merge3(synced.current, latest.current, theirs) : theirs
+    synced.current = theirs
+    rev.current = remote.rev
+    latest.current = merged
+    setState(merged)
+  }
 
-  async function put(s: State) {
+  async function put(s: State): Promise<void> {
+    if (busy.current) return
+    busy.current = true
     setSave('saving')
     try {
-      const r = await fetch('/api/state', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(s) })
+      const r = await fetch('/api/state', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ base: rev.current, state: s }) })
+      if (r.status === 409) {
+        // another window saved first: merge with it, then save the result
+        adopt(await r.json())
+        busy.current = false
+        return put(latest.current)
+      }
       if (!r.ok) throw new Error(String(r.status))
+      rev.current = (await r.json()).rev
+      synced.current = s
       setSave('saved')
     } catch {
       setSave('error')
     }
+    busy.current = false
+    // changes made while that save was in flight
+    if (synced.current && !same(latest.current, synced.current)) setTimeout(() => put(latest.current), 0)
   }
+
+  async function pull() {
+    try {
+      const r = await fetch('/api/state')
+      if (r.ok) {
+        disk.current = 'yes'
+        const remote = await r.json()
+        if (remote.rev !== rev.current) adopt(remote)
+        setSave('saved')
+      } else if (r.status === 404) {
+        disk.current = 'yes'
+        // nothing on disk yet: keep what this browser has, unless it's only the made-up sample
+        const s = latest.current
+        if (s.goals.some((g) => !g.id.startsWith('g-')) || s.bricks.some((b) => !b.sample) || s.chapters.length) await put(s)
+        else synced.current = s // the first real change will create the file
+      } else disk.current = 'no'
+    } catch {
+      disk.current = 'no'
+    }
+  }
+
+  // on open, and whenever this window comes back to the front: catch up with the file
+  useEffect(() => {
+    pull()
+    const back = () => { if (document.visibilityState === 'visible') pull() }
+    document.addEventListener('visibilitychange', back)
+    window.addEventListener('focus', back)
+    const flush = () => {
+      if (disk.current === 'yes' && synced.current && JSON.stringify(latest.current) !== JSON.stringify(synced.current)) {
+        navigator.sendBeacon('/api/state', new Blob([JSON.stringify({ base: rev.current, state: latest.current })], { type: 'text/plain' }))
+      }
+    }
+    window.addEventListener('pagehide', flush)
+    return () => {
+      document.removeEventListener('visibilitychange', back)
+      window.removeEventListener('focus', back)
+      window.removeEventListener('pagehide', flush)
+    }
+  }, [])
 
   useEffect(() => {
     try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* full or blocked */ }
-    if (disk.current !== 'yes') return
-    const t = setTimeout(() => put(state), 400)
+    if (disk.current !== 'yes' || !synced.current) return
+    if (JSON.stringify(state) === JSON.stringify(synced.current)) return
+    const t = setTimeout(() => put(latest.current), 400)
     return () => clearTimeout(t)
   }, [state])
 
