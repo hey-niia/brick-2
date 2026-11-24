@@ -79,8 +79,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
                 onChange={(e) => act.saveGoal({ ...g, title: e.target.value })}
                 className="tagged" style={{ background: themed(baseIn(g, look)), color: readableInk(themed(baseIn(g, look))) }}
               />
-              <span className="goal-total">{totals[g.id] ?? 0}</span>
-              <button className="link danger" onClick={() => { act.dropGoal(g.id); onToast(`Removed “${g.title || 'goal'}”. Its bricks moved to Everything else`, state) }}>Remove</button>
+              <button className="trash" aria-label={`Remove ${g.title || 'goal'}`} title="Remove" onClick={() => { act.dropGoal(g.id); onToast(`Removed “${g.title || 'goal'}”. Its bricks moved to Everything else`, state) }}><Trash /></button>
             </div>
             <div className="swatches">
               {GOAL_COLORS.map((c) => (
@@ -107,7 +106,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
             <div key={c.id} className="goal-row">
               <div className="goal-line">
                 <input value={c.title} onChange={(e) => act.saveChapter({ ...c, title: e.target.value })} className="tagged" style={{ background: themed(baseIn(c, look)), color: readableInk(themed(baseIn(c, look))) }} />
-                <button className="link danger" onClick={() => { act.dropChapter(c.id); onToast(`Removed chapter “${c.title}”`, state) }}>Remove</button>
+                <button className="trash" aria-label={`Remove ${c.title}`} title="Remove" onClick={() => { act.dropChapter(c.id); onToast(`Removed chapter “${c.title}”`, state) }}><Trash /></button>
               </div>
               <div className="chapter-span">
                 <span className="muted small">{byAge ? 'age' : 'years'}</span>
@@ -188,5 +187,13 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
         <p className="muted small keys">Pinch or ⌘-scroll to zoom · drag or scroll to move · 1–4 jump between scales · T for today · / to type</p>
       </aside>
     </div>
+  )
+}
+
+function Trash() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+    </svg>
   )
 }

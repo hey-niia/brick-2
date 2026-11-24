@@ -460,3 +460,5 @@ button { cursor: pointer; }
 
 /* the chosen option in a switch: a quiet fill, not black */
 .seg button.on { background: color-mix(in srgb, var(--ink) 8%, var(--panel)); color: var(--ink); }
+.trash { border: 0; background: none; color: var(--faint); width: 32px; height: 32px; border-radius: 7px; display: grid; place-items: center; flex: none; padding: 0; }
+.trash:hover { color: #c0392b; background: var(--hover); }
