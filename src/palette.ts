@@ -279,7 +279,7 @@ export function baseIn(item: { color: string; looks?: Record<string, string> }, 
 }
 
 /** Graph-paper cells across a rectangle, fixed to the screen like a sheet under glass. */
-export function drawPaper(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, shift = 0) {
+export function drawPaper(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, shift = 0, fit?: { cell: number; every: number; top?: number }) {
   if (DOTGRID) {
     const { gap, color } = DOTGRID
     const key = `${gap}|${color}`
@@ -314,15 +314,23 @@ export function drawPaper(ctx: CanvasRenderingContext2D, x: number, y: number, w
     return
   }
   if (!PAPER) return
-  const { cell, line, major } = PAPER
+  const { line, major } = PAPER
+  // fit: a cell size and how many cells make one calendar column, so the squares meet the grid
+  const cell = fit?.cell ?? PAPER.cell
+  const every = fit?.every ?? 5
+  const period = cell * every
   // shift slides the sheet with the content, so its lines never crawl across the bricks
-  const off = ((shift % (cell * 5)) + cell * 5) % (cell * 5)
-  for (let gx = x - ((x - off) % cell + cell) % cell; gx < x + w; gx += cell) {
-    ctx.fillStyle = Math.round((gx - off) / cell) % 5 === 0 ? major : line
+  const off = ((shift % period) + period) % period
+  const start = x - (((x - off) % cell) + cell) % cell
+  for (let gx = start; gx < x + w; gx += cell) {
+    const k = Math.round((gx - off) / cell)
+    ctx.fillStyle = ((k % every) + every) % every === 0 ? major : line
     ctx.fillRect(Math.round(gx), y, 1, h)
   }
-  for (let gy = Math.ceil(y / cell) * cell; gy < y + h; gy += cell) {
-    ctx.fillStyle = Math.round(gy / cell) % 5 === 0 ? major : line
+  const top = fit?.top ?? 0
+  for (let gy = top + Math.ceil((y - top) / cell) * cell; gy < y + h; gy += cell) {
+    const k = Math.round((gy - top) / cell)
+    ctx.fillStyle = k % every === 0 ? major : line
     ctx.fillRect(x, Math.round(gy), w, 1)
   }
 }

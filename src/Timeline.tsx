@@ -440,7 +440,13 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.fillStyle = BG
     ctx.fillRect(0, 0, W, H)
-    drawPaper(ctx, 0, 0, W, H, X(0))
+    // graph paper: squares sized so a whole number of them fills each day (or month), lined up with the columns
+    {
+      const col = ppd >= 12 ? ppd : ppd * 30.44 >= 12 ? ppd * 30.44 : 0
+      const anchor = ppd >= 12 ? X(startOfDay(left)) : X(unitStart(left, 'month'))
+      const every = col ? Math.max(1, Math.round(col / 12)) : 5
+      drawPaper(ctx, 0, 0, W, H, col ? anchor : X(0), col ? { cell: col / every, every, top: HEADER_H } : undefined)
+    }
 
     const birth = birthTime(settings.birth)
 
