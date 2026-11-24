@@ -264,6 +264,7 @@ export default function App() {
           onAdd={act.addTask}
           onEdit={act.editTask}
           onDrop={act.dropTask}
+          onRetime={act.retimeTask}
           onToggle={(id) => {
             const b = act.toggleTask(id)
             if (!b) return

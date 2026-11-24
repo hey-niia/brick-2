@@ -447,6 +447,7 @@ button { cursor: pointer; }
 .cl-plus { width: 20px; text-align: center; color: var(--faint); font-size: 18px; flex: none; }
 .cl-new .cl-title::placeholder { color: var(--faint); }
 .cl-done .cl-title { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 50%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cl-when { font-family: var(--num); font-size: 11px; color: var(--faint); white-space: nowrap; }
+.cl-when { font-family: var(--num); font-size: 11px; color: var(--muted); border: 0; background: transparent; padding: 3px 4px; border-radius: 5px; width: 150px; flex: none; }
+.cl-when:hover, .cl-when:focus { background: var(--hover); outline: none; color: var(--ink); }
 .toast { z-index: 3; }
 .scrim { z-index: 5; }

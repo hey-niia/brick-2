@@ -86,6 +86,17 @@ export function useStore() {
     editTask(id: string, title: string) {
       setState((s) => ({ ...s, tasks: s.tasks.map((t) => (t.id === id ? { ...t, title } : t)) }))
     },
+    /** Move a done step, and its brick, to another moment. */
+    retimeTask(id: string, at: number) {
+      setState((s) => {
+        const t = s.tasks.find((x) => x.id === id)
+        return {
+          ...s,
+          tasks: s.tasks.map((x) => (x.id === id ? { ...x, done: at } : x)),
+          bricks: s.bricks.map((b) => (t && b.id === t.brickId ? { ...b, start: at } : b)),
+        }
+      })
+    },
     dropTask(id: string) {
       setState((s) => ({ ...s, tasks: s.tasks.filter((t) => t.id !== id) }))
     },
