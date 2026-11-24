@@ -61,6 +61,8 @@ export type Task = {
   done?: number
   /** the brick it became */
   brickId?: string
+  /** ms when it was ticked off; it stays in view for the rest of that day */
+  tickedAt?: number
 }
 
 export type State = {

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Goal, Task } from './types'
 import { readableInk } from './palette'
-import { localStamp, parseStamp } from './time'
+import { DAY, startOfDay } from './time'
 
 type Props = {
   goals: Goal[]
@@ -33,7 +33,9 @@ export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, on
 function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime }: { goal: Goal; tasks: Task[] } & Omit<Props, 'goals' | 'tasks' | 'bottomPad'>) {
   const [draft, setDraft] = useState('')
   const open = tasks.filter((t) => !t.done)
-  const done = tasks.filter((t) => t.done).sort((a, b) => (b.done ?? 0) - (a.done ?? 0))
+  // what you finished today stays to be enjoyed; tomorrow only what's left to do remains
+  const today = startOfDay(Date.now())
+  const done = tasks.filter((t) => t.done && (t.tickedAt ?? t.done) >= today).sort((a, b) => (b.done ?? 0) - (a.done ?? 0))
   const add = () => {
     const t = draft.trim()
     if (t) onAdd(goal.id, t)
@@ -43,7 +45,6 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime }: { go
     <section className="cl-col" style={{ ['--c' as string]: goal.color }}>
       <header className="cl-head" style={{ background: goal.color, color: readableInk(goal.color) }}>
         <b>{goal.title || 'Untitled goal'}</b>
-        <span>{done.length} of {tasks.length} done</span>
       </header>
       <ul className="cl-list">
         {open.map((t) => (
@@ -68,17 +69,43 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime }: { go
           <li key={t.id} className="cl-item cl-done">
             <button className="cl-box on" onClick={() => onToggle(t.id)} aria-label={`Not done: ${t.title}`}>✓</button>
             <span className="cl-title">{t.title}</span>
-            <input
-              type="datetime-local"
-              className="cl-when"
-              value={localStamp(t.done!)}
-              max={localStamp(Date.now())}
-              onChange={(e) => e.target.value && onRetime(t.id, parseStamp(e.target.value))}
-              aria-label={`When you did ${t.title}`}
-            />
+            <When at={t.done!} onChange={(at) => onRetime(t.id, at)} label={t.title} />
           </li>
         ))}
       </ul>
     </section>
+  )
+}
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+function dayName(day: number, today: number): string {
+  if (day === today) return 'Today'
+  if (day === today - DAY || Math.round((today - day) / DAY) === 1) return 'Yesterday'
+  const d = new Date(day)
+  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${String(d.getFullYear()).slice(2)}`
+}
+
+/** When a step was done: a day menu (Today, Yesterday, Nov 21, 26…) and a time menu. */
+function When({ at, onChange, label }: { at: number; onChange(at: number): void; label: string }) {
+  const today = startOfDay(Date.now())
+  const day = startOfDay(at)
+  const mins = Math.round((at - day) / 60_000)
+  const days: number[] = []
+  for (let i = 0; i < 30; i++) days.push(startOfDay(today - i * DAY + 12 * 3_600_000))
+  if (!days.includes(day)) days.push(day)
+  const times = new Set<number>()
+  for (let m = 0; m < 24 * 60; m += 15) times.add(m)
+  times.add(mins)
+  const move = (d: number, m: number) => onChange(Math.min(Date.now(), new Date(d).setHours(Math.floor(m / 60), m % 60, 0, 0)))
+  return (
+    <span className="cl-when">
+      <select value={day} onChange={(e) => move(+e.target.value, mins)} aria-label={`Day you did ${label}`}>
+        {days.map((d) => <option key={d} value={d}>{dayName(d, today)}</option>)}
+      </select>
+      <select value={mins} onChange={(e) => move(day, +e.target.value)} aria-label={`Time you did ${label}`}>
+        {[...times].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{pad(Math.floor(m / 60))}:{pad(m % 60)}</option>)}
+      </select>
+    </span>
   )
 }

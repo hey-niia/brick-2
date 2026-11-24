@@ -107,7 +107,7 @@ export function useStore() {
       if (t.done) {
         setState((s) => ({
           ...s,
-          tasks: s.tasks.map((x) => (x.id === id ? { ...x, done: undefined, brickId: undefined } : x)),
+          tasks: s.tasks.map((x) => (x.id === id ? { ...x, done: undefined, tickedAt: undefined, brickId: undefined } : x)),
           bricks: s.bricks.filter((b) => b.id !== t.brickId),
         }))
         return null
@@ -116,7 +116,7 @@ export function useStore() {
       const brick: Brick = { id: uid(), goalId: t.goalId, text: t.title, bit: t.title, weight: 2, start: now, minutes: 30, createdAt: now }
       setState((s) => ({
         ...s,
-        tasks: s.tasks.map((x) => (x.id === id ? { ...x, done: now, brickId: brick.id } : x)),
+        tasks: s.tasks.map((x) => (x.id === id ? { ...x, done: now, tickedAt: now, brickId: brick.id } : x)),
         bricks: [...s.bricks, brick],
       }))
       return brick
