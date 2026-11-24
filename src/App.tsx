@@ -11,7 +11,7 @@ import { sampleState } from './sample'
 import { useStore } from './store'
 import { classify } from './classify'
 import { chapterLabel, whenLabel } from './time'
-import type { Brick } from './types'
+import type { Brick, State } from './types'
 
 const PRESETS: { key: Preset; label: string; hint: string }[] = [
   { key: 'week', label: 'Weeks', hint: '1' },
@@ -20,7 +20,7 @@ const PRESETS: { key: Preset; label: string; hint: string }[] = [
   { key: 'life', label: 'Life', hint: '4' },
 ]
 
-type Toast = { text: string; ids: string[]; chapters?: string[]; task?: string } | null
+type Toast = { text: string; ids: string[]; chapters?: string[]; task?: string; before?: State; plain?: boolean } | null
 
 export default function App() {
   const [state, act] = useStore()
@@ -293,7 +293,7 @@ export default function App() {
       {toast && (
         <div className="toast">
           <span>{toast.text}</span>
-          <button onClick={() => { act.remove(toast.ids); toast.chapters?.forEach(act.dropChapter); if (toast.task) act.toggleTask(toast.task); setToast(null) }}>Undo</button>
+          {!toast.plain && <button onClick={() => { if (toast.before) act.replace(toast.before); else { act.remove(toast.ids); toast.chapters?.forEach(act.dropChapter); if (toast.task) act.toggleTask(toast.task) } setToast(null) }}>Undo</button>}
         </div>
       )}
 
@@ -305,6 +305,7 @@ export default function App() {
           act={act}
           onClose={() => setSheet(false)}
           onLife={() => { setSheet(false); choose('life') }}
+          onToast={(text, before) => setToast({ text, ids: [], before, plain: !before })}
         />
       )}
     </div>

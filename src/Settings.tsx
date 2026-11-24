@@ -1,17 +1,19 @@
 import { useRef } from 'react'
 import type { State } from './types'
-import { CHAPTER_COLORS, GOAL_COLORS, THEMES, THEME_KEYS, baseIn, themed } from './palette'
+import { CHAPTER_COLORS, GOAL_COLORS, THEMES, THEME_KEYS, baseIn, readableInk, themed } from './palette'
 import { uid, useStore } from './store'
 
 type Actions = ReturnType<typeof useStore>[1]
 
-export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife }: {
+export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, onToast }: {
   state: State
   totals: Record<string, number>
   hasSample: boolean
   act: Actions
   onClose(): void
   onLife(): void
+  /** a message at the bottom; with `before`, it offers Undo back to that state */
+  onToast(text: string, before?: State): void
 }) {
   const file = useRef<HTMLInputElement>(null)
 
@@ -75,10 +77,10 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife }
                 placeholder="Name this goal"
                 autoFocus={!g.title}
                 onChange={(e) => act.saveGoal({ ...g, title: e.target.value })}
-                style={{ borderColor: themed(baseIn(g, look)) }}
+                className="tagged" style={{ background: themed(baseIn(g, look)), color: readableInk(themed(baseIn(g, look))) }}
               />
               <span className="goal-total">{totals[g.id] ?? 0}</span>
-              <button className="link danger" onClick={() => confirm(`Remove “${g.title}”? Its bricks move to Everything else.`) && act.dropGoal(g.id)}>Remove</button>
+              <button className="link danger" onClick={() => { act.dropGoal(g.id); onToast(`Removed “${g.title || 'goal'}”. Its bricks moved to Everything else`, state) }}>Remove</button>
             </div>
             <div className="swatches">
               {GOAL_COLORS.map((c) => (
@@ -90,7 +92,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife }
         <button
           className="pill solid"
           disabled={state.goals.length >= 3}
-          onClick={() => act.saveGoal({ id: uid(), title: '', color: free, createdAt: Date.now() })}
+          onClick={() => { act.saveGoal({ id: uid(), title: '', color: free, createdAt: Date.now() }); onToast('Goal added. Give it a name') }}
         >
           + Add a goal
         </button>
@@ -104,8 +106,8 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife }
           return (
             <div key={c.id} className="goal-row">
               <div className="goal-line">
-                <input value={c.title} onChange={(e) => act.saveChapter({ ...c, title: e.target.value })} style={{ borderColor: themed(baseIn(c, look)) }} />
-                <button className="link danger" onClick={() => act.dropChapter(c.id)}>Remove</button>
+                <input value={c.title} onChange={(e) => act.saveChapter({ ...c, title: e.target.value })} className="tagged" style={{ background: themed(baseIn(c, look)), color: readableInk(themed(baseIn(c, look))) }} />
+                <button className="link danger" onClick={() => { act.dropChapter(c.id); onToast(`Removed chapter “${c.title}”`, state) }}>Remove</button>
               </div>
               <div className="chapter-span">
                 <span className="muted small">{byAge ? 'age' : 'years'}</span>
@@ -155,6 +157,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife }
           onClick={() => {
             const y = new Date().getFullYear()
             act.addChapters([{ title: 'New chapter', from: new Date(y - 4, 0, 1).getTime(), to: new Date(y - 1, 0, 1).getTime() }])
+            onToast('Chapter added. Name it and set its years')
           }}
         >
           + Add a chapter
