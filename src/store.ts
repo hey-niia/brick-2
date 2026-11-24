@@ -49,7 +49,8 @@ export function useStore() {
           setSave('saved')
         } else if (r.status === 404) {
           disk.current = 'yes'
-          await put(latest.current)
+          // nothing on disk yet: keep what this browser has, unless it's only the made-up sample
+          if (latest.current.bricks.some((b) => !b.sample) || latest.current.tasks.length || latest.current.chapters.length) await put(latest.current)
         } else disk.current = 'no'
       })
       .catch(() => { disk.current = 'no' })

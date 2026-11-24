@@ -50,9 +50,9 @@ Without a key the app still works. A rule-based parser handles time words in Eng
 npm run app
 ```
 
-builds Brick and runs it at http://localhost:5170. Your data is saved to a file, `~/Library/Application Support/Brick/brick.json`, a moment after every change, with a daily backup in `backups/` (the last 30 are kept). Clearing the browser does not lose anything: on open, the file wins.
+builds Brick and runs it at http://localhost:5179. Your data is saved to a file, `~/Library/Application Support/Brick/brick.json`, a moment after every change, with a daily backup in `backups/` (the last 30 are kept). Clearing the browser does not lose anything: on open, the file wins.
 
-To get a Dock icon: open http://localhost:5170 in Safari and choose File → Add to Dock, or in Chrome use the install icon in the address bar. The app needs `npm run app` (or `npm start` after a build) running in the background.
+To get a Dock icon: open http://localhost:5179 in Safari and choose File → Add to Dock, or in Chrome use the install icon in the address bar. The app needs `npm run app` (or `npm start` after a build) running in the background. It uses the same address as `npm run dev` (5179), so whatever you already had in the browser there is what gets saved to the file the first time; stop `npm run dev` before starting it.
 
 ## Privacy
 

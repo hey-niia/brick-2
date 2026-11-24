@@ -9,8 +9,8 @@
     "api": "node server/index.js",
     "build": "tsc -p tsconfig.json && vite build",
     "preview": "vite preview",
-    "app": "npm run build && API_PORT=5170 node server/index.js",
-    "start": "API_PORT=5170 node server/index.js"
+    "app": "npm run build && API_PORT=5179 node server/index.js",
+    "start": "API_PORT=5179 node server/index.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.13.0",
