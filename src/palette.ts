@@ -84,14 +84,16 @@ const GRAIN = `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180">
 const RISO_INK = (() => {
   let seed = 11
   const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
-  const streaks = Array.from({ length: 9 }, () => {
+  const streaks = Array.from({ length: 3 }, () => {
     const x = r() * 240, y = r() * 240, len = 5 + r() * 12, a = (-68 + r() * 16) * Math.PI / 180
-    return `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + Math.cos(a) * len).toFixed(1)}" y2="${(y + Math.sin(a) * len).toFixed(1)}" stroke-width="${(0.8 + r() * 0.9).toFixed(1)}" opacity="${(0.45 + r() * 0.4).toFixed(2)}"/>`
+    return `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + Math.cos(a) * len).toFixed(1)}" y2="${(y + Math.sin(a) * len).toFixed(1)}" stroke-width="${(0.8 + r() * 0.9).toFixed(1)}" opacity="${(0.18 + r() * 0.17).toFixed(2)}"/>`
   }).join('')
   return `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240">`
-    + `<filter id="s" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.97  0 0 0 0 0.96  0 0 0 0 0.94  4.2 0 0 0 -2.55"/></filter>`
+    + `<filter id="s" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.97  0 0 0 0 0.96  0 0 0 0 0.94  5 0 0 0 -3.6"/></filter>`
     + `<filter id="m" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="5" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0.9 0 0 0 -0.35"/></filter>`
-    + `<rect width="240" height="240" filter="url(#m)" opacity="0.35"/>`
+    + `<filter id="d" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="1" seed="9" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.1  0 0 0 0 0.08  0 0 0 0 0.12  2.6 0 0 0 -1.25"/></filter>`
+    + `<rect width="240" height="240" filter="url(#m)" opacity="0.14"/>`
+    + `<rect width="240" height="240" filter="url(#d)" opacity="0.22"/>`
     + `<rect width="240" height="240" filter="url(#s)"/>`
     + `<g stroke="#F7F5F0" stroke-linecap="round">${streaks}</g></svg>`
 })()
