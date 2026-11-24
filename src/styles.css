@@ -386,7 +386,7 @@ button { cursor: pointer; }
 /* legend tags wear their colour, like the bars under the grid */
 .life-legend button.tag { border: 0; border-radius: 6px; padding: 4px 9px; gap: 7px; font-weight: 600; }
 .life-legend button.tag .muted { color: inherit; opacity: 0.75; }
-.life-legend button.tag:hover { filter: brightness(0.97); background: unset; }
+.life-legend button.tag:hover { filter: brightness(0.97); background-color: var(--fill); }
 .life-legend button.tag.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--ink); }
 .life-legend:has(.tag.on) .tag:not(.on) { opacity: 0.45; }
 
@@ -475,3 +475,10 @@ button { cursor: pointer; }
 [data-theme="riso"] .cl-box.on, [data-theme="riso"] .look-dots i {
   background-image: var(--grain) !important; background-size: 180px 180px !important; background-blend-mode: multiply;
 }
+
+/* coloured surfaces take their colour from --fill; Riso prints it as slightly see-through ink */
+.cl-head, .life-legend .tag, .goal-line input.tagged { background-color: var(--fill); }
+[data-theme="riso"] .cl-head, [data-theme="riso"] .life-legend .tag, [data-theme="riso"] .goal-line input.tagged {
+  background-color: color-mix(in srgb, var(--fill) 72%, transparent);
+}
+[data-theme="riso"] .cl-box.on { background-color: color-mix(in srgb, var(--c) 72%, transparent); }

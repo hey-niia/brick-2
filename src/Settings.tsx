@@ -79,7 +79,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
                 placeholder="Name this goal"
                 autoFocus={!g.title}
                 onChange={(e) => act.saveGoal({ ...g, title: e.target.value })}
-                className="tagged" style={{ background: themed(baseIn(g, look)), color: readableInk(themed(baseIn(g, look))) }}
+                className="tagged" style={{ ['--fill' as string]: themed(baseIn(g, look)), color: readableInk(themed(baseIn(g, look))) }}
               />
               <Sure
                 asking={asking === g.id}
@@ -114,7 +114,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
           return (
             <div key={c.id} className="goal-row">
               <div className="goal-line">
-                <input value={c.title} onChange={(e) => act.saveChapter({ ...c, title: e.target.value })} className="tagged" style={{ background: themed(baseIn(c, look)), color: readableInk(themed(baseIn(c, look))) }} />
+                <input value={c.title} onChange={(e) => act.saveChapter({ ...c, title: e.target.value })} className="tagged" style={{ ['--fill' as string]: themed(baseIn(c, look)), color: readableInk(themed(baseIn(c, look))) }} />
                 <Sure
                   asking={asking === c.id}
                   what={c.title || 'this chapter'}

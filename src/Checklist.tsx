@@ -43,7 +43,7 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime }: { go
   }
   return (
     <section className="cl-col" style={{ ['--c' as string]: goal.color }}>
-      <header className="cl-head" style={{ background: goal.color, color: readableInk(goal.color) }}>
+      <header className="cl-head" style={{ ['--fill' as string]: goal.color, color: readableInk(goal.color) }}>
         <b>{goal.title || 'Untitled goal'}</b>
       </header>
       <ul className="cl-list">

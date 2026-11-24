@@ -456,13 +456,13 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
         </div>
         <div className="life-legend">
           {goals.map((g) => (
-            <button key={g.id} className={`tag ${focus === g.id ? 'on' : ''}`} style={{ background: g.color, color: readableInk(g.color) }} onClick={() => setFocus(focus === g.id ? null : g.id)}>
+            <button key={g.id} className={`tag ${focus === g.id ? 'on' : ''}`} style={{ ['--fill' as string]: g.color, color: readableInk(g.color) }} onClick={() => setFocus(focus === g.id ? null : g.id)}>
               {g.title}
               <span className="muted">{fmt(perGoal[g.id]?.bricks ?? 0)} bricks · {fmt(perGoal[g.id]?.weeks ?? 0)} wks</span>
             </button>
           ))}
           {spans.map(({ c }) => (
-            <button key={c.id} className={`tag ${focus === c.id ? 'on' : ''}`} style={{ background: c.color, color: readableInk(c.color) }} onClick={() => setFocus(focus === c.id ? null : c.id)} title="Finished chapter">
+            <button key={c.id} className={`tag ${focus === c.id ? 'on' : ''}`} style={{ ['--fill' as string]: c.color, color: readableInk(c.color) }} onClick={() => setFocus(focus === c.id ? null : c.id)} title="Finished chapter">
               ✓ {c.title}
               <span className="muted">{chapterLabel(c)}</span>
             </button>
