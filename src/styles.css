@@ -482,3 +482,23 @@ button { cursor: pointer; }
 .save-row .link { color: var(--muted); }
 .save-small { border: 0; background: var(--hover); color: var(--ink); font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 6px; flex: none; }
 .save-small:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+
+/* Riso: a printed pink-to-orange glow rising from the bottom, breaking into grains as it fades toward the header */
+.riso-glow {
+  position: fixed; inset: 0; z-index: 2; pointer-events: none;
+  background: linear-gradient(100deg, #F0648C 0%, #F6866A 45%, #F7AE5C 100%);
+  mix-blend-mode: multiply; opacity: 0.16;
+  -webkit-mask-image: var(--stipple), linear-gradient(to top, #000 0%, rgba(0,0,0,0.55) 18%, transparent 62%);
+  -webkit-mask-size: 200px 200px, 100% 100%;
+  -webkit-mask-composite: source-in;
+  mask-image: var(--stipple), linear-gradient(to top, #000 0%, rgba(0,0,0,0.55) 18%, transparent 62%);
+  mask-size: 200px 200px, 100% 100%;
+  mask-composite: intersect;
+}
+.riso-wash {
+  position: fixed; inset: 0; z-index: 2; pointer-events: none;
+  background: linear-gradient(100deg, #F0648C 0%, #F6866A 45%, #F7AE5C 100%);
+  mix-blend-mode: multiply; opacity: 0.12;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 24%);
+  mask-image: linear-gradient(to top, #000 0%, transparent 24%);
+}

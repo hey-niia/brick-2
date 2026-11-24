@@ -193,6 +193,8 @@ export default function App() {
         />
       )}
 
+      {theme === 'riso' && <><div className="riso-wash" aria-hidden /><div className="riso-glow" aria-hidden /></>}
+
       <header className="top">
         <div className="seg view-switch" role="tablist" aria-label="View">
           <button role="tab" aria-selected={view === 'checklist'} className={view === 'checklist' ? 'on' : ''} onClick={() => { setView('checklist'); setPick(null); setHover(null) }}>

@@ -99,6 +99,10 @@ const RISO_INK = (() => {
 })()
 const INK_URL = `url("data:image/svg+xml,${encodeURIComponent(RISO_INK)}")`
 
+/* Riso stipple: dense dots that thin out, used as a mask so a colour fades in grains. */
+const STIPPLE = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="p" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="1.25" numOctaves="1" seed="4" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3.4 0 0 0 -1.1"/></filter><rect width="200" height="200" filter="url(#p)"/></svg>`
+const STIPPLE_URL = `url("data:image/svg+xml,${encodeURIComponent(STIPPLE)}")`
+
 const GRAIN_URL = `url("data:image/svg+xml,${encodeURIComponent(GRAIN)}")`
 
 const MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace'
@@ -230,6 +234,7 @@ export function applyTheme(key: string | undefined) {
     '--radius': `${t.radius}px`, '--shadow': t.shadow,
     '--grain': t.grain ? GRAIN_URL : 'none',
     '--ink-texture': t.grain ? INK_URL : 'none',
+    '--stipple': STIPPLE_URL,
     '--paper': t.paper
       ? `linear-gradient(${t.paper.line} 1px, transparent 1px) 0 0 / ${t.paper.cell}px ${t.paper.cell}px, linear-gradient(90deg, ${t.paper.line} 1px, transparent 1px) 0 0 / ${t.paper.cell}px ${t.paper.cell}px, ${t.bg}`
       : t.grain
