@@ -468,7 +468,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
           {goals.map((g) => (
             <button key={g.id} className={`tag ${focus === g.id ? 'on' : ''}`} style={{ ['--fill' as string]: g.color, color: readableInk(g.color) }} onClick={() => setFocus(focus === g.id ? null : g.id)}>
               {g.title}
-              <span className="muted">{fmt(perGoal[g.id]?.bricks ?? 0)} bricks · {fmt(perGoal[g.id]?.weeks ?? 0)} wks</span>
+              <span className="tag-tip">{fmt(perGoal[g.id]?.bricks ?? 0)} bricks · {fmt(perGoal[g.id]?.weeks ?? 0)} weeks</span>
             </button>
           ))}
         </div>
