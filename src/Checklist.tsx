@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { Goal, Task } from './types'
 import { readableInk } from './palette'
 import { DAY, startOfDay } from './time'
@@ -50,20 +50,13 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime }: { go
         {open.map((t) => (
           <li key={t.id} className="cl-item">
             <button className="cl-box" onClick={() => onToggle(t.id)} aria-label={`Done: ${t.title}`} />
-            <input className="cl-title" value={t.title} onChange={(e) => onEdit(t.id, e.target.value)} />
+            <Grow className="cl-title" value={t.title} onChange={(v) => onEdit(t.id, v)} onEnter={(el) => el.blur()} />
             <button className="cl-x" onClick={() => onDrop(t.id)} aria-label={`Remove ${t.title}`}>✕</button>
           </li>
         ))}
         <li className="cl-item cl-new">
           <span className="cl-plus">+</span>
-          <input
-            className="cl-title"
-            value={draft}
-            placeholder="Add a step"
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && add()}
-            onBlur={add}
-          />
+          <Grow className="cl-title" value={draft} placeholder="Add a step" onChange={setDraft} onEnter={add} onBlur={add} />
         </li>
         {done.map((t) => (
           <li key={t.id} className="cl-item cl-done">
@@ -107,5 +100,30 @@ function When({ at, onChange, label }: { at: number; onChange(at: number): void;
         {[...times].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{pad(Math.floor(m / 60))}:{pad(m % 60)}</option>)}
       </select>
     </span>
+  )
+}
+
+/** A text box that wraps onto as many lines as it needs. Enter doesn't add a line; it hands over to onEnter. */
+function Grow({ value, onChange, onEnter, onBlur, placeholder, className }: {
+  value: string; onChange(v: string): void; onEnter?(el: HTMLTextAreaElement): void; onBlur?(): void; placeholder?: string; className?: string
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.style.height = '0px'
+    el.style.height = `${el.scrollHeight}px`
+  })
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      className={className}
+      value={value}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value.replace(/\n/g, ' '))}
+      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onEnter?.(e.currentTarget) } }}
+      onBlur={onBlur}
+    />
   )
 }
