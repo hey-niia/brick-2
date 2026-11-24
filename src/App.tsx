@@ -48,6 +48,12 @@ export default function App() {
     Promise.all(want).then(() => live && setFontTick((n) => n + 1))
     return () => { live = false }
   }, [theme])
+  useEffect(() => {
+    // a look's pattern image finished loading: draw again
+    const on = () => setFontTick((n) => n + 1)
+    window.addEventListener('brick:redraw', on)
+    return () => window.removeEventListener('brick:redraw', on)
+  }, [])
   const nextLook = () => {
     const i = THEME_KEYS.indexOf(theme as (typeof THEME_KEYS)[number])
     act.settings({ theme: THEME_KEYS[(i + 1) % THEME_KEYS.length] })
