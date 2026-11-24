@@ -1,6 +1,6 @@
+import { When } from './Checklist'
 import { useEffect, useRef } from 'react'
 import type { Brick, Goal } from './types'
-import { whenLabel } from './time'
 
 type Props = {
   brick: Brick
@@ -35,7 +35,7 @@ export function BrickCard({ brick, goal, goals, x, y, onEdit, onRemove, onClose 
         <input className="card-bit" value={brick.bit} onChange={(e) => onEdit({ bit: e.target.value })} />
       </div>
       {brick.text && brick.text !== brick.bit && <p className="card-text">“{brick.text}”</p>}
-      <p className="card-when">{whenLabel(brick.start)} · {brick.minutes} min</p>
+      <p className="card-when"><When at={brick.start} onChange={(start) => onEdit({ start })} label={brick.bit} /> <span>· {brick.minutes} min</span></p>
       <div className="card-row">
         <label>Goal</label>
         <select value={brick.goalId ?? ''} onChange={(e) => onEdit({ goalId: e.target.value || null })}>

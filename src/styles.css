@@ -483,3 +483,6 @@ button { cursor: pointer; }
 .save-small { border: 0; background: var(--hover); color: var(--ink); font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 6px; flex: none; }
 .save-small:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 
+.card-when { display: flex; align-items: center; gap: 2px; }
+.card-when .cl-when select { font-size: 13px; padding: 3px 6px; }
+.card-when .cl-when { margin-left: -6px; }

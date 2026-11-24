@@ -80,7 +80,7 @@ function dayName(day: number, today: number): string {
 }
 
 /** When a step was done: a day menu (Today, Yesterday, Nov 21, 26…) and a time menu. */
-function When({ at, onChange, label }: { at: number; onChange(at: number): void; label: string }) {
+export function When({ at, onChange, label }: { at: number; onChange(at: number): void; label: string }) {
   const today = startOfDay(Date.now())
   const day = startOfDay(at)
   const mins = Math.round((at - day) / 60_000)
