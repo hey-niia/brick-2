@@ -491,3 +491,8 @@ button { cursor: pointer; }
 .life-legend button.tag:hover .tag-tip, .life-legend button.tag:focus-visible .tag-tip { opacity: 1; transform: none; }
 .seg { gap: 4px; }
 .checklist { background: linear-gradient(var(--bg), var(--bg)) 0 0 / 100% 64px no-repeat, var(--paper); }
+
+/* goal tags placed on the timeline under the strip */
+.life-legend.pins { position: absolute; inset: 0; pointer-events: none; display: block; }
+.life-legend.pins button.tag { position: absolute; pointer-events: auto; padding: 0 9px; white-space: nowrap; font-size: 12px; }
+.life-legend.pins .tag-tip { top: auto; bottom: calc(100% + 6px); }

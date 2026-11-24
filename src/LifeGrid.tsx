@@ -62,6 +62,9 @@ function cellAt(birth: number, row: number, col: number): Cell {
 
 const fmt = (n: number) => n.toLocaleString('en-US')
 
+let measurer: CanvasRenderingContext2D | null = null
+const measureCtx = () => (measurer ??= document.createElement('canvas').getContext('2d')!)
+
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 3)
 
@@ -131,6 +134,14 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
     return out
   }, [weeks])
 
+  // when each goal began: the earlier of its creation and its first brick
+  const goalStart = useMemo(() => {
+    const out: Record<string, number> = {}
+    for (const g of goals) out[g.id] = g.createdAt
+    for (const b of bricks) if (b.goalId && out[b.goalId] !== undefined && b.start < out[b.goalId]) out[b.goalId] = b.start
+    return out
+  }, [goals, bricks])
+
   // finished chapters, placed in time and stacked where they overlap
   const spans = useMemo(() => {
     const out: { c: Chapter; from: number; to: number; lane: number }[] = []
@@ -164,7 +175,8 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
   // geometry: the span fills the width exactly; a week is as tall as fits
   const y0 = HEAD_TOP + headH + 54 // room under the tags before the ages row and the dark
   const BAR = 22
-  const barsH = chapterLanes ? chapterLanes * (BAR + 4) + 8 : 0
+  const lanes = Math.max(chapterLanes, goals.length ? 1 : 0)
+  const barsH = lanes ? lanes * (BAR + 4) + 8 : 0
   // fill down to just above the input; bottomPad already includes the input's own height
   const availH = Math.max(52 * 3, size.h - y0 - (bottomPad - 22) - barsH)
   const cw = size.w / years
@@ -184,6 +196,24 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
     const a = yearStart(birth, row)
     return row + (t - a) / (yearStart(birth, row + 1) - a)
   }
+  // goal tags: start at the goal's beginning, pushed right past whatever already sits on that row
+  const pins = (() => {
+    if (!birth) return []
+    const m = measureCtx()
+    m.font = `600 12px ${SANS}`
+    const taken: [number, number][] = spans
+      .filter((sp) => sp.lane === 0)
+      .map((sp) => [pan + ageAt(sp.from) * cw, pan + ageAt(sp.to) * cw - gx] as [number, number])
+    const out: { g: Goal; x: number }[] = []
+    for (const g of [...goals].sort((a, b) => goalStart[a.id] - goalStart[b.id])) {
+      const w = m.measureText(g.title).width + 20
+      let x = Math.max(4, pan + ageAt(goalStart[g.id]) * cw)
+      for (const [a, b] of [...taken].sort((p, q) => p[0] - q[0])) if (x < b + 6 && x + w > a - 6) x = b + 6
+      taken.push([x, x + w])
+      out.push({ g, x })
+    }
+    return out
+  })()
   const fadeOf = (row: number) => {
     const start = years - FADE_FROM
     return row < start ? 1 : Math.max(0, 1 - (row - start) / FADE_OVER)
@@ -465,14 +495,21 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
             <em className="life-more">roughly {Math.round(left / 52.18)} years of {years}</em>
           </span>
         </div>
-        <div className="life-legend">
-          {goals.map((g) => (
-            <button key={g.id} className={`tag ${focus === g.id ? 'on' : ''}`} style={{ ['--fill' as string]: g.color, color: readableInk(g.color) }} onClick={() => setFocus(focus === g.id ? null : g.id)}>
-              {g.title}
-              <span className="tag-tip">{fmt(perGoal[g.id]?.bricks ?? 0)} bricks · {fmt(perGoal[g.id]?.weeks ?? 0)} weeks</span>
-            </button>
-          ))}
-        </div>
+      </div>
+
+      {/* goals sit on the bar row under the strip, from where they began, to the right of any chapter there */}
+      <div className="life-legend pins">
+        {pins.map(({ g, x }) => (
+          <button
+            key={g.id}
+            className={`tag ${focus === g.id ? 'on' : ''}`}
+            style={{ left: x, top: y0 + gridH + 8, height: BAR, ['--fill' as string]: g.color, color: readableInk(g.color) }}
+            onClick={() => setFocus(focus === g.id ? null : g.id)}
+          >
+            {g.title}
+            <span className="tag-tip">{fmt(perGoal[g.id]?.bricks ?? 0)} bricks · {fmt(perGoal[g.id]?.weeks ?? 0)} weeks</span>
+          </button>
+        ))}
       </div>
 
       {barTip && (() => {
