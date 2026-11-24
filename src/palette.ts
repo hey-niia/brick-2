@@ -171,11 +171,15 @@ export const THEMES: Record<ThemeKey, Theme> = {
   },
 }
 
-// Today is violet in every look: the look's own violet goal ink, deepened enough to read as a line.
-const TODAY_VIOLET: Record<ThemeKey, string> = {
-  paper: '#8B5CF6', blocks: '#8F6FDB', poster: '#9A6CD0', riso: '#9070CC', hogan: '#8E72C2',
+// Today: a light, quiet line in each look's own colour. Text marking today uses a deeper shade of it.
+const TODAY_LINE: Record<ThemeKey, string> = {
+  paper: '#EFA593', // soft coral
+  blocks: '#93D9A0', // mint
+  poster: '#CDAEE6', // lilac
+  riso: '#F2AEB6', // pink
+  hogan: '#A9C2DE', // sky
 }
-for (const [k, t] of Object.entries(THEMES)) t.today = TODAY_VIOLET[k as ThemeKey]
+for (const [k, t] of Object.entries(THEMES)) t.today = TODAY_LINE[k as ThemeKey]
 
 // A look changes colours only. Type, corners and shadows are the Blocks ones everywhere.
 for (const t of Object.values(THEMES)) {
@@ -197,6 +201,8 @@ export let LINE = THEMES.paper.line
 export let LINE_STRONG = THEMES.paper.lineStrong
 export let WEEKEND = THEMES.paper.weekend
 export let TODAY = THEMES.paper.today
+/** today's date and the Today button: the line's colour, deep enough to read */
+export let TODAY_TEXT = THEMES.paper.today
 export let OTHER = THEMES.paper.other
 export let LIVED = THEMES.paper.lived
 export let AHEAD = THEMES.paper.ahead
@@ -232,13 +238,13 @@ export function applyTheme(key: string | undefined) {
   current = t
   BG = t.bg; INK = t.ink; MUTED = t.muted; FAINT = t.faint
   LINE = t.line; LINE_STRONG = t.lineStrong; WEEKEND = t.weekend
-  TODAY = t.today; OTHER = t.other; LIVED = t.lived; AHEAD = t.ahead
+  TODAY = t.today; TODAY_TEXT = shade(t.today, 0.62); OTHER = t.other; LIVED = t.lived; AHEAD = t.ahead
   SANS = t.sans; NUM = t.num; PAPER = t.paper; GRAINED = !!t.grain; DOTGRID = t.dotgrid ?? null; CORNER = t.corner; OUTLINE = !!t.outline; FLAT = t.displayWeight === 400 && t.sans.includes('DotGothic')
   const root = document.documentElement
   root.dataset.theme = key && key in THEMES ? key : 'paper'
   const css: Record<string, string> = {
     '--bg': t.bg, '--ink': t.ink, '--muted': t.muted, '--faint': t.faint, '--line': t.line,
-    '--line-strong': t.lineStrong, '--panel': t.panel, '--today': t.today, '--lived': t.lived,
+    '--line-strong': t.lineStrong, '--panel': t.panel, '--today': shade(t.today, 0.62), '--lived': t.lived,
     '--ahead': t.ahead, '--sans': t.sans, '--num': t.num, '--display': t.display,
     '--display-weight': String(t.displayWeight), '--display-case': t.displayCase,
     '--radius': `${t.radius}px`, '--shadow': t.shadow,

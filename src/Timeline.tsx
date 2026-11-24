@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import type { Brick, Goal, Settings } from './types'
-import { BG, CORNER, FAINT, INK, PAPER, fw, LINE, LINE_STRONG, LIVED, MUTED, NUM, OTHER, OUTLINE, SANS, TODAY, WEEKEND, alpha, drawPaper, readableInk } from './palette'
+import { BG, CORNER, FAINT, INK, PAPER, fw, LINE, LINE_STRONG, LIVED, MUTED, NUM, OTHER, OUTLINE, SANS, TODAY, TODAY_TEXT, WEEKEND, alpha, drawPaper, readableInk } from './palette'
 import { drawSky } from './sky'
 import { DAY, HOUR, UNITS, UNIT_DAYS, YEAR_DAYS, addDays, birthTime, startOfDay, unitNext, unitStart, type Unit } from './time'
 
@@ -733,7 +733,7 @@ function drawHeader(
       const isToday = d === today
       if (ppd >= TIMED_PPD) {
         ctx.textAlign = 'left'
-        ctx.fillStyle = isToday ? TODAY : MUTED
+        ctx.fillStyle = isToday ? TODAY_TEXT : MUTED
         ctx.font = `${fw(500)} 14px ${NUM}`
         const label = date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })
         ctx.fillText(label, Math.max(x0 + 10, Math.min(16, x1 - 140)), 62)
@@ -750,11 +750,11 @@ function drawHeader(
       const cx = (x0 + x1) / 2
       if (ppd >= 30) {
         ctx.font = `${fw(400)} 12px ${NUM}`
-        ctx.fillStyle = isToday ? TODAY : FAINT
+        ctx.fillStyle = isToday ? TODAY_TEXT : FAINT
         ctx.fillText(date.toLocaleDateString('en-US', { weekday: ppd >= 64 ? 'short' : 'narrow' }), cx, 60)
       }
       ctx.font = `${fw(isToday ? 600 : 400)} ${ppd >= 30 ? 15 : 11}px ${NUM}`
-      ctx.fillStyle = isToday ? TODAY : MUTED
+      ctx.fillStyle = isToday ? TODAY_TEXT : MUTED
       if (ppd >= 30 || date.getDate() % (ppd >= 18 ? 2 : 7) === 1 || date.getDate() === 1) {
         ctx.fillText(String(date.getDate()), cx, ppd >= 30 ? 83 : 80)
       }
