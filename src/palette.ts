@@ -168,6 +168,12 @@ export const THEMES: Record<ThemeKey, Theme> = {
   },
 }
 
+// Today is violet in every look: the look's own violet goal ink, deepened enough to read as a line.
+const TODAY_VIOLET: Record<ThemeKey, string> = {
+  paper: '#8B5CF6', blocks: '#8F6FDB', poster: '#9A6CD0', riso: '#9070CC', hogan: '#8E72C2',
+}
+for (const [k, t] of Object.entries(THEMES)) t.today = TODAY_VIOLET[k as ThemeKey]
+
 // A look changes colours only. Type, corners and shadows are the Blocks ones everywhere.
 for (const t of Object.values(THEMES)) {
   const b = THEMES.blocks
