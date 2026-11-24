@@ -90,6 +90,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
                 onChange={(e) => draft({ ...g, title: e.target.value })}
                 className="tagged" style={{ ['--fill' as string]: themed(baseIn(g, look)), color: readableInk(themed(baseIn(g, look))) }}
               />
+              {drafts[g.id] && g.title !== g0.title && <SaveRow onSave={() => { act.saveGoal(g as Goal); forget(g.id); onToast('Goal saved') }} />}
               <Sure
                 asking={asking === g.id}
                 what={g.title || 'this goal'}
@@ -99,7 +100,6 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
                 onYes={() => { setAsking(null); forget(g.id); act.dropGoal(g.id); onToast(`Removed “${g.title || 'goal'}”. Its bricks moved to Everything else`, state) }}
               />
             </div>
-            {drafts[g.id] && g.title !== g0.title && <SaveRow onSave={() => { act.saveGoal(g as Goal); forget(g.id); onToast('Goal saved') }} />}
             <div className="swatches">
               {GOAL_COLORS.map((c) => (
                 <button key={c} className={c === baseIn(g, look) ? 'on' : ''} style={{ background: themed(c) }} onClick={() => nowG({ looks: { ...g.looks, [look]: c } })} aria-label={`Colour ${c}`} />
@@ -129,6 +129,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
             <div key={c.id} className="goal-row">
               <div className="goal-line">
                 <input value={c.title} onChange={(e) => draft({ ...c, title: e.target.value })} className="tagged" style={{ ['--fill' as string]: themed(baseIn(c, look)), color: readableInk(themed(baseIn(c, look))) }} />
+                {drafts[c.id] && c.title !== c0.title && <SaveRow onSave={() => { act.saveChapter(c); forget(c.id); onToast('Chapter saved') }} />}
                 <Sure
                   asking={asking === c.id}
                   what={c.title || 'this chapter'}
@@ -172,7 +173,6 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
                   use {byAge ? 'years' : 'ages'}
                 </button>
               </div>
-              {drafts[c.id] && c.title !== c0.title && <SaveRow onSave={() => { act.saveChapter(c); forget(c.id); onToast('Chapter saved') }} />}
               <div className="swatches">
                 {CHAPTER_COLORS.map((col) => (
                   <button key={col} className={col === baseIn(c, look) ? 'on' : ''} style={{ background: themed(col) }} onClick={() => nowC({ looks: { ...c.looks, [look]: col } })} aria-label={`Colour ${col}`} />
@@ -255,8 +255,6 @@ function Sure({ asking, what, note, onAsk, onCancel, onYes }: { asking: boolean;
 
 function SaveRow({ onSave }: { onSave(): void }) {
   return (
-    <div className="save-row">
-      <button className="pill solid" onClick={onSave}>Save</button>
-    </div>
+    <button className="save-small" onClick={onSave}>Save</button>
   )
 }
