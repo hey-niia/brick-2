@@ -263,8 +263,12 @@ export function drawPaper(ctx: CanvasRenderingContext2D, x: number, y: number, w
     const pat = ctx.createPattern(img, 'repeat')
     if (!pat) return
     pat.setTransform(new DOMMatrix().translate(((shift % 180) + 180) % 180, 0))
+    // on the calendar the grain sits behind a lot of lines and fills: keep it quieter there
+    ctx.save()
+    ctx.globalAlpha = 0.45
     ctx.fillStyle = pat
     ctx.fillRect(x, y, w, h)
+    ctx.restore()
     return
   }
   if (!PAPER) return
