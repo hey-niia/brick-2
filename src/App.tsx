@@ -7,6 +7,7 @@ import { BrickCard } from './BrickCard'
 import { SettingsSheet } from './Settings'
 import { Welcome } from './Welcome'
 import { Checklist } from './Checklist'
+import { Tweaks } from './Tweaks'
 import { sampleState } from './sample'
 import { useStore } from './store'
 import { classify } from './classify'
@@ -36,10 +37,13 @@ export default function App() {
   const [mode, setMode] = useState<'timeline' | 'life'>('timeline')
   const [view, setView] = useState<'calendar' | 'checklist'>('checklist')
   const [fontTick, setFontTick] = useState(0)
+  const [tweaking, setTweaking] = useState(false)
 
   // the look: switch the inks before anything below reads them
   const theme = state.settings.theme ?? 'paper'
-  useMemo(() => applyTheme(theme), [theme])
+  const dots = state.settings.dots
+  const dotsKey = JSON.stringify(dots ?? null)
+  useMemo(() => applyTheme(theme, dots), [theme, dotsKey])
   useEffect(() => {
     // canvas text can't wait for a web font by itself: load the look's fonts, then redraw
     const t = themeOf(theme)
@@ -60,7 +64,7 @@ export default function App() {
   }
 
   // goals and chapters keep their Paper colour in storage and wear the look's version on screen
-  const goals = useMemo(() => state.goals.map((g) => ({ ...g, color: themed(baseIn(g, theme)) })), [state.goals, theme])
+  const goals = useMemo(() => state.goals.map((g) => ({ ...g, color: themed(baseIn(g, theme)) })), [state.goals, theme, dotsKey])
   // previews show your own goal colours, padded with the look's palette when there are fewer than three
   const swatch = useMemo(() => [...goals.map((g) => g.color), ...themeOf(theme).goals].slice(0, 3), [goals, theme])
   const chapters = useMemo(() => state.chapters.map((c) => ({ ...c, color: themed(baseIn(c, theme)) })), [state.chapters, theme])
@@ -169,7 +173,7 @@ export default function App() {
         goals={goals}
         bricks={state.bricks}
         settings={state.settings}
-        look={`${theme}:${fontTick}`}
+        look={`${theme}:${fontTick}:${dotsKey}`}
         bottomPad={narrow ? 150 : 96}
         onLanes={setLanes}
         onInfo={setInfo}
@@ -209,6 +213,9 @@ export default function App() {
             <span className="look-dots">{swatch.map((c, i) => <i key={i} style={{ background: c }} />)}</span>
             {themeOf(theme).name}
           </button>
+          {themeOf(theme).dots && (
+            <button className={`pill ${tweaking ? 'on' : ''}`} onClick={() => setTweaking(!tweaking)} title="Tweak the dots">Tweak</button>
+          )}
           {hasSample && (
             <button className="pill ghost" onClick={() => setSheet(true)} title="These bricks are made up">
               Sample data
@@ -300,6 +307,10 @@ export default function App() {
           <span>{toast.text}</span>
           {!toast.plain && <button onClick={() => { if (toast.before) act.replace(toast.before); else { act.remove(toast.ids); toast.chapters?.forEach(act.dropChapter); if (toast.task) act.toggleTask(toast.task) } setToast(null) }}>Undo</button>}
         </div>
+      )}
+
+      {tweaking && themeOf(theme).dots && (
+        <Tweaks dots={state.settings.dots} onChange={(dots) => act.settings({ dots })} onClose={() => setTweaking(false)} />
       )}
 
       {sheet && (
