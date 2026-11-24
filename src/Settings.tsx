@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import type { State } from './types'
 import { CHAPTER_COLORS, GOAL_COLORS, THEMES, THEME_KEYS, baseIn, readableInk, themed } from './palette'
 import { uid, useStore } from './store'
@@ -16,6 +16,8 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
   onToast(text: string, before?: State): void
 }) {
   const file = useRef<HTMLInputElement>(null)
+  // which goal or chapter is asking "are you sure?"
+  const [asking, setAsking] = useState<string | null>(null)
 
   function exportAll() {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })
@@ -79,7 +81,14 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
                 onChange={(e) => act.saveGoal({ ...g, title: e.target.value })}
                 className="tagged" style={{ background: themed(baseIn(g, look)), color: readableInk(themed(baseIn(g, look))) }}
               />
-              <button className="trash" aria-label={`Remove ${g.title || 'goal'}`} title="Remove" onClick={() => { act.dropGoal(g.id); onToast(`Removed “${g.title || 'goal'}”. Its bricks moved to Everything else`, state) }}><Trash /></button>
+              <Sure
+                asking={asking === g.id}
+                what={g.title || 'this goal'}
+                note="Its bricks stay, under Everything else."
+                onAsk={() => setAsking(g.id)}
+                onCancel={() => setAsking(null)}
+                onYes={() => { setAsking(null); act.dropGoal(g.id); onToast(`Removed “${g.title || 'goal'}”. Its bricks moved to Everything else`, state) }}
+              />
             </div>
             <div className="swatches">
               {GOAL_COLORS.map((c) => (
@@ -106,7 +115,13 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
             <div key={c.id} className="goal-row">
               <div className="goal-line">
                 <input value={c.title} onChange={(e) => act.saveChapter({ ...c, title: e.target.value })} className="tagged" style={{ background: themed(baseIn(c, look)), color: readableInk(themed(baseIn(c, look))) }} />
-                <button className="trash" aria-label={`Remove ${c.title}`} title="Remove" onClick={() => { act.dropChapter(c.id); onToast(`Removed chapter “${c.title}”`, state) }}><Trash /></button>
+                <Sure
+                  asking={asking === c.id}
+                  what={c.title || 'this chapter'}
+                  onAsk={() => setAsking(c.id)}
+                  onCancel={() => setAsking(null)}
+                  onYes={() => { setAsking(null); act.dropChapter(c.id); onToast(`Removed chapter “${c.title}”`, state) }}
+                />
               </div>
               <div className="chapter-span">
                 <span className="muted small">{byAge ? 'age' : 'years'}</span>
@@ -195,5 +210,23 @@ function Trash() {
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
     </svg>
+  )
+}
+
+/** The trash button; a first press asks "are you sure?" right there in the row. */
+function Sure({ asking, what, note, onAsk, onCancel, onYes }: { asking: boolean; what: string; note?: string; onAsk(): void; onCancel(): void; onYes(): void }) {
+  if (!asking) {
+    return (
+      <button className="trash" aria-label={`Remove ${what}`} title="Remove" onClick={onAsk}>
+        <Trash />
+      </button>
+    )
+  }
+  return (
+    <div className="sure" role="alertdialog" aria-label={`Delete ${what}?`}>
+      <span>Delete “{what}”?{note && <em> {note}</em>}</span>
+      <button className="sure-yes" onClick={onYes} autoFocus>Delete</button>
+      <button className="sure-no" onClick={onCancel}>Cancel</button>
+    </div>
   )
 }

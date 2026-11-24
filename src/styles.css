@@ -462,3 +462,10 @@ button { cursor: pointer; }
 .seg button.on { background: color-mix(in srgb, var(--ink) 8%, var(--panel)); color: var(--ink); }
 .trash { border: 0; background: none; color: var(--faint); width: 32px; height: 32px; border-radius: 7px; display: grid; place-items: center; flex: none; padding: 0; }
 .trash:hover { color: #c0392b; background: var(--hover); }
+.goal-line:has(.sure) { flex-wrap: wrap; }
+.sure { flex-basis: 100%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: color-mix(in srgb, #c0392b 8%, var(--panel)); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+.sure span { flex: 1; min-width: 160px; }
+.sure em { font-style: normal; color: var(--muted); }
+.sure-yes { border: 0; background: #c0392b; color: #fff; border-radius: 6px; padding: 6px 12px; font-weight: 600; font-size: 13px; }
+.sure-no { border: 0; background: transparent; color: var(--muted); border-radius: 6px; padding: 6px 10px; font-weight: 600; font-size: 13px; }
+.sure-no:hover { background: var(--hover); color: var(--ink); }
