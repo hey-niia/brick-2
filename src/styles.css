@@ -470,11 +470,6 @@ button { cursor: pointer; }
 .sure-no { border: 0; background: transparent; color: var(--muted); border-radius: 6px; padding: 6px 10px; font-weight: 600; font-size: 13px; }
 .sure-no:hover { background: var(--hover); color: var(--ink); }
 
-/* Riso: coloured surfaces carry the same paper grain as the background */
-[data-theme="riso"] .cl-head, [data-theme="riso"] .life-legend .tag, [data-theme="riso"] .goal-line input.tagged,
-[data-theme="riso"] .cl-box.on, [data-theme="riso"] .look-dots i {
-  background-image: var(--ink-texture) !important; background-size: 240px 240px !important;
-}
 
 /* coloured surfaces take their colour from --fill; Riso prints it as slightly see-through ink */
 .cl-head, .life-legend .tag, .goal-line input.tagged { background-color: var(--fill); }
