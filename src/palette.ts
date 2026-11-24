@@ -64,30 +64,10 @@ type Theme = {
   tonal?: boolean
   /** graph-paper cells behind everything, in px, with their line colour */
   paper?: { cell: number; line: string; major: string }
-  /** a small printed pattern behind everything, as an SVG tile */
-  dots?: string
   shadow: string
   goals: readonly string[]
   chapters: readonly string[]
 }
-
-/*
- * Risograph dots: pairs of small circles printed slightly off register, so where
- * they overlap the inks mix. Colours from a hand-printed forest picture: umbrella
- * red, grey-blue fur, leaf green, lemon, bark brown, sky teal.
- */
-const RISO_DOTS = (() => {
-  const pairs: [number, number, string, string][] = [
-    [10, 12, '#E0604B', '#7F9CCB'],
-    [46, 8, '#A8C25A', '#E8D45E'],
-    [28, 34, '#7F9CCB', '#E8D45E'],
-    [62, 38, '#E0604B', '#6DB3AE'],
-    [12, 58, '#B07A4E', '#A8C25A'],
-    [48, 66, '#E58FA8', '#7F9CCB'],
-  ]
-  const dots = pairs.map(([x, y, a, b]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="${a}"/><circle cx="${x + 1.2}" cy="${y + 1.9}" r="2.4" fill="${b}"/>`).join('')
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="76" height="76"><g style="mix-blend-mode:multiply" opacity="0.34">${dots}</g></svg>`
-})()
 
 const MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace'
 const INTER = 'Inter, system-ui, -apple-system, sans-serif'
@@ -134,7 +114,6 @@ export const THEMES: Record<ThemeKey, Theme> = {
     line: '#E6DED6', lineStrong: '#DCC7C0', weekend: 'rgba(181, 50, 42, 0.04)',
     today: '#B5322A', other: '#D8CFC6', lived: '#E4DCD2', ahead: '#F8F5F0', panel: '#F8F5F0',
     sans: '"Space Mono", ui-monospace, monospace', num: '"Space Mono", ui-monospace, monospace', display: '"Space Mono", monospace', displayWeight: 700, displayCase: 'uppercase', radius: 2, tonal: true, corner: 0.5,
-    dots: RISO_DOTS,
     shadow: '0 1px 0 rgba(181, 50, 42, 0.25), 0 10px 26px rgba(80, 40, 30, 0.1)',
     goals: ['#F2A7B0', '#F0DE7A', '#9FD8BE', '#A9B4E8', '#7C8CC4', '#D7B6E8', '#F6C29A'],
     chapters: ['#E8CDB7', '#CBE8DA', '#DDD0EE', '#F5ECB8', '#CDD6F2', '#F5D2CC'],
@@ -179,17 +158,6 @@ export let AHEAD = THEMES.paper.ahead
 export let SANS = THEMES.paper.sans
 export let NUM = THEMES.paper.num
 export let PAPER: Theme['paper'] = undefined
-let DOTS: HTMLImageElement | null = null
-const tiles = new Map<string, HTMLImageElement>()
-function tile(svg: string): HTMLImageElement {
-  let img = tiles.get(svg)
-  if (!img) {
-    img = new Image()
-    img.src = `data:image/svg+xml,${encodeURIComponent(svg)}`
-    tiles.set(svg, img)
-  }
-  return img
-}
 export let CORNER = 1
 export let OUTLINE = false
 /** pixel fonts have one weight; faking bold smears them */
@@ -208,7 +176,7 @@ export function applyTheme(key: string | undefined) {
   BG = t.bg; INK = t.ink; MUTED = t.muted; FAINT = t.faint
   LINE = t.line; LINE_STRONG = t.lineStrong; WEEKEND = t.weekend
   TODAY = t.today; OTHER = t.other; LIVED = t.lived; AHEAD = t.ahead
-  SANS = t.sans; NUM = t.num; PAPER = t.paper; DOTS = t.dots ? tile(t.dots) : null; CORNER = t.corner; OUTLINE = !!t.outline; FLAT = t.displayWeight === 400 && t.sans.includes('DotGothic')
+  SANS = t.sans; NUM = t.num; PAPER = t.paper; CORNER = t.corner; OUTLINE = !!t.outline; FLAT = t.displayWeight === 400 && t.sans.includes('DotGothic')
   const root = document.documentElement
   root.dataset.theme = key && key in THEMES ? key : 'paper'
   const css: Record<string, string> = {
@@ -219,9 +187,7 @@ export function applyTheme(key: string | undefined) {
     '--radius': `${t.radius}px`, '--shadow': t.shadow,
     '--paper': t.paper
       ? `linear-gradient(${t.paper.line} 1px, transparent 1px) 0 0 / ${t.paper.cell}px ${t.paper.cell}px, linear-gradient(90deg, ${t.paper.line} 1px, transparent 1px) 0 0 / ${t.paper.cell}px ${t.paper.cell}px, ${t.bg}`
-      : t.dots
-        ? `url("data:image/svg+xml,${encodeURIComponent(t.dots)}") 0 0 / 76px 76px, ${t.bg}`
-        : t.bg,
+      : t.bg,
   }
   for (const [k, v] of Object.entries(css)) root.style.setProperty(k, v)
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.bg)
@@ -244,15 +210,6 @@ export function baseIn(item: { color: string; looks?: Record<string, string> }, 
 
 /** Graph-paper cells across a rectangle, fixed to the screen like a sheet under glass. */
 export function drawPaper(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, shift = 0) {
-  if (DOTS) {
-    if (!DOTS.complete) { DOTS.onload = () => window.dispatchEvent(new Event('brick:redraw')); return }
-    const pat = ctx.createPattern(DOTS, 'repeat')
-    if (!pat) return
-    pat.setTransform(new DOMMatrix().translate(((shift % 76) + 76) % 76, 0))
-    ctx.fillStyle = pat
-    ctx.fillRect(x, y, w, h)
-    return
-  }
   if (!PAPER) return
   const { cell, line, major } = PAPER
   // shift slides the sheet with the content, so its lines never crawl across the bricks
