@@ -44,9 +44,19 @@ The web app runs on http://localhost:5179 and the API on :8788.
 
 Without a key the app still works. A rule-based parser handles time words in English and Ukrainian, splits "…, and yesterday…" into separate bricks, reads durations ("40 minutes") and matches goals by word stems. The toast says *offline guess* when this is what ran.
 
+## Using it on your Mac
+
+```bash
+npm run app
+```
+
+builds Brick and runs it at http://localhost:5170. Your data is saved to a file, `~/Library/Application Support/Brick/brick.json`, a moment after every change, with a daily backup in `backups/` (the last 30 are kept). Clearing the browser does not lose anything: on open, the file wins.
+
+To get a Dock icon: open http://localhost:5170 in Safari and choose File → Add to Dock, or in Chrome use the install icon in the address bar. The app needs `npm run app` (or `npm start` after a build) running in the background.
+
 ## Privacy
 
-Goals and bricks live only in this browser's `localStorage` (`brick2.v1`). Only the sentence you type is sent to the API to be sorted. Settings has *Save a backup* and *Restore*.
+Goals, bricks, steps and chapters live on your Mac: in the data file above when the local server runs, and in this browser's `localStorage` (`brick2.v1`) as a quick copy. Only the sentence you type is sent to the API to be sorted. Settings has *Save a backup* and *Restore*.
 
 ## Layout
 

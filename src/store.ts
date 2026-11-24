@@ -1,28 +1,82 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Brick, Chapter, ChapterDraft, Draft, Goal, Settings, State, Task } from './types'
 import { CHAPTER_COLORS } from './palette'
 import { sampleState } from './sample'
 
 const KEY = 'brick2.v1'
 
+function normal(s: State): State | null {
+  if (!s || !Array.isArray(s.goals) || !Array.isArray(s.bricks)) return null
+  return { ...s, chapters: Array.isArray(s.chapters) ? s.chapters : [], tasks: Array.isArray(s.tasks) ? s.tasks : [], settings: { ...{ birth: null, lifespan: 80 }, ...s.settings } }
+}
+
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) {
-      const s = JSON.parse(raw) as State
-      if (Array.isArray(s.goals) && Array.isArray(s.bricks)) return { ...s, chapters: Array.isArray(s.chapters) ? s.chapters : [], tasks: Array.isArray(s.tasks) ? s.tasks : [], settings: { ...{ birth: null, lifespan: 80 }, ...s.settings } }
-    }
+    if (raw) return normal(JSON.parse(raw) as State) ?? sampleState()
   } catch { /* private window or bad JSON: start over */ }
   return sampleState()
 }
+
+/*
+ * Saving. The browser keeps a copy (localStorage) so the app opens instantly,
+ * but the real home of your data is a file on your Mac, written by the local
+ * server (/api/state). On open, the file wins; after that every change is
+ * written back a moment later. With no server (a static deploy) it stays
+ * browser-only.
+ */
+export type SaveStatus = 'local' | 'saving' | 'saved' | 'error'
 
 export const uid = () => Math.random().toString(36).slice(2, 10)
 
 export function useStore() {
   const [state, setState] = useState<State>(load)
+  const [save, setSave] = useState<SaveStatus>('local')
+  const disk = useRef<'unknown' | 'yes' | 'no'>('unknown')
+  const latest = useRef(state)
+  latest.current = state
+
+  // on open: take what's on disk, or seed the file with what this browser has
+  useEffect(() => {
+    let live = true
+    fetch('/api/state')
+      .then(async (r) => {
+        if (!live) return
+        if (r.ok) {
+          const s = normal(await r.json())
+          disk.current = 'yes'
+          if (s) setState(s)
+          setSave('saved')
+        } else if (r.status === 404) {
+          disk.current = 'yes'
+          await put(latest.current)
+        } else disk.current = 'no'
+      })
+      .catch(() => { disk.current = 'no' })
+    // closing the window: send the last word
+    const flush = () => {
+      if (disk.current === 'yes') navigator.sendBeacon('/api/state', new Blob([JSON.stringify(latest.current)], { type: 'text/plain' }))
+    }
+    window.addEventListener('pagehide', flush)
+    return () => { live = false; window.removeEventListener('pagehide', flush) }
+  }, [])
+
+  async function put(s: State) {
+    setSave('saving')
+    try {
+      const r = await fetch('/api/state', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(s) })
+      if (!r.ok) throw new Error(String(r.status))
+      setSave('saved')
+    } catch {
+      setSave('error')
+    }
+  }
 
   useEffect(() => {
     try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* full or blocked */ }
+    if (disk.current !== 'yes') return
+    const t = setTimeout(() => put(state), 400)
+    return () => clearTimeout(t)
   }, [state])
 
   const actions = {
@@ -123,5 +177,5 @@ export function useStore() {
     },
   }
 
-  return [state, actions] as const
+  return [state, actions, save] as const
 }

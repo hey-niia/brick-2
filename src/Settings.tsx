@@ -5,7 +5,7 @@ import { uid, useStore } from './store'
 
 type Actions = ReturnType<typeof useStore>[1]
 
-export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, onToast }: {
+export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, onToast, saved }: {
   state: State
   totals: Record<string, number>
   hasSample: boolean
@@ -14,6 +14,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
   onLife(): void
   /** a message at the bottom; with `before`, it offers Undo back to that state */
   onToast(text: string, before?: State): void
+  saved: 'local' | 'saving' | 'saved' | 'error'
 }) {
   const file = useRef<HTMLInputElement>(null)
   // which goal or chapter is asking "are you sure?"
@@ -202,7 +203,14 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
         <button className="pill" onClick={onLife}>See the Life view</button>
 
         <h2>Data</h2>
-        <p className="muted small">Everything stays in this browser. Only the sentence you type is sent off to be sorted.</p>
+        <p className="muted small">
+          {saved === 'local'
+            ? 'Saved in this browser only. Run Brick with “npm run app” to keep your data in a file on your Mac.'
+            : saved === 'error'
+              ? 'Could not save to your Mac just now. It will try again with your next change.'
+              : 'Saved on your Mac, in ~/Library/Application Support/Brick, with a daily backup.'}{' '}
+          Only the sentence you type is sent off to be sorted.
+        </p>
         <div className="field-row wrap">
           {hasSample && <button className="pill solid" onClick={() => act.clearSample()}>Clear sample data</button>}
           <button className="pill" onClick={exportAll}>Save a backup</button>

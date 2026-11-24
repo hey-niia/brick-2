@@ -23,7 +23,7 @@ const PRESETS: { key: Preset; label: string; hint: string }[] = [
 type Toast = { text: string; ids: string[]; chapters?: string[]; task?: string; before?: State; plain?: boolean } | null
 
 export default function App() {
-  const [state, act] = useStore()
+  const [state, act, saved] = useStore()
   const tl = useRef<TimelineHandle>(null)
   const [lanes, setLanes] = useState<Lane[]>([])
   const [info, setInfo] = useState<Info>({ title: '', scale: '', inView: {} })
@@ -307,6 +307,7 @@ export default function App() {
           act={act}
           onClose={() => setSheet(false)}
           onLife={() => { setSheet(false); choose('life') }}
+          saved={saved}
           onToast={(text, before) => setToast({ text, ids: [], before, plain: !before })}
         />
       )}
