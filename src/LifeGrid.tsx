@@ -162,7 +162,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
   const left = Math.max(0, total - lived - 1)
 
   // geometry: the span fills the width exactly; a week is as tall as fits
-  const y0 = HEAD_TOP + headH + 30
+  const y0 = HEAD_TOP + headH + 54 // room under the tags before the ages row and the dark
   const BAR = 22
   const barsH = chapterLanes ? chapterLanes * (BAR + 4) + 8 : 0
   const availH = Math.max(52 * 3, size.h - y0 - bottomPad - 10 - barsH)
