@@ -9,7 +9,7 @@ const EXAMPLES = [
   'Вчора ввечері подала заявку на роботу',
 ]
 
-export function Composer({ busy, onSubmit, goals }: { busy: boolean; onSubmit(text: string): Promise<boolean>; goals: Goal[] }) {
+export function Composer({ busy, onSubmit, goals, colors = [] }: { busy: boolean; onSubmit(text: string): Promise<boolean>; goals: Goal[]; colors?: string[] }) {
   const [text, setText] = useState('')
   const [hint, setHint] = useState(0)
   const input = useRef<HTMLInputElement>(null)
@@ -44,7 +44,7 @@ export function Composer({ busy, onSubmit, goals }: { busy: boolean; onSubmit(te
   return (
     <form className={`composer ${busy ? 'busy' : ''}`} onSubmit={go}>
       <span className="brick-mark" aria-hidden>
-        <i /><i /><i />
+        {[0, 1, 2].map((i) => <i key={i} style={colors[i] ? { background: colors[i] } : undefined} />)}
       </span>
       <input
         ref={input}

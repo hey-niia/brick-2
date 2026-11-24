@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { THEMES, THEME_KEYS, applyTheme, baseIn, themeOf, themed } from './palette'
+import { THEME_KEYS, applyTheme, baseIn, themeOf, themed } from './palette'
 import { LifeGrid } from './LifeGrid'
 import { Timeline, presetView, type Hover, type Info, type Lane, type Pick, type Preset, type TimelineHandle } from './Timeline'
 import { Composer } from './Composer'
 import { BrickCard } from './BrickCard'
 import { SettingsSheet } from './Settings'
 import { Welcome } from './Welcome'
+import { Checklist } from './Checklist'
 import { sampleState } from './sample'
 import { useStore } from './store'
 import { classify } from './classify'
@@ -19,7 +20,7 @@ const PRESETS: { key: Preset; label: string; hint: string }[] = [
   { key: 'life', label: 'Life', hint: '4' },
 ]
 
-type Toast = { text: string; ids: string[]; chapters?: string[] } | null
+type Toast = { text: string; ids: string[]; chapters?: string[]; task?: string } | null
 
 export default function App() {
   const [state, act] = useStore()
@@ -33,6 +34,7 @@ export default function App() {
   const [sheet, setSheet] = useState(false)
   const [narrow, setNarrow] = useState(() => window.innerWidth < 720)
   const [mode, setMode] = useState<'timeline' | 'life'>('timeline')
+  const [view, setView] = useState<'calendar' | 'checklist'>('calendar')
   const [fontTick, setFontTick] = useState(0)
 
   // the look: switch the inks before anything below reads them
@@ -53,6 +55,8 @@ export default function App() {
 
   // goals and chapters keep their Paper colour in storage and wear the look's version on screen
   const goals = useMemo(() => state.goals.map((g) => ({ ...g, color: themed(baseIn(g, theme)) })), [state.goals, theme])
+  // previews show your own goal colours, padded with the look's palette when there are fewer than three
+  const swatch = useMemo(() => [...goals.map((g) => g.color), ...themeOf(theme).goals].slice(0, 3), [goals, theme])
   const chapters = useMemo(() => state.chapters.map((c) => ({ ...c, color: themed(baseIn(c, theme)) })), [state.chapters, theme])
 
   function choose(p: Preset) {
@@ -84,6 +88,7 @@ export default function App() {
     return t
   }, [state.bricks, state.goals])
 
+  const openSteps = state.tasks.filter((t) => !t.done && goals.some((g) => g.id === t.goalId)).length
   const hasSample = useMemo(() => state.bricks.some((b) => b.sample), [state.bricks])
 
   // keyboard: 1–4 presets, t for today, +/- zoom
@@ -183,12 +188,18 @@ export default function App() {
 
       <header className="top">
         <div className="title">
-          <h1>{mode === 'life' ? 'Your life in weeks' : info.title}</h1>
-          <span className="scale">{mode === 'life' ? 'one column per year' : info.scale}</span>
+          <h1>{view === 'checklist' ? 'Next steps' : mode === 'life' ? 'Your life in weeks' : info.title}</h1>
+          <span className="scale">{view === 'checklist' ? 'tick one off and it becomes a brick' : mode === 'life' ? 'one column per year' : info.scale}</span>
         </div>
         <div className="top-right">
+        <div className="seg view-switch" role="tablist" aria-label="View">
+          <button role="tab" aria-selected={view === 'calendar'} className={view === 'calendar' ? 'on' : ''} onClick={() => setView('calendar')}>Calendar</button>
+          <button role="tab" aria-selected={view === 'checklist'} className={view === 'checklist' ? 'on' : ''} onClick={() => { setView('checklist'); setPick(null); setHover(null) }}>
+            Checklist{openSteps > 0 && <span className="count">{openSteps}</span>}
+          </button>
+        </div>
           <button className="pill look" onClick={nextLook} title="Switch the look">
-            <span className="look-dots">{THEMES[theme as keyof typeof THEMES]?.goals.slice(0, 3).map((c) => <i key={c} style={{ background: c }} />)}</span>
+            <span className="look-dots">{swatch.map((c, i) => <i key={i} style={{ background: c }} />)}</span>
             {themeOf(theme).name}
           </button>
           {hasSample && (
@@ -202,7 +213,7 @@ export default function App() {
         </div>
       </header>
 
-      {mode === 'timeline' && lanes.map((l) => (
+      {view === 'calendar' && mode === 'timeline' && lanes.map((l) => (
         <div key={l.key} className="lane-label" style={{ top: l.top + 7 }}>
           <span className="dot" style={{ background: l.color }} />
           <span className="lane-title">{l.title}</span>
@@ -215,14 +226,14 @@ export default function App() {
         </div>
       ))}
 
-      {mode === 'timeline' && state.goals.length === 0 && (
+      {state.goals.length === 0 && (
         <Welcome
           onStart={(gs) => gs.forEach(act.saveGoal)}
           onSample={() => act.replace({ ...sampleState(), settings: state.settings })}
         />
       )}
 
-      {mode === 'timeline' && hover && (
+      {view === 'calendar' && mode === 'timeline' && hover && (
         <div className="tip" style={{ left: hover.x, top: hover.y }}>
           <b>{hover.lines[1]}</b>
           <span>{hover.lines[0]}</span>
@@ -243,8 +254,26 @@ export default function App() {
         />
       )}
 
+      {view === 'checklist' && state.goals.length > 0 && (
+        <Checklist
+          goals={goals}
+          tasks={state.tasks}
+          bottomPad={24}
+          onAdd={act.addTask}
+          onEdit={act.editTask}
+          onDrop={act.dropTask}
+          onToggle={(id) => {
+            const b = act.toggleTask(id)
+            if (!b) return
+            const g = goals.find((x) => x.id === b.goalId)
+            setToast({ text: `Brick laid toward ${g?.title ?? 'your goal'} · ${whenLabel(b.start)}`, ids: [], task: id })
+          }}
+        />
+      )}
+
+      {view === 'calendar' && (
       <footer className={`bottom ${narrow ? 'narrow' : ''}`}>
-        <Composer busy={busy} onSubmit={submit} goals={state.goals} />
+        <Composer busy={busy} onSubmit={submit} goals={state.goals} colors={goals.map((g) => g.color)} />
         <nav className="zoom" aria-label="Zoom">
           <button className="today" onClick={() => { setMode('timeline'); tl.current?.goTo(Date.now()) }} title="Today (T)">Today</button>
           <div className="seg">
@@ -256,11 +285,12 @@ export default function App() {
           </div>
         </nav>
       </footer>
+      )}
 
       {toast && (
         <div className="toast">
           <span>{toast.text}</span>
-          <button onClick={() => { act.remove(toast.ids); toast.chapters?.forEach(act.dropChapter); setToast(null) }}>Undo</button>
+          <button onClick={() => { act.remove(toast.ids); toast.chapters?.forEach(act.dropChapter); if (toast.task) act.toggleTask(toast.task); setToast(null) }}>Undo</button>
         </div>
       )}
 

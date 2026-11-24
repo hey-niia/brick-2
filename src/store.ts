@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Brick, Chapter, ChapterDraft, Draft, Goal, Settings, State } from './types'
+import type { Brick, Chapter, ChapterDraft, Draft, Goal, Settings, State, Task } from './types'
 import { CHAPTER_COLORS } from './palette'
 import { sampleState } from './sample'
 
@@ -10,7 +10,7 @@ function load(): State {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const s = JSON.parse(raw) as State
-      if (Array.isArray(s.goals) && Array.isArray(s.bricks)) return { ...s, chapters: Array.isArray(s.chapters) ? s.chapters : [], settings: { ...{ birth: null, lifespan: 80 }, ...s.settings } }
+      if (Array.isArray(s.goals) && Array.isArray(s.bricks)) return { ...s, chapters: Array.isArray(s.chapters) ? s.chapters : [], tasks: Array.isArray(s.tasks) ? s.tasks : [], settings: { ...{ birth: null, lifespan: 80 }, ...s.settings } }
     }
   } catch { /* private window or bad JSON: start over */ }
   return sampleState()
@@ -77,7 +77,38 @@ export function useStore() {
       setState((s) => ({ ...s, chapters: s.chapters.filter((c) => c.id !== id) }))
     },
     replace(next: State) {
-      setState({ ...next, chapters: Array.isArray(next.chapters) ? next.chapters : [] })
+      setState({ ...next, chapters: Array.isArray(next.chapters) ? next.chapters : [], tasks: Array.isArray(next.tasks) ? next.tasks : [] })
+    },
+    addTask(goalId: string, title: string) {
+      const t: Task = { id: uid(), goalId, title, createdAt: Date.now() }
+      setState((s) => ({ ...s, tasks: [...s.tasks, t] }))
+    },
+    editTask(id: string, title: string) {
+      setState((s) => ({ ...s, tasks: s.tasks.map((t) => (t.id === id ? { ...t, title } : t)) }))
+    },
+    dropTask(id: string) {
+      setState((s) => ({ ...s, tasks: s.tasks.filter((t) => t.id !== id) }))
+    },
+    /** Tick a step off: it becomes a brick, now. Untick it: the brick goes. Returns the brick laid, if any. */
+    toggleTask(id: string): Brick | null {
+      const t = state.tasks.find((x) => x.id === id)
+      if (!t) return null
+      if (t.done) {
+        setState((s) => ({
+          ...s,
+          tasks: s.tasks.map((x) => (x.id === id ? { ...x, done: undefined, brickId: undefined } : x)),
+          bricks: s.bricks.filter((b) => b.id !== t.brickId),
+        }))
+        return null
+      }
+      const now = Date.now()
+      const brick: Brick = { id: uid(), goalId: t.goalId, text: t.title, bit: t.title, weight: 2, start: now, minutes: 30, createdAt: now }
+      setState((s) => ({
+        ...s,
+        tasks: s.tasks.map((x) => (x.id === id ? { ...x, done: now, brickId: brick.id } : x)),
+        bricks: [...s.bricks, brick],
+      }))
+      return brick
     },
   }
 

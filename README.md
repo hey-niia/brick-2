@@ -28,6 +28,8 @@ Keys: `1`–`4` jump between Weeks, Months, Year and Life, `T` goes to today, `+
 
 **Past chapters.** Finished stretches of your life — a business, a job, a degree, a city — can go on the Life view too. Type one in the same box: *"From the age of 24 till 32 I was doing a business called Leap"* or *"I lived in Lisbon from 2016 to 2019"*. Brick recognises a span with a start and an end and makes it a chapter instead of a brick. Its weeks take the chapter's colour, a ✓ bar with its name runs under those years, and it appears in the legend; tap it there to show only that chapter. Goal bricks still win over a chapter's colour in a week where both apply. Settings → *Past chapters* lets you rename, recolour, change the years or ages, or remove one.
 
+**Checklist.** The switch at the top flips between the Calendar and a Checklist. In the Checklist each goal gets a column of next steps. Tick one off and it is laid on the calendar as a brick, at that moment; untick it and the brick goes.
+
 **Sample data.** The first launch shows three years of made-up effort so the zoom has something to show. Settings → *Clear sample data* removes it.
 
 ## Running it

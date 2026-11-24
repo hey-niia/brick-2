@@ -51,10 +51,23 @@ export type Settings = {
   theme?: string
 }
 
+/** A step toward a goal. Ticking it off lays it on the timeline as a brick. */
+export type Task = {
+  id: string
+  goalId: string
+  title: string
+  createdAt: number
+  /** ms when it was done */
+  done?: number
+  /** the brick it became */
+  brickId?: string
+}
+
 export type State = {
   goals: Goal[]
   bricks: Brick[]
   chapters: Chapter[]
+  tasks: Task[]
   settings: Settings
 }
 

@@ -83,6 +83,11 @@ export function sampleState(now = Date.now()): State {
     goals,
     bricks: bricks.filter((b) => b.start < now),
     chapters: [],
+    tasks: [
+      ['g-job', 'Rewrite the portfolio case study'], ['g-job', 'Message three recruiters'], ['g-job', 'Do a mock interview'],
+      ['g-de', 'Finish grammar unit 12'], ['g-de', 'Book a tandem call'],
+      ['g-run', 'Buy new running shoes'], ['g-run', 'Sign up for the spring half'],
+    ].map(([goalId, title], i) => ({ id: `t${i}`, goalId, title, createdAt: now })),
     settings: { birth: null, lifespan: 80 },
   }
 }

@@ -240,7 +240,8 @@ export function readableInk(color: string): string {
     const c = v / 255
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
   })
-  if (current.tonal || 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3) return shade(color, current.tonal ? 0.38 : 0.42)
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  if (lum > 0.3 || (current.tonal && lum > 0.12)) return shade(color, current.tonal ? 0.38 : 0.42)
   const m = base.map((v) => Math.round(v + (255 - v) * 0.82))
   return `rgb(${m[0]}, ${m[1]}, ${m[2]})`
 }
