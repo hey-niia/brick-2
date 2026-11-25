@@ -107,7 +107,7 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRena
             onDragEnd={() => { setArmed(null); dnd.end() }}
           >
             <span className="cl-grip" title="Drag to reorder or move" onPointerDown={() => setArmed(t.id)} onPointerUp={() => setArmed(null)} aria-hidden>
-              <svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor"><circle cx="3" cy="3" r="1.6" /><circle cx="9" cy="3" r="1.6" /><circle cx="3" cy="9" r="1.6" /><circle cx="9" cy="9" r="1.6" /><circle cx="3" cy="15" r="1.6" /><circle cx="9" cy="15" r="1.6" /></svg>
+              <svg width="9" height="14" viewBox="0 0 9 14" fill="currentColor"><circle cx="2.2" cy="2.5" r="1.3" /><circle cx="6.8" cy="2.5" r="1.3" /><circle cx="2.2" cy="7" r="1.3" /><circle cx="6.8" cy="7" r="1.3" /><circle cx="2.2" cy="11.5" r="1.3" /><circle cx="6.8" cy="11.5" r="1.3" /></svg>
             </span>
             <button className="cl-box" onClick={() => onToggle(t.id)} aria-label={`Done: ${t.title}`} />
             <Grow className="cl-title" value={t.title} onChange={(v) => onEdit(t.id, v)} onEnter={(el) => el.blur()} />
