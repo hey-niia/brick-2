@@ -291,6 +291,7 @@ export default function App() {
           onDrop={act.dropTask}
           onRetime={act.retimeTask}
           onMove={act.moveTask}
+          onRename={(id, title) => { const g = state.goals.find((x) => x.id === id); if (g) act.saveGoal({ ...g, title }) }}
           onToggle={(id) => { act.toggleTask(id) }}
         />
       )}

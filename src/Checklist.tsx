@@ -13,6 +13,7 @@ type Props = {
   onDrop(id: string): void
   onRetime(id: string, at: number): void
   onMove(id: string, goalId: string, index: number): void
+  onRename(goalId: string, title: string): void
 }
 
 /*
@@ -21,7 +22,7 @@ type Props = {
  */
 type Over = { goalId: string; index: number } | null
 
-export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, onDrop, onRetime, onMove }: Props) {
+export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, onDrop, onRetime, onMove, onRename }: Props) {
   // drag and drop: the step being carried, and where it would land
   const [dragging, setDragging] = useState<string | null>(null)
   const [over, setOver] = useState<Over>(null)
@@ -35,7 +36,7 @@ export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, on
     <div className="checklist" style={{ paddingBottom: bottomPad }}>
       <div className="checklist-cols">
         {goals.map((g) => (
-          <Column key={g.id} goal={g} tasks={tasks.filter((t) => t.goalId === g.id)} onAdd={onAdd} onToggle={onToggle} onEdit={onEdit} onDrop={onDrop} onRetime={onRetime} dnd={dnd} />
+          <Column key={g.id} goal={g} tasks={tasks.filter((t) => t.goalId === g.id)} onAdd={onAdd} onToggle={onToggle} onEdit={onEdit} onDrop={onDrop} onRetime={onRetime} onRename={onRename} dnd={dnd} />
         ))}
       </div>
     </div>
@@ -44,7 +45,9 @@ export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, on
 
 type Dnd = { dragging: string | null; over: Over; setOver(o: Over): void; start(id: string): void; end(): void; drop(): void }
 
-function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, dnd }: { goal: Goal; tasks: Task[]; dnd: Dnd } & Omit<Props, 'goals' | 'tasks' | 'bottomPad' | 'onMove'>) {
+function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRename, dnd }: { goal: Goal; tasks: Task[]; dnd: Dnd } & Omit<Props, 'goals' | 'tasks' | 'bottomPad' | 'onMove'>) {
+  const [naming, setNaming] = useState<string | null>(null)
+  const rename = () => { const t = naming?.trim(); if (t && t !== goal.title) onRename(goal.id, t); setNaming(null) }
   const [armed, setArmed] = useState<string | null>(null)
   const list = useRef<HTMLUListElement>(null)
   const [draft, setDraft] = useState('')
@@ -75,7 +78,23 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, dnd }:
       onDrop={(e) => { e.preventDefault(); dnd.drop() }}
     >
       <header className="cl-head" style={{ ['--fill' as string]: goal.color, color: readableInk(goal.color) }}>
-        <b>{goal.title || 'Untitled goal'}</b>
+        {naming === null ? (
+          <button className="cl-name" onClick={() => setNaming(goal.title)} title="Rename">
+            <b>{goal.title || 'Untitled goal'}</b>
+            <svg className="cl-pencil" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+          </button>
+        ) : (
+          <input
+            className="cl-name-input"
+            value={naming}
+            autoFocus
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => setNaming(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') rename(); if (e.key === 'Escape') setNaming(null) }}
+            onBlur={rename}
+            aria-label="Goal name"
+          />
+        )}
       </header>
       <ul className="cl-list" ref={list}>
         {shown.map((t, i) => (

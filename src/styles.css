@@ -513,3 +513,10 @@ button { cursor: pointer; }
 .cl-item.carried { opacity: 0.35; }
 .cl-item.drop-before::before { content: ''; position: absolute; left: 14px; right: 14px; top: -1px; height: 2px; border-radius: 2px; background: var(--c); }
 .cl-col.drop-target { box-shadow: 0 0 0 1.5px var(--c), 0 10px 24px rgba(30, 30, 20, 0.06); }
+
+/* renaming a goal from its column header */
+.cl-name { display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; color: inherit; padding: 0; text-align: left; cursor: text; min-width: 0; }
+.cl-name b { font-size: 15px; }
+.cl-pencil { opacity: 0; transition: opacity .12s; flex: none; }
+.cl-head:hover .cl-pencil { opacity: 0.55; }
+.cl-name-input { flex: 1; min-width: 0; border: 0; outline: none; background: color-mix(in srgb, #fff 45%, transparent); color: inherit; font: inherit; font-size: 15px; font-weight: 700; padding: 2px 6px; margin: -2px -6px; border-radius: 5px; }
