@@ -290,6 +290,7 @@ export default function App() {
           onEdit={act.editTask}
           onDrop={act.dropTask}
           onRetime={act.retimeTask}
+          onMove={act.moveTask}
           onToggle={(id) => { act.toggleTask(id) }}
         />
       )}

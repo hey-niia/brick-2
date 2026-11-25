@@ -225,6 +225,25 @@ export function useStore() {
         }
       })
     },
+    /** Move a step into a goal's open list, before the open step at `index` (or to the end). A done step's brick follows it. */
+    moveTask(id: string, goalId: string, index: number) {
+      setState((s) => {
+        const t = s.tasks.find((x) => x.id === id)
+        if (!t) return s
+        const rest = s.tasks.filter((x) => x.id !== id)
+        const open = rest.filter((x) => x.goalId === goalId && !x.done)
+        const moved = { ...t, goalId }
+        let at = rest.length
+        if (index < open.length) at = rest.indexOf(open[index])
+        else if (open.length) at = rest.indexOf(open[open.length - 1]) + 1
+        rest.splice(at, 0, moved)
+        return {
+          ...s,
+          tasks: rest,
+          bricks: t.brickId && t.goalId !== goalId ? s.bricks.map((b) => (b.id === t.brickId ? { ...b, goalId } : b)) : s.bricks,
+        }
+      })
+    },
     dropTask(id: string) {
       setState((s) => ({ ...s, tasks: s.tasks.filter((t) => t.id !== id) }))
     },

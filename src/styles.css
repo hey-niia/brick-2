@@ -504,3 +504,12 @@ button { cursor: pointer; }
 /* hover messages wear the today line's colour, in every look */
 .tip, .tag-tip { background: var(--today-line); color: color-mix(in srgb, var(--today) 70%, #000); box-shadow: 0 6px 18px rgba(30, 30, 20, 0.12); }
 .tip .muted { color: color-mix(in srgb, var(--today) 85%, transparent); }
+
+/* drag and drop in the checklist */
+.cl-item { position: relative; }
+.cl-grip { position: absolute; left: -2px; top: 9px; width: 14px; text-align: center; font-size: 13px; line-height: 1; color: var(--faint); cursor: grab; opacity: 0; user-select: none; }
+.cl-item:hover .cl-grip { opacity: 1; }
+.cl-grip:active { cursor: grabbing; }
+.cl-item.carried { opacity: 0.35; }
+.cl-item.drop-before::before { content: ''; position: absolute; left: 14px; right: 14px; top: -1px; height: 2px; border-radius: 2px; background: var(--c); }
+.cl-col.drop-target { box-shadow: 0 0 0 1.5px var(--c), 0 10px 24px rgba(30, 30, 20, 0.06); }
