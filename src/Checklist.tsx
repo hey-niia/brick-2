@@ -106,7 +106,9 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRena
             onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.title); dnd.start(t.id) }}
             onDragEnd={() => { setArmed(null); dnd.end() }}
           >
-            <span className="cl-grip" title="Drag to reorder or move" onPointerDown={() => setArmed(t.id)} onPointerUp={() => setArmed(null)} aria-hidden>⠿</span>
+            <span className="cl-grip" title="Drag to reorder or move" onPointerDown={() => setArmed(t.id)} onPointerUp={() => setArmed(null)} aria-hidden>
+              <svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor"><circle cx="3" cy="3" r="1.6" /><circle cx="9" cy="3" r="1.6" /><circle cx="3" cy="9" r="1.6" /><circle cx="9" cy="9" r="1.6" /><circle cx="3" cy="15" r="1.6" /><circle cx="9" cy="15" r="1.6" /></svg>
+            </span>
             <button className="cl-box" onClick={() => onToggle(t.id)} aria-label={`Done: ${t.title}`} />
             <Grow className="cl-title" value={t.title} onChange={(v) => onEdit(t.id, v)} onEnter={(el) => el.blur()} />
             <button className="cl-x" onClick={() => onDrop(t.id)} aria-label={`Remove ${t.title}`}>✕</button>

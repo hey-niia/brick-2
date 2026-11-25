@@ -507,11 +507,13 @@ button { cursor: pointer; }
 
 /* drag and drop in the checklist */
 .cl-item { position: relative; }
-.cl-grip { position: absolute; left: -2px; top: 9px; width: 14px; text-align: center; font-size: 13px; line-height: 1; color: var(--faint); cursor: grab; opacity: 0; user-select: none; }
+.cl-list .cl-item { padding-left: 28px; }
+.cl-grip { position: absolute; left: 4px; top: 5px; width: 22px; height: 28px; display: grid; place-items: center; border-radius: 5px; color: var(--faint); cursor: grab; opacity: 0; user-select: none; }
+.cl-grip:hover { background: var(--hover); color: var(--muted); }
 .cl-item:hover .cl-grip { opacity: 1; }
 .cl-grip:active { cursor: grabbing; }
 .cl-item.carried { opacity: 0.35; }
-.cl-item.drop-before::before { content: ''; position: absolute; left: 14px; right: 14px; top: -1px; height: 2px; border-radius: 2px; background: var(--c); }
+.cl-item.drop-before::before { content: ''; position: absolute; left: 28px; right: 14px; top: -1px; height: 2px; border-radius: 2px; background: var(--c); }
 .cl-col.drop-target { box-shadow: 0 0 0 1.5px var(--c), 0 10px 24px rgba(30, 30, 20, 0.06); }
 
 /* renaming a goal from its column header */
