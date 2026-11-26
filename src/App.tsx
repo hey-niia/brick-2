@@ -122,6 +122,15 @@ export default function App() {
     return t
   }, [state.bricks, state.goals])
 
+  // which zoom button is lit: Life in the life view, otherwise the preset whose scale we're at (give or take)
+  const active: Preset | null = mode === 'life' ? 'life' : (() => {
+    if (!info.ppd) return null
+    for (const k of ['week', 'month', 'year'] as Preset[]) {
+      const r = info.ppd / presetView(k, window.innerWidth, state.settings).ppd
+      if (r > 0.8 && r < 1.25) return k
+    }
+    return null
+  })()
   const hasSample = useMemo(() => state.bricks.some((b) => b.sample), [state.bricks])
 
   // keyboard: 1–4 presets, t for today, +/- zoom
@@ -358,7 +367,7 @@ export default function App() {
           <button className="today" onClick={goToday} title="Today (T)">Today</button>
           <div className="seg">
             {PRESETS.map((p) => (
-              <button key={p.key} className={mode === 'life' && p.key === 'life' ? 'on' : ''} onClick={() => choose(p.key)} title={`${p.label} (${p.hint})`}>
+              <button key={p.key} className={active === p.key ? 'on' : ''} onClick={() => choose(p.key)} title={`${p.label} (${p.hint})`}>
                 {p.label}
               </button>
             ))}

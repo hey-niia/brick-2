@@ -694,3 +694,4 @@ button { cursor: pointer; }
 .cl-item:hover .cl-due-pick .dp-value, .loose:hover .cl-due-pick .dp-value, .cl-head:hover .cl-deadline .dp-value,
 .lane-label:hover .lane-deadline .dp-value, .show-dates .cl-deadline .dp-value:not(.dp-empty), .show-dates .cl-due-pick.set .dp-value { opacity: 0.95; }
 .cl-due-pick.set .dp-value, .cl-deadline .dp-value:not(.dp-empty) { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+:is([data-theme="mono"], [data-theme="night"]) .seg button.on { background: var(--panel); box-shadow: 0 0 0 1px var(--line-strong); color: var(--ink); }

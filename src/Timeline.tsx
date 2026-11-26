@@ -26,7 +26,7 @@ const TIMED_PPD = 640 // above this, chips sit at their real hour
 export type Preset = 'day' | 'week' | 'month' | 'year' | 'life'
 export type View = { left: number; ppd: number }
 export type Lane = { key: string; title: string; color: string; top: number; height: number }
-export type Info = { title: string; scale: string; inView: Record<string, number> }
+export type Info = { title: string; scale: string; inView: Record<string, number>; ppd?: number }
 export type Pick = { brick: Brick; x: number; y: number }
 export type Hover = { x: number; y: number; lines: string[] } | null
 
@@ -761,7 +761,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
 
     // --- tell React what it needs for the DOM bits ---
     const centre = left + (W / 2 / ppd) * DAY
-    const info: Info = { title: titleFor(centre, ppd, birth), scale: scaleFor(ppd), inView }
+    const info: Info = { title: titleFor(centre, ppd, birth), scale: scaleFor(ppd), inView, ppd: Math.round(ppd * 100) / 100 }
     const sInfo = JSON.stringify(info)
     if (sInfo !== lastInfo.current) {
       lastInfo.current = sInfo
