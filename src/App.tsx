@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { THEME_KEYS, applyTheme, baseIn, themeOf, themed } from './palette'
+import { applyTheme, baseIn, themeOf, themed } from './palette'
 import { LifeGrid } from './LifeGrid'
 import { Timeline, presetView, type Hover, type Info, type Lane, type Pick, type Preset, type TimelineHandle } from './Timeline'
 import { Composer } from './Composer'
