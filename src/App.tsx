@@ -7,6 +7,7 @@ import { BrickCard } from './BrickCard'
 import { SettingsSheet } from './Settings'
 import { Welcome } from './Welcome'
 import { Checklist } from './Checklist'
+import { CreateCard } from './CreateCard'
 import { sampleState } from './sample'
 import { useStore } from './store'
 import { classify } from './classify'
@@ -36,6 +37,7 @@ export default function App() {
   const [mode, setMode] = useState<'timeline' | 'life'>('timeline')
   const [view, setView] = useState<'calendar' | 'checklist'>('checklist')
   const [fontTick, setFontTick] = useState(0)
+  const [creating, setCreating] = useState<{ t: number; lane: string; x: number; y: number } | null>(null)
   const [lifeMounted, setLifeMounted] = useState(false)
   const [lifeIn, setLifeIn] = useState(false)
 
@@ -83,7 +85,7 @@ export default function App() {
     setHover(null)
     setView('calendar')
     setMode('timeline')
-    tl.current?.goTo(Date.now(), Math.max(48, window.innerWidth / 28))
+    tl.current?.preset('week')
   }
 
   function openAt(t: number, zoom: 'week' | 'year') {
@@ -201,6 +203,7 @@ export default function App() {
         onLanes={setLanes}
         onInfo={setInfo}
         onPick={setPick}
+        onCreate={(c) => { setHover(null); setCreating(c) }}
         onHover={setHover}
         onZoomedOut={() => { setPick(null); setHover(null); setMode('life') }}
       />
@@ -275,6 +278,24 @@ export default function App() {
           <span>{hover.lines[0]}</span>
           <span className="muted">{hover.lines[2]}</span>
         </div>
+      )}
+
+      {creating && view === 'calendar' && mode === 'timeline' && (
+        <CreateCard
+          {...creating}
+          at={creating.t}
+          goals={goals}
+          onClose={() => setCreating(null)}
+          onBrick={(title, goalId, at) => {
+            const made = act.lay([{ goalId, text: title, bit: title, weight: 1, start: at, minutes: 60 }])
+            setTimeout(() => tl.current?.flash(made.map((m) => m.id)), 60)
+          }}
+          onStep={(title, goalId, due) => {
+            act.addTask(goalId, title, due)
+            const g = goals.find((x) => x.id === goalId)
+            setToast({ text: `Added to ${g?.title ?? 'the checklist'}`, ids: [], plain: true })
+          }}
+        />
       )}
 
       {picked && pick && (

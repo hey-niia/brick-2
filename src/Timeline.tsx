@@ -48,6 +48,8 @@ type Props = {
   onLanes(lanes: Lane[]): void
   onInfo(info: Info): void
   onPick(pick: Pick | null): void
+  /** a click on an empty spot of a day: where, when, and which lane */
+  onCreate?(at: { t: number; lane: string; x: number; y: number }): void
   onHover(h: Hover): void
   /** pinching out past a whole century: hand over to the life grid */
   onZoomedOut?(): void
@@ -78,7 +80,7 @@ export function presetView(p: Preset, W: number, settings: Settings, now = Date.
     const ppd = usable / span
     return { ppd, left: from - YEAR_DAYS * DAY - (20 / ppd) * DAY }
   }
-  const days = { day: 1.15, week: Math.min(14, Math.max(5, usable / 64)), month: 62, year: 420 }[p]
+  const days = { day: 1.15, week: Math.min(28, Math.max(7, usable / 48)), month: 62, year: 420 }[p]
   const ppd = usable / days
   // today sits a little left of centre, so there is room for what is coming
   const anchor = p === 'day' ? now - 0.45 * (W / ppd) * DAY : now
@@ -412,7 +414,19 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
       live.current.onPick(null)
       const v = view.current
       zoomAt(x, Math.min(6, CHIP_PPD * 1.6 / v.ppd))
-    } else live.current.onPick(null)
+    } else {
+      live.current.onPick(null)
+      // an empty spot in a day: offer to add something there
+      const v = view.current
+      if (!h && y > HEADER_H && v.ppd >= 12 && live.current.onCreate) {
+        const t = v.left + (x / v.ppd) * DAY
+        const day = startOfDay(t)
+        const at = v.ppd >= TIMED_PPD ? Math.round(t / (15 * 60_000)) * 15 * 60_000 : day + 12 * HOUR
+        const lanes = layoutLanes(size.current.h, live.current.bottomPad, live.current.goals)
+        const lane = lanes.find((l) => y >= l.top && y < l.top + l.height) ?? lanes[lanes.length - 1]
+        live.current.onCreate({ t: at, lane: lane.key, x, y })
+      }
+    }
   }
 
   function hover(x: number, y: number) {

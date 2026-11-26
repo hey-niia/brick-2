@@ -207,8 +207,8 @@ export function useStore() {
     replace(next: State) {
       setState({ ...next, chapters: Array.isArray(next.chapters) ? next.chapters : [], tasks: Array.isArray(next.tasks) ? next.tasks : [] })
     },
-    addTask(goalId: string, title: string) {
-      const t: Task = { id: uid(), goalId, title, createdAt: Date.now() }
+    addTask(goalId: string, title: string, due?: number) {
+      const t: Task = { id: uid(), goalId, title, createdAt: Date.now(), ...(due ? { due } : {}) }
       setState((s) => ({ ...s, tasks: [...s.tasks, t] }))
     },
     editTask(id: string, title: string) {

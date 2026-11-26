@@ -522,3 +522,32 @@ button { cursor: pointer; }
 .cl-pencil { opacity: 0; transition: opacity .12s; flex: none; }
 .cl-head:hover .cl-pencil { opacity: 0.55; }
 .cl-name-input { flex: 1; min-width: 0; border: 0; outline: none; background: color-mix(in srgb, #fff 45%, transparent); color: inherit; font: inherit; font-size: 15px; font-weight: 700; padding: 2px 6px; margin: -2px -6px; border-radius: 5px; }
+
+/* the small month calendar */
+.dp { position: relative; display: inline-flex; }
+.dp-value { border: 0; background: transparent; font-family: var(--num); font-size: 11px; color: var(--muted); padding: 3px 5px; border-radius: 5px; cursor: pointer; }
+.dp-value:hover, .dp-value[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
+.dp-pop { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; width: 232px; background: var(--panel); border-radius: 10px; box-shadow: 0 0 0 1px var(--line-strong), 0 14px 32px rgba(30, 30, 20, 0.14); padding: 10px; display: block; font-family: var(--sans); }
+.dp-head { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
+.dp-head b { flex: 1; font-size: 13px; padding-left: 4px; color: var(--ink); }
+.dp-head button { border: 0; background: none; width: 26px; height: 26px; border-radius: 6px; font-size: 16px; color: var(--muted); }
+.dp-head button:hover { background: var(--hover); color: var(--ink); }
+.dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.dp-wd { font-style: normal; text-align: center; font-size: 10px; color: var(--faint); padding: 2px 0 4px; }
+.dp-day { border: 0; background: none; height: 28px; border-radius: 999px; font-size: 12px; color: var(--ink); font-family: var(--num); }
+.dp-day:hover:not(:disabled) { background: var(--hover); }
+.dp-day.today { color: var(--today); font-weight: 700; }
+.dp-day.on { background: var(--today-line); color: color-mix(in srgb, var(--today) 70%, #000); font-weight: 700; }
+.dp-day:disabled { color: var(--faint); opacity: 0.45; cursor: default; }
+.cl-col { overflow: visible; }
+.cl-head { border-radius: 10px 10px 0 0; }
+.cl-due { flex: none; font-family: var(--num); font-size: 11px; color: var(--muted); background: var(--hover); border-radius: 5px; padding: 2px 6px; margin-top: 3px; }
+.cl-due.late { color: #c0392b; }
+
+/* adding from the calendar */
+.card.create { display: flex; flex-direction: column; gap: 10px; }
+.create-title { border: 0; border-bottom: 1.5px solid var(--line-strong); outline: none; background: transparent; font-size: 17px; font-weight: 600; padding: 4px 0 6px; color: var(--ink); }
+.create-title:focus { border-bottom-color: var(--today); }
+.create-done { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); cursor: pointer; }
+.create-done input { width: 16px; height: 16px; accent-color: var(--today); }
+.card.create .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

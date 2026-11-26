@@ -61,6 +61,8 @@ export type Task = {
   done?: number
   /** the brick it became */
   brickId?: string
+  /** ms of the day it's planned for, when added from the calendar */
+  due?: number
   /** ms when it was ticked off; it stays in view for the rest of that day */
   tickedAt?: number
 }

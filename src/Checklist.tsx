@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Goal, Task } from './types'
 import { readableInk } from './palette'
-import { DAY, startOfDay } from './time'
+import { startOfDay } from './time'
+import { DatePicker, dayName } from './DatePicker'
 
 type Props = {
   goals: Goal[]
@@ -111,6 +112,7 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRena
             </span>
             <button className="cl-box" onClick={() => onToggle(t.id)} aria-label={`Done: ${t.title}`} />
             <Grow className="cl-title" value={t.title} onChange={(v) => onEdit(t.id, v)} onEnter={(el) => el.blur()} />
+            {t.due && <span className={`cl-due ${t.due < startOfDay(Date.now()) ? 'late' : ''}`}>{dayName(startOfDay(t.due))}</span>}
             <button className="cl-x" onClick={() => onDrop(t.id)} aria-label={`Remove ${t.title}`}>✕</button>
           </li>
         ))}
@@ -132,31 +134,22 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRena
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-function dayName(day: number, today: number): string {
-  if (day === today) return 'Today'
-  if (day === today - DAY || Math.round((today - day) / DAY) === 1) return 'Yesterday'
-  const d = new Date(day)
-  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${String(d.getFullYear()).slice(2)}`
-}
 
 /** When a step was done: a day menu (Today, Yesterday, Nov 21, 26…) and a time menu. */
-export function When({ at, onChange, label }: { at: number; onChange(at: number): void; label: string }) {
-  const today = startOfDay(Date.now())
+export function When({ at, onChange, label, future = false }: { at: number; onChange(at: number): void; label: string; future?: boolean }) {
   const day = startOfDay(at)
   const mins = Math.round((at - day) / 60_000)
-  const days: number[] = []
-  for (let i = 0; i < 30; i++) days.push(startOfDay(today - i * DAY + 12 * 3_600_000))
-  if (!days.includes(day)) days.push(day)
   const times = new Set<number>()
   for (let m = 0; m < 24 * 60; m += 15) times.add(m)
   times.add(mins)
-  const move = (d: number, m: number) => onChange(Math.min(Date.now(), new Date(d).setHours(Math.floor(m / 60), m % 60, 0, 0)))
+  const move = (d: number, m: number) => {
+    const t = new Date(d).setHours(Math.floor(m / 60), m % 60, 0, 0)
+    onChange(future ? t : Math.min(Date.now(), t))
+  }
   return (
     <span className="cl-when">
-      <select value={day} onChange={(e) => move(+e.target.value, mins)} aria-label={`Day you did ${label}`}>
-        {days.map((d) => <option key={d} value={d}>{dayName(d, today)}</option>)}
-      </select>
-      <select value={mins} onChange={(e) => move(day, +e.target.value)} aria-label={`Time you did ${label}`}>
+      <DatePicker day={day} onPick={(d) => move(d, mins)} max={future ? undefined : startOfDay(Date.now())} label={`Day: ${label}`} />
+      <select value={mins} onChange={(e) => move(day, +e.target.value)} aria-label={`Time: ${label}`}>
         {[...times].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{pad(Math.floor(m / 60))}:{pad(m % 60)}</option>)}
       </select>
     </span>
