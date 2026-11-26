@@ -53,7 +53,7 @@ type Props = {
   onZoomedOut?(): void
 }
 
-type Hit = { x: number; y: number; w: number; h: number; brick?: Brick; lines?: string[] }
+type Hit = { x: number; y: number; w: number; h: number; brick?: Brick; lines?: string[]; more?: number }
 
 export function layoutLanes(H: number, bottomPad: number, goals: Goal[]): Lane[] {
   const top = HEADER_H + 4
@@ -401,6 +401,11 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
 
   function click(x: number, y: number) {
     const h = hitAt(x, y)
+    if (h?.more !== undefined) {
+      live.current.onPick(null)
+      animateTo(clampView({ left: h.more - (size.current.w / 2 / TIMED_PPD - 0.5) * DAY, ppd: TIMED_PPD }), 600)
+      return
+    }
     if (h?.brick) live.current.onPick({ brick: h.brick, x: h.x + Math.min(h.w, 220) / 2, y: h.y + h.h })
     else if (h?.lines && view.current.ppd < CHIP_PPD) {
       // a column: zoom into it
@@ -498,6 +503,13 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
       }
     }
 
+    // today's column, when days are columns: a soft wash in the today colour
+    if (ppd >= 12 && ppd < TIMED_PPD) {
+      const d = startOfDay(now)
+      ctx.fillStyle = alpha(TODAY, 0.13)
+      ctx.fillRect(X(d), HEADER_H, X(addDays(d, 1)) - X(d), H - HEADER_H)
+    }
+
     // --- lanes ---
     for (const l of lanes) {
       // the last lane, everything else, has no floor: it just runs on to the bottom of the window
@@ -569,6 +581,8 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
                 ctx.fill()
                 ctx.fillStyle = INK
                 ctx.fillText(`+${extra} more`, x + 9, y + CHIP_H / 2 + 0.5)
+                // a click opens that day, where every brick gets its own place by the hour
+                hits.current.push({ x, y, w, h: CHIP_H, more: d })
               }
               continue
             }

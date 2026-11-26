@@ -121,7 +121,7 @@ export default function App() {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || e.metaKey || e.ctrlKey) return
       const p = PRESETS.find((x) => x.hint === e.key)
       if (p) choose(p.key)
-      else if (e.key === 't') { setMode('timeline'); tl.current?.goTo(Date.now()) }
+      else if (e.key === 't') choose('week')
       else if (e.key === '=' || e.key === '+') tl.current?.zoomBy(1.6)
       else if (e.key === '-') tl.current?.zoomBy(1 / 1.6)
       else if (e.key === 'Escape') { setPick(null); setSheet(false) }
@@ -300,7 +300,7 @@ export default function App() {
       <footer className={`bottom ${narrow ? 'narrow' : ''}`}>
         <Composer busy={busy} onSubmit={submit} goals={state.goals} colors={goals.map((g) => g.color)} />
         <nav className="zoom" aria-label="Zoom">
-          <button className="today" onClick={() => { setMode('timeline'); tl.current?.goTo(Date.now()) }} title="Today (T)">Today</button>
+          <button className="today" onClick={() => choose('week')} title="Today (T)">Today</button>
           <div className="seg">
             {PRESETS.map((p) => (
               <button key={p.key} className={mode === 'life' && p.key === 'life' ? 'on' : ''} onClick={() => choose(p.key)} title={`${p.label} (${p.hint})`}>
