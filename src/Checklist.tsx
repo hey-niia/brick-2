@@ -141,7 +141,7 @@ function Loose({ task: t, autoFocus, onToggle, onEdit, onDrop, onRetime, onLand,
   const pos = drag ? { x: drag.x, y: drag.y } : t.pos!
   return (
     <div
-      className={`loose ${t.done ? 'cl-done' : ''} ${drag ? 'carried-loose' : ''}`}
+      className={`loose ${t.done ? 'cl-done' : ''} ${drag ? 'carried-loose' : ''} ${!t.done && !t.title ? 'blank' : ''}`}
       style={{ left: pos.x, top: pos.y }}
     >
       <span
@@ -170,7 +170,7 @@ function Loose({ task: t, autoFocus, onToggle, onEdit, onDrop, onRetime, onLand,
           <Grow
             className="cl-title"
             value={t.title}
-            placeholder="A thought…"
+            placeholder=""
             autoFocus={autoFocus}
             onChange={(v) => onEdit(t.id, v)}
             onEnter={(el) => el.blur()}

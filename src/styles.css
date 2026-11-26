@@ -605,3 +605,7 @@ button { cursor: pointer; }
 .lane-deadline:not(.set) .dp-value { opacity: 0; }
 .lane-label:hover .lane-deadline .dp-value, .lane-deadline .dp-value[aria-expanded="true"] { opacity: 1; }
 .lane-deadline .dp-pop { left: 0; right: auto; }
+
+/* a fresh note is just a blinking cursor on the paper until you type */
+.loose.blank, .loose.blank:hover, .loose.blank:focus-within { background: none; box-shadow: none; }
+.loose.blank .cl-box, .loose.blank .cl-grip, .loose.blank .cl-x, .loose.blank .cl-due-pick { visibility: hidden; }
