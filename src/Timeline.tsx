@@ -726,11 +726,15 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
     if (mk) {
       const l = laneBy.get(mk.lane)
       if (l) {
+        // a brick-sized placeholder, in the next free row of that day
         const timedNow = ppd >= TIMED_PPD
-        const x0 = timedNow ? X(mk.t) : X(startOfDay(mk.t))
-        const x1 = timedNow ? X(mk.t + HOUR) : X(addDays(startOfDay(mk.t), 1))
-        ctx.fillStyle = alpha(TODAY, 0.22)
-        rounded(ctx, x0 + 2, l.top + LABEL_H - 4, x1 - x0 - 4, l.height - LABEL_H - 2, 6)
+        const x0 = timedNow ? X(mk.t) : X(startOfDay(mk.t)) + 3
+        const x1 = timedNow ? Math.max(x0 + 54, X(mk.t + HOUR) - 3) : X(addDays(startOfDay(mk.t), 1)) - 3
+        const maxRows = Math.max(1, Math.floor((l.height - LABEL_H - 6) / (CHIP_H + CHIP_GAP)))
+        const used = timedNow ? 0 : (days.get(startOfDay(mk.t)) ?? []).filter((b) => lane(b) === mk.lane).length
+        const row = Math.min(used, maxRows - 1)
+        ctx.fillStyle = alpha(TODAY, 0.35)
+        rounded(ctx, x0, l.top + LABEL_H + row * (CHIP_H + CHIP_GAP), x1 - x0, CHIP_H, 6)
         ctx.fill()
       }
     }

@@ -27,7 +27,7 @@ export function CreateCard({ at, lane, goals, x, y, onBrick, onStep, onClose }: 
   const day = startOfDay(when)
   const past = day < today
   const future = day > today
-  const [done, setDone] = useState(true)
+  const [done, setDone] = useState(false)
   const asBrick = past || (!future && done)
   const ref = useRef<HTMLDivElement>(null)
 
