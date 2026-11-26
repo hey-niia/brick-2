@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Chapter, Goal, State } from './types'
-import { CHAPTER_COLORS, PICKABLE, THEMES, THEME_KEYS, baseIn, readableInk, surface, themed } from './palette'
+import { CHAPTER_COLORS, GOAL_COLORS, PICKABLE, THEMES, THEME_KEYS, baseIn, readableInk, surface, themed } from './palette'
 import { uid, useStore } from './store'
 
 type Actions = ReturnType<typeof useStore>[1]
@@ -109,7 +109,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
               />
             </div>
             <div className="swatches">
-              {PICKABLE.filter((c) => !state.goals.some((o) => o.id !== g.id && baseIn(o, look) === c)).map((c) => (
+              {(look === 'paper' ? PICKABLE : GOAL_COLORS).filter((c) => !state.goals.some((o) => o.id !== g.id && baseIn(o, look) === c)).map((c) => (
                 <button key={c} className={c === baseIn(g, look) ? 'on' : ''} style={{ background: themed(c) }} onClick={() => nowG({ looks: { ...g.looks, [look]: c } })} aria-label={`Colour ${c}`} />
               ))}
             </div>

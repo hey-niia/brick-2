@@ -18,7 +18,7 @@ export const GOAL_COLORS = [
   '#E0699B', // rose
 ] as const
 
-/** The inks you can pick for a goal: the last two (violet, rose) are retired. */
+/** The inks you can pick for a goal in the Classic look: its last two (violet, rose) are retired there. */
 export const PICKABLE = GOAL_COLORS.slice(0, 5) as readonly string[]
 
 /** Quieter inks for finished chapters, so they sit behind the goals. */

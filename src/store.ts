@@ -5,18 +5,15 @@ import { sampleState } from './sample'
 
 const KEY = 'brick2.v1'
 
-/** Goals still wearing a retired colour get a free one instead, in every look. */
+/** In the Classic look two colours are retired: goals wearing one there get a free colour, in that look only. */
 function retire(goals: Goal[]): Goal[] {
-  const ok = (c?: string) => !c || PICKABLE.includes(c.toUpperCase())
-  const used = new Set(goals.map((g) => g.color.toUpperCase()).filter((c) => PICKABLE.includes(c)))
+  const inClassic = (g: Goal) => (g.looks?.paper ?? g.color).toUpperCase()
+  const used = new Set(goals.map(inClassic).filter((c) => PICKABLE.includes(c)))
   return goals.map((g) => {
-    let color = g.color
-    if (!ok(color)) {
-      color = PICKABLE.find((c) => !used.has(c)) ?? PICKABLE[0]
-      used.add(color)
-    }
-    const looks = g.looks ? Object.fromEntries(Object.entries(g.looks).filter(([, c]) => ok(c))) : g.looks
-    return color === g.color && looks === g.looks ? g : { ...g, color, looks }
+    if (PICKABLE.includes(inClassic(g))) return g
+    const color = PICKABLE.find((c) => !used.has(c)) ?? PICKABLE[0]
+    used.add(color)
+    return { ...g, looks: { ...g.looks, paper: color } }
   })
 }
 
