@@ -32,9 +32,8 @@ export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, on
     if (!focus) return
     setLit(focus)
     document.querySelector(`[data-goal="${focus}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
-    const t = setTimeout(() => setLit(null), 1400)
+    setTimeout(() => setLit(null), 1400) // outlives the focus prop, which is cleared right away
     onFocused?.()
-    return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus])
   // drag and drop: the step being carried, and where it would land
