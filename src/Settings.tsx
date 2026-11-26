@@ -75,7 +75,6 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
               >
                 <span className="look-blocks">{t.goals.slice(0, 4).map((c) => <i key={c} style={{ background: c, borderRadius: 3 * t.corner }} />)}</span>
                 <b style={{ fontFamily: t.display, fontWeight: t.displayWeight, textTransform: t.displayCase }}>{t.name}</b>
-                <span style={{ fontFamily: t.num, color: t.muted }}>{t.blurb}</span>
               </button>
             )
           })}

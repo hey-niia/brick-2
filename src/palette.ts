@@ -112,7 +112,7 @@ const INTER = 'Inter, system-ui, -apple-system, sans-serif'
 
 export const THEMES: Record<ThemeKey, Theme> = {
   paper: {
-    name: 'Paper',
+    name: 'Classic',
     blurb: 'warm and quiet',
     bg: '#F7F6F2', ink: '#1C1B19', muted: '#8C887E', faint: '#B9B5AB',
     line: '#ECE9E2', lineStrong: '#D5D1C7', weekend: 'rgba(40, 36, 28, 0.035)',
@@ -123,7 +123,7 @@ export const THEMES: Record<ThemeKey, Theme> = {
     chapters: CHAPTER_COLORS,
   },
   blocks: {
-    name: 'Blocks',
+    name: 'Pastel',
     blurb: 'mint, lilac, peach',
     bg: '#F2F3EF', ink: '#26302A', muted: '#8E9A8F', faint: '#B8C2B9',
     line: '#E1E5DD', lineStrong: '#C9CFC5', weekend: 'rgba(60, 90, 60, 0.04)',
@@ -134,7 +134,7 @@ export const THEMES: Record<ThemeKey, Theme> = {
     chapters: ['#D9C2A7', '#BEE3C6', '#E0CFF2', '#F7E3B8', '#CFDDF5', '#F6D5E6'],
   },
   poster: {
-    name: 'Poster',
+    name: 'Sorbet',
     blurb: 'soft grain, bright glow',
     bg: '#E8E5E0', ink: '#1D1B22', muted: '#77737C', faint: '#A8A4AB',
     line: '#DBD7D1', lineStrong: '#C8C3BC', weekend: 'rgba(40, 30, 50, 0.035)',
@@ -146,7 +146,7 @@ export const THEMES: Record<ThemeKey, Theme> = {
     chapters: ['#E7B3A6', '#BFE3E0', '#E8C9EE', '#F5EFA8', '#C3C8D4', '#F4B6CF'],
   },
   riso: {
-    name: 'Riso',
+    name: 'Ink',
     blurb: 'red ink, soft glow',
     bg: '#EFECE6', ink: '#B5322A', muted: '#C47A72', faint: '#D9A8A2',
     line: '#E6DED6', lineStrong: '#DCC7C0', weekend: 'rgba(181, 50, 42, 0.04)',
@@ -158,7 +158,7 @@ export const THEMES: Record<ThemeKey, Theme> = {
     chapters: ['#E8CDB7', '#CBE8DA', '#DDD0EE', '#F5ECB8', '#CDD6F2', '#F5D2CC'],
   },
   hogan: {
-    name: '方眼',
+    name: 'Grid',
     blurb: 'graph paper, soft ink',
     bg: '#FBF7E6', ink: '#1E1E1E', muted: '#7B7560', faint: '#B8B095',
     line: 'rgba(90, 110, 140, 0.18)', lineStrong: 'rgba(60, 70, 90, 0.38)', weekend: 'rgba(120, 140, 170, 0.08)',
