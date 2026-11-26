@@ -651,3 +651,7 @@ button { cursor: pointer; }
 .look-card { padding: 22px 16px; align-items: center; justify-content: center; min-height: 72px; }
 .look-blocks { gap: 4px; }
 .look-blocks i { width: 14px; height: 14px; }
+.top-right { align-items: center; }
+.top-right .pill, .top-right .icon { height: 36px; box-sizing: border-box; }
+.pill.look { padding: 0 11px; }
+.top .icon { width: 36px; }
