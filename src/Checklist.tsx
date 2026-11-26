@@ -163,7 +163,6 @@ function Loose({ task: t, autoFocus, onToggle, onEdit, onDrop, onRetime, onLand,
       {t.done ? (
         <>
           <span className="cl-title">{t.title}</span>
-          <When at={t.done} onChange={(at) => onRetime(t.id, at)} label={t.title} />
         </>
       ) : (
         <>
@@ -275,7 +274,6 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRena
           <li key={t.id} className="cl-item cl-done">
             <button className="cl-box on" onClick={() => onToggle(t.id)} aria-label={`Not done: ${t.title}`}>✓</button>
             <span className="cl-title">{t.title}</span>
-            <When at={t.done!} onChange={(at) => onRetime(t.id, at)} label={t.title} />
           </li>
         ))}
       </ul>
