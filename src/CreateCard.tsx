@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Goal } from './types'
 import { When } from './Checklist'
 import { startOfDay } from './time'
+import { readableInk } from './palette'
 
 /*
  * Adding something by clicking a day on the calendar, like Google Calendar.
@@ -54,6 +55,7 @@ export function CreateCard({ at, lane, goals, x, y, onBrick, onStep, onClose }: 
 
   return (
     <div ref={ref} className="card create" style={{ left, top, width: W }}>
+      <button className="create-x" onClick={onClose} aria-label="Close">✕</button>
       <input
         className="create-title"
         autoFocus
@@ -66,12 +68,27 @@ export function CreateCard({ at, lane, goals, x, y, onBrick, onStep, onClose }: 
         <label>When</label>
         <When at={when} onChange={setWhen} label={title || 'new'} future />
       </div>
-      <div className="card-row">
-        <label>Goal</label>
-        <select value={asBrick ? goal : stepGoal} onChange={(e) => setGoal(e.target.value)}>
-          {goals.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
-          {asBrick && <option value="">Everything else</option>}
-        </select>
+      <div className="create-goals" role="radiogroup" aria-label="Goal">
+        {goals.map((g) => {
+          const on = (asBrick ? goal : stepGoal) === g.id
+          return (
+            <button
+              key={g.id}
+              role="radio"
+              aria-checked={on}
+              className={`create-goal ${on ? 'on' : ''}`}
+              style={{ ['--fill' as string]: g.color, color: readableInk(g.color) }}
+              onClick={() => setGoal(g.id)}
+            >
+              {g.title}
+            </button>
+          )
+        })}
+        {asBrick && (
+          <button role="radio" aria-checked={goal === ''} className={`create-goal other ${goal === '' ? 'on' : ''}`} onClick={() => setGoal('')}>
+            Everything else
+          </button>
+        )}
       </div>
       {!past && !future && (
         <label className="create-done">

@@ -232,7 +232,7 @@ export function useStore() {
         if (!t) return s
         const rest = s.tasks.filter((x) => x.id !== id)
         const open = rest.filter((x) => x.goalId === goalId && !x.done)
-        const moved = { ...t, goalId }
+        const moved = { ...t, goalId, pos: undefined }
         let at = rest.length
         if (index < open.length) at = rest.indexOf(open[index])
         else if (open.length) at = rest.indexOf(open[open.length - 1]) + 1
@@ -240,7 +240,25 @@ export function useStore() {
         return {
           ...s,
           tasks: rest,
-          bricks: t.brickId && t.goalId !== goalId ? s.bricks.map((b) => (b.id === t.brickId ? { ...b, goalId } : b)) : s.bricks,
+          bricks: t.brickId && t.goalId !== goalId ? s.bricks.map((b) => (b.id === t.brickId ? { ...b, goalId: goalId || null } : b)) : s.bricks,
+        }
+      })
+    },
+    /** A loose step, jotted at a spot on the checklist. Returns its id. */
+    addLoose(pos: { x: number; y: number }, title = ''): string {
+      const t: Task = { id: uid(), goalId: '', title, createdAt: Date.now(), pos }
+      setState((s) => ({ ...s, tasks: [...s.tasks, t] }))
+      return t.id
+    },
+    /** Put a step loose at a spot (from a goal, or just moved around). */
+    placeTask(id: string, pos: { x: number; y: number }) {
+      setState((s) => {
+        const t = s.tasks.find((x) => x.id === id)
+        if (!t) return s
+        return {
+          ...s,
+          tasks: s.tasks.map((x) => (x.id === id ? { ...x, goalId: '', pos } : x)),
+          bricks: t.brickId && t.goalId ? s.bricks.map((b) => (b.id === t.brickId ? { ...b, goalId: null } : b)) : s.bricks,
         }
       })
     },
@@ -260,7 +278,7 @@ export function useStore() {
         return null
       }
       const now = Date.now()
-      const brick: Brick = { id: uid(), goalId: t.goalId, text: t.title, bit: t.title, weight: 2, start: now, minutes: 30, createdAt: now }
+      const brick: Brick = { id: uid(), goalId: t.goalId || null, text: t.title, bit: t.title, weight: 2, start: now, minutes: 30, createdAt: now }
       setState((s) => ({
         ...s,
         tasks: s.tasks.map((x) => (x.id === id ? { ...x, done: now, tickedAt: now, brickId: brick.id } : x)),

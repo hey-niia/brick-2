@@ -15,6 +15,8 @@ type Props = {
   onRetime(id: string, at: number): void
   onMove(id: string, goalId: string, index: number): void
   onRename(goalId: string, title: string): void
+  onAddLoose(pos: { x: number; y: number }): string
+  onPlace(id: string, pos: { x: number; y: number }): void
   /** a goal to bring into view and mark briefly, e.g. after tapping its name on the calendar */
   focus?: string | null
   onFocused?(): void
@@ -26,7 +28,15 @@ type Props = {
  */
 type Over = { goalId: string; index: number } | null
 
-export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, onDrop, onRetime, onMove, onRename, focus, onFocused }: Props) {
+export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, onDrop, onRetime, onMove, onRename, onAddLoose, onPlace, focus, onFocused }: Props) {
+  const board = useRef<HTMLDivElement>(null)
+  const [fresh, setFresh] = useState<string | null>(null)
+  const at = (e: { clientX: number; clientY: number }) => {
+    const r = board.current!.getBoundingClientRect()
+    return { x: Math.max(0, e.clientX - r.left - 30), y: Math.max(0, e.clientY - r.top - 14) }
+  }
+  const today = startOfDay(Date.now())
+  const loose = tasks.filter((t) => !t.goalId && t.pos && (!t.done || (t.tickedAt ?? t.done) >= today))
   const [lit, setLit] = useState<string | null>(null)
   useEffect(() => {
     if (!focus) return
@@ -47,18 +57,113 @@ export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, on
   }
   return (
     <div className="checklist" style={{ paddingBottom: bottomPad }}>
+      <div
+        className="checklist-board"
+        ref={board}
+        onClick={(e) => {
+          // a click on empty paper starts a loose thought right there
+          const el = e.target as HTMLElement
+          if (el !== board.current && !el.classList.contains('checklist-cols')) return
+          setFresh(onAddLoose(at(e)))
+        }}
+        onDragOver={(e) => { if (dnd.dragging && !(e.target as HTMLElement).closest('.cl-col')) { e.preventDefault(); if (dnd.over) dnd.setOver(null) } }}
+        onDrop={(e) => {
+          if ((e.target as HTMLElement).closest('.cl-col') || !dnd.dragging) return
+          e.preventDefault()
+          onPlace(dnd.dragging, at(e))
+          dnd.end()
+        }}
+      >
       <div className="checklist-cols">
         {goals.map((g) => (
           <Column key={g.id} goal={g} tasks={tasks.filter((t) => t.goalId === g.id)} onAdd={onAdd} onToggle={onToggle} onEdit={onEdit} onDrop={onDrop} onRetime={onRetime} onRename={onRename} dnd={dnd} lit={lit === g.id} />
         ))}
       </div>
+      {loose.map((t) => (
+        <Loose
+          key={t.id}
+          task={t}
+          autoFocus={fresh === t.id}
+          onToggle={onToggle}
+          onEdit={onEdit}
+          onDrop={onDrop}
+          onRetime={onRetime}
+          onLand={(e) => {
+            // dropped on a goal's column: it joins that goal; anywhere else: it stays loose there
+            // look under the carried note itself
+            const col = document.elementsFromPoint(e.clientX, e.clientY).map((el) => (el as HTMLElement).closest<HTMLElement>('[data-goal]')).find(Boolean)
+            if (col) {
+              const rows = [...col.querySelectorAll<HTMLElement>('[data-open]')]
+              const i = rows.findIndex((el) => { const r = el.getBoundingClientRect(); return e.clientY < r.top + r.height / 2 })
+              onMove(t.id, col.dataset.goal!, i < 0 ? rows.length : i)
+            } else onPlace(t.id, at(e))
+          }}
+        />
+      ))}
+      </div>
+    </div>
+  )
+}
+
+/** A loose thought on the paper: tick it, write it, or carry it by its handle, onto a goal or anywhere. */
+function Loose({ task: t, autoFocus, onToggle, onEdit, onDrop, onRetime, onLand }: {
+  task: Task
+  autoFocus: boolean
+  onToggle(id: string): void
+  onEdit(id: string, title: string): void
+  onDrop(id: string): void
+  onRetime(id: string, at: number): void
+  onLand(e: { clientX: number; clientY: number }): void
+}) {
+  const [drag, setDrag] = useState<{ dx: number; dy: number; x: number; y: number } | null>(null)
+  const pos = drag ? { x: drag.x, y: drag.y } : t.pos!
+  return (
+    <div
+      className={`loose ${t.done ? 'cl-done' : ''} ${drag ? 'carried-loose' : ''}`}
+      style={{ left: pos.x, top: pos.y }}
+    >
+      <span
+        className="cl-grip"
+        title="Drag onto a goal, or anywhere"
+        onPointerDown={(e) => {
+          e.preventDefault()
+          try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* not a live pointer */ }
+          setDrag({ dx: e.clientX - t.pos!.x, dy: e.clientY - t.pos!.y, x: t.pos!.x, y: t.pos!.y })
+        }}
+        onPointerMove={(e) => { if (drag) setDrag({ ...drag, x: e.clientX - drag.dx, y: e.clientY - drag.dy }) }}
+        onPointerUp={(e) => { if (drag) { setDrag(null); onLand(e) } }}
+        onPointerCancel={() => setDrag(null)}
+        aria-hidden
+      >
+        <svg width="9" height="14" viewBox="0 0 9 14" fill="currentColor"><circle cx="2.2" cy="2.5" r="1.3" /><circle cx="6.8" cy="2.5" r="1.3" /><circle cx="2.2" cy="7" r="1.3" /><circle cx="6.8" cy="7" r="1.3" /><circle cx="2.2" cy="11.5" r="1.3" /><circle cx="6.8" cy="11.5" r="1.3" /></svg>
+      </span>
+      <button className={`cl-box ${t.done ? 'on' : ''}`} onClick={() => onToggle(t.id)} aria-label={t.done ? `Not done: ${t.title}` : `Done: ${t.title}`}>{t.done ? '✓' : ''}</button>
+      {t.done ? (
+        <>
+          <span className="cl-title">{t.title}</span>
+          <When at={t.done} onChange={(at) => onRetime(t.id, at)} label={t.title} />
+        </>
+      ) : (
+        <>
+          <Grow
+            className="cl-title"
+            value={t.title}
+            placeholder="A thought…"
+            autoFocus={autoFocus}
+            onChange={(v) => onEdit(t.id, v)}
+            onEnter={(el) => el.blur()}
+            onBlur={() => { if (!t.title.trim()) onDrop(t.id) }}
+          />
+          <button className="cl-x" onClick={() => onDrop(t.id)} aria-label={`Remove ${t.title}`}>✕</button>
+        </>
+      )}
     </div>
   )
 }
 
 type Dnd = { dragging: string | null; over: Over; setOver(o: Over): void; start(id: string): void; end(): void; drop(): void }
 
-function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRename, dnd, lit }: { goal: Goal; tasks: Task[]; dnd: Dnd; lit: boolean } & Omit<Props, 'goals' | 'tasks' | 'bottomPad' | 'onMove' | 'focus' | 'onFocused'>) {
+function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRename, dnd, lit }: { goal: Goal; tasks: Task[]; dnd: Dnd; lit: boolean } & Omit<Props, 'goals' | 'tasks' | 'bottomPad' | 'onMove' | 'focus' | 'onFocused' | 'onAddLoose' | 'onPlace'>) {
   const [naming, setNaming] = useState<string | null>(null)
   const rename = () => { const t = naming?.trim(); if (t && t !== goal.title) onRename(goal.id, t); setNaming(null) }
   const [armed, setArmed] = useState<string | null>(null)
@@ -89,7 +194,7 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRena
       data-goal={goal.id}
       style={{ ['--c' as string]: goal.color }}
       onDragOver={(e) => { if (!dnd.dragging) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; const i = indexAt(e.clientY); if (here !== i) dnd.setOver({ goalId: goal.id, index: i }) }}
-      onDrop={(e) => { e.preventDefault(); dnd.drop() }}
+      onDrop={(e) => { e.preventDefault(); e.stopPropagation(); dnd.drop() }}
     >
       <header className="cl-head" style={{ ['--fill' as string]: goal.color, color: readableInk(goal.color) }}>
         {naming === null ? (
@@ -170,8 +275,8 @@ export function When({ at, onChange, label, future = false }: { at: number; onCh
 }
 
 /** A text box that wraps onto as many lines as it needs. Enter doesn't add a line; it hands over to onEnter. */
-function Grow({ value, onChange, onEnter, onBlur, placeholder, className }: {
-  value: string; onChange(v: string): void; onEnter?(el: HTMLTextAreaElement): void; onBlur?(): void; placeholder?: string; className?: string
+function Grow({ value, onChange, onEnter, onBlur, placeholder, className, autoFocus }: {
+  value: string; onChange(v: string): void; onEnter?(el: HTMLTextAreaElement): void; onBlur?(): void; placeholder?: string; className?: string; autoFocus?: boolean
 }) {
   const ref = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
@@ -187,6 +292,7 @@ function Grow({ value, onChange, onEnter, onBlur, placeholder, className }: {
       className={className}
       value={value}
       placeholder={placeholder}
+      autoFocus={autoFocus}
       onChange={(e) => onChange(e.target.value.replace(/\n/g, ' '))}
       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onEnter?.(e.currentTarget) } }}
       onBlur={onBlur}

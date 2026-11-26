@@ -328,6 +328,8 @@ export default function App() {
           onDrop={act.dropTask}
           onRetime={act.retimeTask}
           onMove={act.moveTask}
+          onAddLoose={(pos) => act.addLoose(pos)}
+          onPlace={act.placeTask}
           focus={focusGoal}
           onFocused={() => setFocusGoal(null)}
           onRename={(id, title) => { const g = state.goals.find((x) => x.id === id); if (g) act.saveGoal({ ...g, title }) }}

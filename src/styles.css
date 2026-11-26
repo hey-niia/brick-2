@@ -557,3 +557,26 @@ button { cursor: pointer; }
 .lane-label.opens:hover .lane-title { text-decoration: underline; text-underline-offset: 3px; }
 .cl-col.lit { animation: lit 1.3s ease-out; }
 @keyframes lit { 0%, 30% { box-shadow: 0 0 0 3px var(--c), 0 10px 24px rgba(30, 30, 20, 0.08); } 100% { box-shadow: 0 0 0 1px var(--line-strong), 0 10px 24px rgba(30, 30, 20, 0.06); } }
+
+.card.create { position: absolute; }
+.create-x { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border: 0; background: none; border-radius: 7px; color: var(--muted); font-size: 13px; }
+.create-x:hover { background: var(--hover); color: var(--ink); }
+.create-title { margin-right: 30px; }
+.create-goals { display: flex; flex-wrap: wrap; gap: 6px; }
+.create-goal { border: 0; border-radius: 7px; padding: 5px 10px; font-size: 13px; font-weight: 600; background-color: var(--fill); opacity: 0.45; transition: opacity .12s, box-shadow .12s; }
+.create-goal:hover { opacity: 0.75; }
+.create-goal.on { opacity: 1; box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px color-mix(in srgb, var(--fill) 70%, #000); }
+.create-goal.other { background: var(--hover); color: var(--ink); }
+
+/* the checklist as paper: click anywhere to jot a loose thought */
+.checklist { cursor: text; }
+.checklist-board { position: relative; min-height: 100%; }
+.checklist-cols, .cl-col { cursor: auto; }
+.loose { position: absolute; z-index: 3; display: flex; align-items: flex-start; gap: 10px; width: 260px; padding: 8px 10px 8px 16px; border-radius: 8px; cursor: auto; }
+.loose:hover, .loose:focus-within { background: color-mix(in srgb, var(--panel) 85%, transparent); box-shadow: 0 0 0 1px var(--line); }
+.loose .cl-grip { left: 1px; top: 9px; }
+.loose:hover .cl-grip { opacity: 1; }
+.loose .cl-box { --c: var(--muted); }
+.loose.carried-loose { z-index: 10; background: var(--panel); box-shadow: 0 10px 26px rgba(30, 30, 20, 0.16); pointer-events: none; }
+.loose.carried-loose .cl-grip { pointer-events: auto; }
+.loose:hover .cl-x { opacity: 1; }

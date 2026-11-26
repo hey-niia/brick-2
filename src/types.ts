@@ -54,7 +54,10 @@ export type Settings = {
 /** A step toward a goal. Ticking it off lays it on the timeline as a brick. */
 export type Task = {
   id: string
+  /** '' for a loose step, jotted anywhere on the checklist and not yet under a goal */
   goalId: string
+  /** where a loose step sits on the checklist, px */
+  pos?: { x: number; y: number }
   title: string
   createdAt: number
   /** ms when it was done */
