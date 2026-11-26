@@ -695,3 +695,8 @@ button { cursor: pointer; }
 .lane-label:hover .lane-deadline .dp-value, .show-dates .cl-deadline .dp-value:not(.dp-empty), .show-dates .cl-due-pick.set .dp-value { opacity: 0.95; }
 .cl-due-pick.set .dp-value, .cl-deadline .dp-value:not(.dp-empty) { background: color-mix(in srgb, var(--ink) 5%, transparent); }
 :is([data-theme="mono"], [data-theme="night"]) .seg button.on { background: var(--panel); box-shadow: 0 0 0 1px var(--line-strong); color: var(--ink); }
+
+/* the grey-with-stripes goal option */
+.hatch { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 9%, transparent) 0 1px, transparent 1px 5px) !important; }
+/* Light/Dark goal surfaces read like badges: a hairline edge in the same hue */
+:is([data-theme="mono"], [data-theme="night"]) :is(.cl-head, .life-legend .tag, .goal-line input.tagged) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fill) 80%, var(--ink) 12%); }

@@ -6,6 +6,8 @@ export type Goal = {
   looks?: Record<string, string>
   /** ms of the day the goal is due */
   deadline?: number
+  /** shown with stripes (the grey hatched option); set for display, not stored */
+  hatch?: boolean
   createdAt: number
 }
 

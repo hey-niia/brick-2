@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { applyTheme, baseIn, themeOf, themed } from './palette'
+import { HATCH, applyTheme, baseIn, themeOf, themed } from './palette'
 import { LifeGrid } from './LifeGrid'
 import { Timeline, presetView, type Hover, type Info, type Lane, type Pick, type Preset, type TimelineHandle } from './Timeline'
 import { Composer } from './Composer'
@@ -63,7 +63,7 @@ export default function App() {
   }, [])
 
   // goals and chapters keep their Paper colour in storage and wear the look's version on screen
-  const goals = useMemo(() => state.goals.map((g) => ({ ...g, color: themed(baseIn(g, theme)) })), [state.goals, theme])
+  const goals = useMemo(() => state.goals.map((g) => ({ ...g, color: themed(baseIn(g, theme)), hatch: baseIn(g, theme) === HATCH })), [state.goals, theme])
   // previews show your own goal colours, padded with the look's palette when there are fewer than three
   const swatch = useMemo(() => [...goals.map((g) => g.color), ...themeOf(theme).goals].slice(0, 3), [goals, theme])
   const chapters = useMemo(() => state.chapters.map((c) => ({ ...c, color: themed(baseIn(c, theme)) })), [state.chapters, theme])

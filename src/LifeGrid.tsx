@@ -523,7 +523,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
         {pins.map(({ g, x }) => (
           <button
             key={g.id}
-            className={`tag ${focus === g.id ? 'on' : ''}`}
+            className={`tag ${focus === g.id ? 'on' : ''} ${g.hatch ? 'hatch' : ''}`}
             style={{ left: x, top: y0 + gridH + 8, height: BAR, ['--fill' as string]: g.color, color: readableInk(g.color) }}
             onClick={() => setFocus(focus === g.id ? null : g.id)}
           >

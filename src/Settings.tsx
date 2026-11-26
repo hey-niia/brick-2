@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Chapter, Goal, State } from './types'
-import { CHAPTER_COLORS, GOAL_COLORS, PICKABLE, THEMES, THEME_KEYS, baseIn, readableInk, surface, themed } from './palette'
+import { CHAPTER_COLORS, GOAL_COLORS, HATCH, PICKABLE, THEMES, THEME_KEYS, baseIn, readableInk, surface, themed } from './palette'
 import { uid, useStore } from './store'
 
 type Actions = ReturnType<typeof useStore>[1]
@@ -96,7 +96,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
                 placeholder="Name this goal"
                 autoFocus={!g.title}
                 onChange={(e) => draft({ ...g, title: e.target.value })}
-                className="tagged" style={{ ['--fill' as string]: themed(baseIn(g, look)), color: readableInk(themed(baseIn(g, look))) }}
+                className={`tagged ${baseIn(g, look) === HATCH ? 'hatch' : ''}`} style={{ ['--fill' as string]: themed(baseIn(g, look)), color: readableInk(themed(baseIn(g, look))) }}
               />
               {drafts[g.id] && g.title !== g0.title && <SaveRow onSave={() => { act.saveGoal(g as Goal); forget(g.id); onToast('Goal saved') }} />}
               <Sure
@@ -112,6 +112,9 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
               {(look === 'paper' ? PICKABLE : GOAL_COLORS).filter((c) => !state.goals.some((o) => o.id !== g.id && baseIn(o, look) === c)).map((c) => (
                 <button key={c} className={c === baseIn(g, look) ? 'on' : ''} style={{ background: themed(c) }} onClick={() => nowG({ looks: { ...g.looks, [look]: c } })} aria-label={`Colour ${c}`} />
               ))}
+              {THEMES[look as keyof typeof THEMES]?.hatch && !state.goals.some((o) => o.id !== g.id && baseIn(o, look) === HATCH) && (
+                <button className={`hatch ${baseIn(g, look) === HATCH ? 'on' : ''}`} style={{ background: themed(HATCH) }} onClick={() => nowG({ looks: { ...g.looks, [look]: HATCH } })} aria-label="Grey with stripes" title="Grey with stripes" />
+              )}
             </div>}
           </div>
           )

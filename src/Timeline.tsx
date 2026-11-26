@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import type { Brick, Goal, Settings } from './types'
-import { BG, CORNER, FAINT, INK, PAPER, fw, LINE, LINE_STRONG, LIVED, MUTED, NUM, OTHER, OUTLINE, SANS, TODAY, TODAY_TEXT, WEEKEND, alpha, drawPaper, readableInk } from './palette'
+import { BADGE, BG, CORNER, badgeOf, FAINT, INK, PAPER, fw, LINE, LINE_STRONG, LIVED, MUTED, NUM, OTHER, OUTLINE, SANS, TODAY, TODAY_TEXT, WEEKEND, alpha, drawPaper, readableInk } from './palette'
 import { drawSky } from './sky'
 import { DAY, HOUR, UNITS, UNIT_DAYS, YEAR_DAYS, addDays, birthTime, startOfDay, unitNext, unitStart, type Unit } from './time'
 
@@ -25,7 +25,7 @@ const TIMED_PPD = 640 // above this, chips sit at their real hour
 
 export type Preset = 'day' | 'week' | 'month' | 'year' | 'life'
 export type View = { left: number; ppd: number }
-export type Lane = { key: string; title: string; color: string; top: number; height: number }
+export type Lane = { key: string; title: string; color: string; top: number; height: number; hatch?: boolean }
 export type Info = { title: string; scale: string; inView: Record<string, number>; ppd?: number }
 export type Pick = { brick: Brick; x: number; y: number }
 export type Hover = { x: number; y: number; lines: string[] } | null
@@ -64,7 +64,7 @@ export function layoutLanes(H: number, bottomPad: number, goals: Goal[]): Lane[]
   const avail = Math.max(120, H - bottomPad - top)
   const otherH = goals.length ? Math.round(Math.min(120, Math.max(72, avail * 0.17))) : avail
   const gh = goals.length ? (avail - otherH) / goals.length : 0
-  const lanes: Lane[] = goals.map((g, i) => ({ key: g.id, title: g.title, color: g.color, top: top + i * gh, height: gh }))
+  const lanes: Lane[] = goals.map((g, i) => ({ key: g.id, title: g.title, color: g.color, top: top + i * gh, height: gh, hatch: !!g.hatch }))
   lanes.push({ key: 'other', title: 'Everything else', color: OTHER, top: top + goals.length * gh, height: otherH })
   return lanes
 }
@@ -615,13 +615,21 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
           ctx.fillStyle = fill
           rounded(ctx, x, y, w, CHIP_H, 6)
           ctx.fill()
+          if (l.hatch) hatch(ctx, x, y, w, CHIP_H)
+          const badge = BADGE ? badgeOf(fill) : null
+          if (badge) {
+            ctx.strokeStyle = badge.line
+            ctx.lineWidth = 1
+            rounded(ctx, x + 0.5, y + 0.5, w - 1, CHIP_H - 1, 6)
+            ctx.stroke()
+          }
           if (OUTLINE) {
             ctx.strokeStyle = INK
             ctx.lineWidth = 1
             rounded(ctx, x + 0.5, y + 0.5, w - 1, CHIP_H - 1, 0)
             ctx.stroke()
           }
-          const ink = readableInk(fill)
+          const ink = badge ? badge.text : readableInk(fill)
           ctx.save()
           ctx.beginPath()
           ctx.rect(x + 1, y, w - 2, CHIP_H)
@@ -676,6 +684,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
             ctx.fillStyle = fill
             rounded(ctx, bx, base - h, bw, h, Math.min(3, bw / 3))
             ctx.fill()
+            if (l.hatch) hatch(ctx, bx, base - h, bw, h)
           }
           hits.current.push({
             x: bx, y: Math.min(base - h, innerTop + innerH - 24), w: bw, h: Math.max(h, 24),
@@ -898,4 +907,18 @@ function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
   const rr = Math.max(0, Math.min(r * CORNER, w / 2, h / 2))
   ctx.beginPath()
   ctx.roundRect(x, y, w, h, rr)
+}
+
+/** Fine diagonal stripes over a shape: the grey goal option's pattern. */
+function hatch(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(x, y, w, h)
+  ctx.clip()
+  ctx.strokeStyle = alpha(INK, 0.09)
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  for (let d = -h; d < w; d += 5) { ctx.moveTo(x + d, y + h); ctx.lineTo(x + d + h, y) }
+  ctx.stroke()
+  ctx.restore()
 }

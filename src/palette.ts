@@ -71,6 +71,10 @@ type Theme = {
   grain?: boolean
   /** light text on a dark page */
   dark?: boolean
+  /** bricks drawn as badges: a pale tint, a hairline edge, coloured text */
+  badge?: boolean
+  /** the grey a goal wears when it picks the hatched option */
+  hatch?: string
   /** a fine grid of dots behind everything: spacing in px and dot colour */
   dotgrid?: { gap: number; color: string }
   shadow: string
@@ -182,7 +186,7 @@ export const THEMES: Record<ThemeKey, Theme> = {
     line: '#EFEFEF', lineStrong: '#E6E6E6', weekend: 'rgba(0, 0, 0, 0.022)',
     today: '#CFCFCF', other: '#F0F0F0', lived: '#E9E9E9', ahead: '#FFFFFF', panel: '#FFFFFF',
     sans: INTER, num: INTER, display: INTER, displayWeight: 500, displayCase: 'none', radius: 16, corner: 0.6,
-    shadow: '',
+    shadow: '', badge: true, hatch: '#EFEFEF',
     // barely-there tints, like a lavender avatar or a pale blue badge: just enough to tell goals apart
     goals: ['#F3E7DF', '#F2EDDC', '#E3EFE6', '#E1EAF7', '#E9E5F2', '#ECE8F0', '#F3E6EC'],
     chapters: Array(6).fill('#E2E2E2'),
@@ -194,7 +198,7 @@ export const THEMES: Record<ThemeKey, Theme> = {
     line: '#1D1D1D', lineStrong: '#272727', weekend: 'rgba(255, 255, 255, 0.025)',
     today: '#3F3F3F', other: '#222222', lived: '#232323', ahead: '#161616', panel: '#171717',
     sans: INTER, num: INTER, display: INTER, displayWeight: 500, displayCase: 'none', radius: 16, corner: 0.6,
-    shadow: '', dark: true,
+    shadow: '', dark: true, badge: true, hatch: '#232323',
     goals: ['#35291F', '#33301F', '#202E25', '#1F2A38', '#2A2635', '#2C2830', '#352530'],
     chapters: Array(6).fill('#2E2E2E'),
   },
@@ -254,6 +258,9 @@ function grainTile(): HTMLImageElement {
 }
 export let CORNER = 1
 export let OUTLINE = false
+export let BADGE = false
+/** the stored value for the grey-with-stripes goal option */
+export const HATCH = 'HATCH'
 /** pixel fonts have one weight; faking bold smears them */
 let FLAT = false
 export const fw = (n: number) => (FLAT ? 400 : n)
@@ -270,7 +277,7 @@ export function applyTheme(key: string | undefined) {
   BG = t.bg; INK = t.ink; MUTED = t.muted; FAINT = t.faint
   LINE = t.line; LINE_STRONG = t.lineStrong; WEEKEND = t.weekend
   TODAY = t.today; TODAY_TEXT = t.dark ? mix(t.today, t.ink, 0.55) : shade(t.today, 0.62); OTHER = t.other; LIVED = t.lived; AHEAD = t.ahead
-  SANS = t.sans; NUM = t.num; PAPER = t.paper; GRAINED = !!t.grain; DOTGRID = t.dotgrid ?? null; CORNER = t.corner; OUTLINE = !!t.outline; FLAT = t.displayWeight === 400 && t.sans.includes('DotGothic')
+  SANS = t.sans; NUM = t.num; PAPER = t.paper; GRAINED = !!t.grain; DOTGRID = t.dotgrid ?? null; CORNER = t.corner; OUTLINE = !!t.outline; BADGE = !!t.badge; FLAT = t.displayWeight === 400 && t.sans.includes('DotGothic')
   const root = document.documentElement
   root.dataset.theme = key && key in THEMES ? key : 'paper'
   const css: Record<string, string> = {
@@ -302,6 +309,7 @@ export function surface(t: Theme): string {
 
 /** A stored (Paper) goal or chapter colour, in the current look. */
 export function themed(hex: string): string {
+  if (hex === HATCH) return current.hatch ?? current.lived
   const up = hex.toUpperCase()
   const g = GOAL_COLORS.findIndex((c) => c === up)
   if (g >= 0) return current.goals[g] ?? hex
@@ -397,6 +405,28 @@ export function readableInk(color: string): string {
 export function alpha(color: string, a: number): string {
   const [r, g, b] = rgb(color)
   return `rgba(${r}, ${g}, ${b}, ${a})`
+}
+
+function hsl(color: string): [number, number, number] {
+  const [r, g, b] = rgb(color).map((v) => v / 255)
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2
+  if (max === min) return [0, 0, l]
+  const d = max - min
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  return [h * 60, s, l]
+}
+const css = (h: number, s: number, l: number) => `hsl(${h.toFixed(0)} ${(s * 100).toFixed(0)}% ${(l * 100).toFixed(0)}%)`
+
+/** A badge made from a pale tint, like a "Pro" label: the tint, a hairline edge and text in a deeper shade of the same hue. */
+export function badgeOf(fill: string): { line: string; text: string } {
+  const [h, s0, l0] = hsl(fill)
+  const grey = s0 < 0.06
+  const dark = l0 < 0.4
+  const s = grey ? 0 : Math.max(0.4, s0)
+  return dark
+    ? { line: css(h, s * 0.5, 0.3), text: grey ? 'hsl(0 0% 78%)' : css(h, s * 0.8, 0.76) }
+    : { line: css(h, s * 0.7, 0.83), text: grey ? 'hsl(0 0% 32%)' : css(h, s * 0.85, 0.42) }
 }
 
 /** Two colours mixed, k of the way from a to b. */
