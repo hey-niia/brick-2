@@ -9,6 +9,7 @@ import { Welcome } from './Welcome'
 import { Checklist } from './Checklist'
 import { CreateCard } from './CreateCard'
 import { DatePicker } from './DatePicker'
+import { LookMenu } from './LookMenu'
 import { sampleState } from './sample'
 import { useStore } from './store'
 import { classify } from './classify'
@@ -60,10 +61,6 @@ export default function App() {
     window.addEventListener('brick:redraw', on)
     return () => window.removeEventListener('brick:redraw', on)
   }, [])
-  const nextLook = () => {
-    const i = THEME_KEYS.indexOf(theme as (typeof THEME_KEYS)[number])
-    act.settings({ theme: THEME_KEYS[(i + 1) % THEME_KEYS.length] })
-  }
 
   // goals and chapters keep their Paper colour in storage and wear the look's version on screen
   const goals = useMemo(() => state.goals.map((g) => ({ ...g, color: themed(baseIn(g, theme)) })), [state.goals, theme])
@@ -240,9 +237,7 @@ export default function App() {
           </div>
         ) : <span />}
         <div className="top-right">
-          <button className="pill look" onClick={nextLook} title={`Look: ${themeOf(theme).name}. Click for the next one`} aria-label="Switch the look">
-            <span className="look-dots">{swatch.map((c, i) => <i key={i} style={{ background: c }} />)}</span>
-          </button>
+          <LookMenu theme={theme} swatch={swatch} onPick={(k) => act.settings({ theme: k })} />
           {hasSample && (
             <button className="pill ghost" onClick={() => setSheet(true)} title="These bricks are made up">
               Sample data

@@ -681,3 +681,11 @@ button { cursor: pointer; }
 :is([data-theme="mono"], [data-theme="night"]) .look-card.on { border-color: var(--ink); }
 :is([data-theme="mono"], [data-theme="night"]) .sheet { box-shadow: -1px 0 0 var(--line-strong); }
 :is([data-theme="mono"], [data-theme="night"]) .pill.ghost { background: var(--panel); color: var(--muted); }
+
+/* the look button keeps its shape in every look; a tap opens every look */
+.look-menu { position: relative; }
+.top-right .pill.look { border-radius: 8px !important; }
+.look-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; display: grid; grid-template-columns: repeat(2, 104px); gap: 6px; padding: 8px; background: var(--panel); border-radius: 12px; box-shadow: 0 0 0 1px var(--line-strong), 0 14px 32px rgba(0, 0, 0, 0.14); }
+.look-opt { height: 52px; border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 3px; cursor: pointer; }
+.look-opt i { width: 12px; height: 12px; border-radius: 3px; display: block; }
+.look-opt.on { outline: 1.5px solid var(--ink); outline-offset: 1px; }
