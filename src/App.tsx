@@ -337,6 +337,7 @@ export default function App() {
 
       {view === 'checklist' && state.goals.length > 0 && (
         <Checklist
+          showDates={!!state.settings.showDates}
           goals={goals}
           tasks={state.tasks}
           bottomPad={24}

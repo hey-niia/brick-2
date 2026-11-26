@@ -714,6 +714,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
       ctx.moveTo(x, l.top + 4)
       ctx.lineTo(x, l.top + l.height - 4)
       ctx.stroke()
+      if (!live.current.settings.showDates) continue // the label only when dates are always shown
       ctx.fillStyle = alpha(l.color, 0.85)
       ctx.textAlign = 'right'
       const d = new Date(g.deadline)

@@ -16,6 +16,8 @@ type Props = {
   onMove(id: string, goalId: string, index: number): void
   onRename(goalId: string, title: string): void
   onAddLoose(pos: { x: number; y: number }): string
+  /** dates always visible, not only on hover */
+  showDates?: boolean
   onDue(id: string, due: number | null): void
   onDeadline(goalId: string, day: number | null): void
   onPlace(id: string, pos: { x: number; y: number }): void
@@ -42,7 +44,7 @@ function columnAt(x: number, y: number, skip?: string | null): Over {
   return null
 }
 
-export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, onDrop, onRetime, onMove, onRename, onAddLoose, onPlace, onDue, onDeadline, focus, onFocused }: Props) {
+export function Checklist({ showDates, goals, tasks, bottomPad, onAdd, onToggle, onEdit, onDrop, onRetime, onMove, onRename, onAddLoose, onPlace, onDue, onDeadline, focus, onFocused }: Props) {
   const board = useRef<HTMLDivElement>(null)
   const [fresh, setFresh] = useState<string | null>(null)
   const at = (e: { clientX: number; clientY: number }) => {
@@ -75,7 +77,7 @@ export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, on
     drop: () => { if (dragging && over) onMove(dragging, over.goalId, over.index); setDragging(null); setOver(null) },
   }
   return (
-    <div className="checklist" style={{ paddingBottom: bottomPad }}>
+    <div className={`checklist ${showDates ? "show-dates" : ""}`} style={{ paddingBottom: bottomPad }}>
       <div
         className="checklist-board"
         ref={board}

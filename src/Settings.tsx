@@ -192,6 +192,12 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
           + Add a chapter
         </button>
 
+        <label className="toggle-row">
+          <input type="checkbox" checked={!!state.settings.showDates} onChange={(e) => act.settings({ showDates: e.target.checked })} />
+          Show deadlines and dates all the time
+          <span className="muted small">Otherwise they appear when you hover a goal or a step.</span>
+        </label>
+
         <h2>Your life</h2>
         <p className="muted small">With a birthday, the Life view spans your whole life and marks your age on every year.</p>
         <div className="field-row">

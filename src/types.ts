@@ -51,6 +51,8 @@ export type Settings = {
   lifespan: number
   /** the look: paper, blocks, poster, riso, hogan */
   theme?: string
+  /** show goal deadlines and step dates all the time, not only on hover */
+  showDates?: boolean
 }
 
 /** A step toward a goal. Ticking it off lays it on the timeline as a brick. */

@@ -616,3 +616,16 @@ button { cursor: pointer; }
 .cl-due-pick.set .dp-value { background: none; }
 .cl-due-pick .dp-value:hover { color: var(--muted); background: var(--hover); }
 .lane-deadline .dp-value { opacity: 0.6; font-size: 10.5px; }
+
+/* deadlines and step dates: a quiet pill, shown on hover unless "show deadlines" is on */
+.cl-deadline .dp-value:not(.dp-empty), .cl-due-pick.set .dp-value, .lane-deadline.set .dp-value {
+  border-radius: 999px; padding: 2px 8px; background: color-mix(in srgb, currentColor 7%, transparent);
+}
+.cl-deadline .dp-value, .cl-due-pick .dp-value, .lane-deadline .dp-value { opacity: 0; transition: opacity .12s; }
+.cl-head:hover .cl-deadline .dp-value, .cl-item:hover .cl-due-pick .dp-value, .loose:hover .cl-due-pick .dp-value,
+.lane-label:hover .lane-deadline .dp-value, .dp-value[aria-expanded="true"] { opacity: 0.65; }
+.show-dates .cl-deadline .dp-value:not(.dp-empty), .show-dates .cl-due-pick.set .dp-value, .cl-due-pick.late .dp-value { opacity: 0.65; }
+.cl-due-pick.set { opacity: 1; }
+.toggle-row { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; margin: 18px 0 6px; font-size: 14px; cursor: pointer; }
+.toggle-row input { width: 16px; height: 16px; accent-color: var(--ink); }
+.toggle-row .muted { grid-column: 2; }
