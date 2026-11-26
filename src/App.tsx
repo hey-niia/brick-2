@@ -77,6 +77,15 @@ export default function App() {
     tl.current?.preset(p)
   }
 
+  /** Today: about four weeks around now, days wide enough for their bricks (the scale the calendar opens at) */
+  function goToday() {
+    setPick(null)
+    setHover(null)
+    setView('calendar')
+    setMode('timeline')
+    tl.current?.goTo(Date.now(), Math.max(48, window.innerWidth / 28))
+  }
+
   function openAt(t: number, zoom: 'week' | 'year') {
     setView('calendar')
     setMode('timeline')
@@ -121,7 +130,7 @@ export default function App() {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || e.metaKey || e.ctrlKey) return
       const p = PRESETS.find((x) => x.hint === e.key)
       if (p) choose(p.key)
-      else if (e.key === 't') choose('week')
+      else if (e.key === 't') goToday()
       else if (e.key === '=' || e.key === '+') tl.current?.zoomBy(1.6)
       else if (e.key === '-') tl.current?.zoomBy(1 / 1.6)
       else if (e.key === 'Escape') { setPick(null); setSheet(false) }
@@ -300,7 +309,7 @@ export default function App() {
       <footer className={`bottom ${narrow ? 'narrow' : ''}`}>
         <Composer busy={busy} onSubmit={submit} goals={state.goals} colors={goals.map((g) => g.color)} />
         <nav className="zoom" aria-label="Zoom">
-          <button className="today" onClick={() => choose('week')} title="Today (T)">Today</button>
+          <button className="today" onClick={goToday} title="Today (T)">Today</button>
           <div className="seg">
             {PRESETS.map((p) => (
               <button key={p.key} className={mode === 'life' && p.key === 'life' ? 'on' : ''} onClick={() => choose(p.key)} title={`${p.label} (${p.hint})`}>
