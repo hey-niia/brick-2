@@ -119,7 +119,8 @@ export const THEMES: Record<ThemeKey, Theme> = {
     today: '#EF5A4C', other: '#B7B3A8', lived: '#D9D4C9', ahead: '#FFFFFF', panel: '#FFFFFF',
     sans: INTER, num: MONO, display: INTER, displayWeight: 700, displayCase: 'none', radius: 14, corner: 1,
     shadow: '0 1px 2px rgba(40, 36, 28, 0.06), 0 8px 28px rgba(40, 36, 28, 0.1)',
-    goals: GOAL_COLORS,
+    // shown inks; the last two are softened (a dusty lavender and a dusty rose) in place of the loud violet and pink
+    goals: ['#E1462C', '#F4A72E', '#2F7D4F', '#6B8FC4', '#303A56', '#A291C9', '#D59AA6'],
     chapters: CHAPTER_COLORS,
   },
   blocks: {

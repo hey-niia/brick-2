@@ -645,3 +645,6 @@ button { cursor: pointer; }
 .toggle-row.prominent input { width: 16px; height: 16px; }
 .goal-line input.tagged { font-weight: 500; }
 .sheet .pill.solid { font-weight: 500; }
+.look-card { padding: 12px; }
+.look-blocks { margin-bottom: 0; }
+.looks { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
