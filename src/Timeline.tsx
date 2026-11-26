@@ -50,6 +50,8 @@ type Props = {
   onPick(pick: Pick | null): void
   /** a click on an empty spot of a day: where, when, and which lane */
   onCreate?(at: { t: number; lane: string; x: number; y: number }): void
+  /** the spot being added to, softly marked */
+  marker?: { t: number; lane: string } | null
   onHover(h: Hover): void
   /** pinching out past a whole century: hand over to the life grid */
   onZoomedOut?(): void
@@ -272,7 +274,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(request, [props.bricks, props.goals, props.settings, props.bottomPad, props.look])
+  useEffect(request, [props.bricks, props.goals, props.settings, props.bottomPad, props.look, props.marker])
 
   // --- input ---------------------------------------------------------------
 
@@ -692,6 +694,44 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
           rounded(ctx, X(s) - 2, l.top + LABEL_H - 4, X(unitNext(s, unit)) - X(s) + 4, l.height - LABEL_H, 5)
           ctx.stroke()
         }
+      }
+    }
+
+    // --- goal deadlines: a quiet dashed line at the end of the due day, in the goal's lane ---
+    ctx.save()
+    ctx.setLineDash([3, 4])
+    ctx.lineWidth = 1.5
+    ctx.font = `${fw(500)} 10px ${NUM}`
+    ctx.textBaseline = 'top'
+    for (const g of goals) {
+      if (!g.deadline) continue
+      const l = laneBy.get(g.id)
+      if (!l) continue
+      const x = Math.round(X(addDays(startOfDay(g.deadline), 1))) + 0.5
+      if (x < -60 || x > W + 60) continue
+      ctx.strokeStyle = alpha(l.color, 0.6)
+      ctx.beginPath()
+      ctx.moveTo(x, l.top + 4)
+      ctx.lineTo(x, l.top + l.height - 4)
+      ctx.stroke()
+      ctx.fillStyle = alpha(l.color, 0.85)
+      ctx.textAlign = 'right'
+      const d = new Date(g.deadline)
+      ctx.fillText(`due ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`, x - 5, l.top + LABEL_H - 2)
+    }
+    ctx.restore()
+
+    // --- the spot you tapped to add something ---
+    const mk = live.current.marker
+    if (mk) {
+      const l = laneBy.get(mk.lane)
+      if (l) {
+        const timedNow = ppd >= TIMED_PPD
+        const x0 = timedNow ? X(mk.t) : X(startOfDay(mk.t))
+        const x1 = timedNow ? X(mk.t + HOUR) : X(addDays(startOfDay(mk.t), 1))
+        ctx.fillStyle = alpha(TODAY, 0.22)
+        rounded(ctx, x0 + 2, l.top + LABEL_H - 4, x1 - x0 - 4, l.height - LABEL_H - 2, 6)
+        ctx.fill()
       }
     }
 

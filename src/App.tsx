@@ -8,6 +8,7 @@ import { SettingsSheet } from './Settings'
 import { Welcome } from './Welcome'
 import { Checklist } from './Checklist'
 import { CreateCard } from './CreateCard'
+import { DatePicker } from './DatePicker'
 import { sampleState } from './sample'
 import { useStore } from './store'
 import { classify } from './classify'
@@ -205,6 +206,7 @@ export default function App() {
         onInfo={setInfo}
         onPick={setPick}
         onCreate={(c) => { setHover(null); setCreating(c) }}
+        marker={creating ? { t: creating.t, lane: creating.lane } : null}
         onHover={setHover}
         onZoomedOut={() => { setPick(null); setHover(null); setMode('life') }}
       />
@@ -263,6 +265,21 @@ export default function App() {
         >
           <span className="dot" style={{ background: l.color }} />
           <span className="lane-title">{l.title}</span>
+          {l.key !== 'other' && (() => {
+            const g = goals.find((x) => x.id === l.key)
+            return (
+              <span className={`lane-deadline ${g?.deadline ? 'set' : ''}`} onClick={(e) => e.stopPropagation()}>
+                <DatePicker
+                  day={g?.deadline ? g.deadline : null}
+                  onPick={(d) => act.setDeadline(l.key, d)}
+                  onClear={() => act.setDeadline(l.key, null)}
+                  empty="+ deadline"
+                  prefix="due"
+                  label={`Deadline for ${l.title}`}
+                />
+              </span>
+            )
+          })()}
           <span className="lane-count">
             <b>{totals[l.key] ?? 0}</b> bricks
             {info.inView[l.key] !== undefined && info.inView[l.key] !== (totals[l.key] ?? 0) && (
@@ -330,6 +347,8 @@ export default function App() {
           onMove={act.moveTask}
           onAddLoose={(pos) => act.addLoose(pos)}
           onPlace={act.placeTask}
+          onDue={act.setDue}
+          onDeadline={act.setDeadline}
           focus={focusGoal}
           onFocused={() => setFocusGoal(null)}
           onRename={(id, title) => { const g = state.goals.find((x) => x.id === id); if (g) act.saveGoal({ ...g, title }) }}

@@ -262,6 +262,14 @@ export function useStore() {
         }
       })
     },
+    /** When a step is planned for (a moment), or null to clear it. */
+    setDue(id: string, due: number | null) {
+      setState((s) => ({ ...s, tasks: s.tasks.map((t) => (t.id === id ? { ...t, due: due ?? undefined } : t)) }))
+    },
+    /** A goal's deadline (a day), or null to clear it. */
+    setDeadline(goalId: string, day: number | null) {
+      setState((s) => ({ ...s, goals: s.goals.map((g) => (g.id === goalId ? { ...g, deadline: day ?? undefined } : g)) }))
+    },
     dropTask(id: string) {
       setState((s) => ({ ...s, tasks: s.tasks.filter((t) => t.id !== id) }))
     },

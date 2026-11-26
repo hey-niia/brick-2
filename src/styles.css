@@ -580,3 +580,28 @@ button { cursor: pointer; }
 .loose.carried-loose { z-index: 10; background: var(--panel); box-shadow: 0 10px 26px rgba(30, 30, 20, 0.16); pointer-events: none; }
 .loose.carried-loose .cl-grip { pointer-events: auto; }
 .loose:hover .cl-x { opacity: 1; }
+
+/* deadlines and planned dates */
+.dp-empty { color: var(--faint); }
+.dp-clear { display: block; width: 100%; margin-top: 6px; border: 0; background: var(--hover); border-radius: 6px; padding: 5px; font-size: 12px; color: var(--muted); }
+.cl-head { align-items: center; }
+.cl-deadline { flex: none; }
+.cl-deadline .dp-value { color: inherit; opacity: 0.7; font-size: 11px; }
+.cl-deadline .dp-value.dp-empty { opacity: 0; }
+.cl-head:hover .cl-deadline .dp-value.dp-empty, .cl-deadline .dp-value[aria-expanded="true"] { opacity: 0.7; }
+.cl-deadline .dp-value:hover { background: color-mix(in srgb, #fff 35%, transparent); opacity: 1; }
+.cl-deadline .dp-pop { color: var(--ink); }
+.cl-due-pick { flex: none; display: inline-flex; align-items: center; gap: 1px; margin-top: 1px; }
+.cl-due-pick:not(.set) { opacity: 0; }
+.cl-item:hover .cl-due-pick, .loose:hover .cl-due-pick, .cl-due-pick:focus-within { opacity: 1; }
+.cl-due-pick.set .dp-value { background: var(--hover); }
+.cl-due-pick.late .dp-value { color: #c0392b; }
+.cl-due-pick select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; font-family: var(--num); font-size: 11px; color: var(--muted); padding: 3px 4px; border-radius: 5px; field-sizing: content; cursor: pointer; }
+.cl-due-pick select:hover { background: var(--hover); color: var(--ink); }
+.cl-item .cl-x { margin-top: 1px; }
+
+.lane-deadline { order: 9; }
+.lane-deadline .dp-value { font-size: 11px; }
+.lane-deadline:not(.set) .dp-value { opacity: 0; }
+.lane-label:hover .lane-deadline .dp-value, .lane-deadline .dp-value[aria-expanded="true"] { opacity: 1; }
+.lane-deadline .dp-pop { left: 0; right: auto; }

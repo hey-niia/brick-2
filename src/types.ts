@@ -4,6 +4,8 @@ export type Goal = {
   color: string
   /** a colour picked in one look stays in that look: look → base (Paper) colour */
   looks?: Record<string, string>
+  /** ms of the day the goal is due */
+  deadline?: number
   createdAt: number
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Goal, Task } from './types'
 import { readableInk } from './palette'
 import { startOfDay } from './time'
-import { DatePicker, dayName } from './DatePicker'
+import { DatePicker } from './DatePicker'
 
 type Props = {
   goals: Goal[]
@@ -16,6 +16,8 @@ type Props = {
   onMove(id: string, goalId: string, index: number): void
   onRename(goalId: string, title: string): void
   onAddLoose(pos: { x: number; y: number }): string
+  onDue(id: string, due: number | null): void
+  onDeadline(goalId: string, day: number | null): void
   onPlace(id: string, pos: { x: number; y: number }): void
   /** a goal to bring into view and mark briefly, e.g. after tapping its name on the calendar */
   focus?: string | null
@@ -28,7 +30,19 @@ type Props = {
  */
 type Over = { goalId: string; index: number } | null
 
-export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, onDrop, onRetime, onMove, onRename, onAddLoose, onPlace, focus, onFocused }: Props) {
+/** The goal column under a point (with a little slack around it), and where among its open steps. */
+function columnAt(x: number, y: number, skip?: string | null): Over {
+  for (const col of document.querySelectorAll<HTMLElement>('[data-goal]')) {
+    const r = col.getBoundingClientRect()
+    if (x < r.left - 12 || x > r.right + 12 || y < r.top - 12 || y > r.bottom + 24) continue
+    const rows = [...col.querySelectorAll<HTMLElement>('[data-open]')].filter((el) => el.dataset.open !== skip)
+    const i = rows.findIndex((el) => { const b = el.getBoundingClientRect(); return y < b.top + b.height / 2 })
+    return { goalId: col.dataset.goal!, index: i < 0 ? rows.length : i }
+  }
+  return null
+}
+
+export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, onDrop, onRetime, onMove, onRename, onAddLoose, onPlace, onDue, onDeadline, focus, onFocused }: Props) {
   const board = useRef<HTMLDivElement>(null)
   const [fresh, setFresh] = useState<string | null>(null)
   const at = (e: { clientX: number; clientY: number }) => {
@@ -37,6 +51,11 @@ export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, on
   }
   const today = startOfDay(Date.now())
   const loose = tasks.filter((t) => !t.goalId && t.pos && (!t.done || (t.tickedAt ?? t.done) >= today))
+  // a note left empty and not being written goes away
+  useEffect(() => {
+    for (const t of loose) if (!t.title.trim() && !t.done && t.id !== fresh) onDrop(t.id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fresh])
   const [lit, setLit] = useState<string | null>(null)
   useEffect(() => {
     if (!focus) return
@@ -70,13 +89,15 @@ export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, on
         onDrop={(e) => {
           if ((e.target as HTMLElement).closest('.cl-col') || !dnd.dragging) return
           e.preventDefault()
-          onPlace(dnd.dragging, at(e))
+          const col = columnAt(e.clientX, e.clientY, dnd.dragging)
+          if (col) onMove(dnd.dragging, col.goalId, col.index)
+          else onPlace(dnd.dragging, at(e))
           dnd.end()
         }}
       >
       <div className="checklist-cols">
         {goals.map((g) => (
-          <Column key={g.id} goal={g} tasks={tasks.filter((t) => t.goalId === g.id)} onAdd={onAdd} onToggle={onToggle} onEdit={onEdit} onDrop={onDrop} onRetime={onRetime} onRename={onRename} dnd={dnd} lit={lit === g.id} />
+          <Column key={g.id} goal={g} tasks={tasks.filter((t) => t.goalId === g.id)} onAdd={onAdd} onToggle={onToggle} onEdit={onEdit} onDrop={onDrop} onRetime={onRetime} onRename={onRename} onDue={onDue} onDeadline={onDeadline} dnd={dnd} lit={lit === g.id} />
         ))}
       </div>
       {loose.map((t) => (
@@ -88,15 +109,14 @@ export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, on
           onEdit={onEdit}
           onDrop={onDrop}
           onRetime={onRetime}
+          onDue={onDue}
+          onCarry={(e) => dnd.setOver(columnAt(e.clientX, e.clientY, t.id))}
           onLand={(e) => {
-            // dropped on a goal's column: it joins that goal; anywhere else: it stays loose there
-            // look under the carried note itself
-            const col = document.elementsFromPoint(e.clientX, e.clientY).map((el) => (el as HTMLElement).closest<HTMLElement>('[data-goal]')).find(Boolean)
-            if (col) {
-              const rows = [...col.querySelectorAll<HTMLElement>('[data-open]')]
-              const i = rows.findIndex((el) => { const r = el.getBoundingClientRect(); return e.clientY < r.top + r.height / 2 })
-              onMove(t.id, col.dataset.goal!, i < 0 ? rows.length : i)
-            } else onPlace(t.id, at(e))
+            // dropped on (or right by) a goal's column: it joins that goal; anywhere else: it stays loose there
+            const col = columnAt(e.clientX, e.clientY, t.id)
+            dnd.setOver(null)
+            if (col) onMove(t.id, col.goalId, col.index)
+            else onPlace(t.id, at(e))
           }}
         />
       ))}
@@ -106,7 +126,7 @@ export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, on
 }
 
 /** A loose thought on the paper: tick it, write it, or carry it by its handle, onto a goal or anywhere. */
-function Loose({ task: t, autoFocus, onToggle, onEdit, onDrop, onRetime, onLand }: {
+function Loose({ task: t, autoFocus, onToggle, onEdit, onDrop, onRetime, onLand, onCarry, onDue }: {
   task: Task
   autoFocus: boolean
   onToggle(id: string): void
@@ -114,6 +134,8 @@ function Loose({ task: t, autoFocus, onToggle, onEdit, onDrop, onRetime, onLand 
   onDrop(id: string): void
   onRetime(id: string, at: number): void
   onLand(e: { clientX: number; clientY: number }): void
+  onCarry(e: { clientX: number; clientY: number }): void
+  onDue(id: string, due: number | null): void
 }) {
   const [drag, setDrag] = useState<{ dx: number; dy: number; x: number; y: number } | null>(null)
   const pos = drag ? { x: drag.x, y: drag.y } : t.pos!
@@ -130,7 +152,7 @@ function Loose({ task: t, autoFocus, onToggle, onEdit, onDrop, onRetime, onLand 
           try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* not a live pointer */ }
           setDrag({ dx: e.clientX - t.pos!.x, dy: e.clientY - t.pos!.y, x: t.pos!.x, y: t.pos!.y })
         }}
-        onPointerMove={(e) => { if (drag) setDrag({ ...drag, x: e.clientX - drag.dx, y: e.clientY - drag.dy }) }}
+        onPointerMove={(e) => { if (drag) { setDrag({ ...drag, x: e.clientX - drag.dx, y: e.clientY - drag.dy }); onCarry(e) } }}
         onPointerUp={(e) => { if (drag) { setDrag(null); onLand(e) } }}
         onPointerCancel={() => setDrag(null)}
         aria-hidden
@@ -154,6 +176,7 @@ function Loose({ task: t, autoFocus, onToggle, onEdit, onDrop, onRetime, onLand 
             onEnter={(el) => el.blur()}
             onBlur={() => { if (!t.title.trim()) onDrop(t.id) }}
           />
+          <Due due={t.due} onChange={(d) => onDue(t.id, d)} label={t.title} />
           <button className="cl-x" onClick={() => onDrop(t.id)} aria-label={`Remove ${t.title}`}>✕</button>
         </>
       )}
@@ -163,7 +186,7 @@ function Loose({ task: t, autoFocus, onToggle, onEdit, onDrop, onRetime, onLand 
 
 type Dnd = { dragging: string | null; over: Over; setOver(o: Over): void; start(id: string): void; end(): void; drop(): void }
 
-function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRename, dnd, lit }: { goal: Goal; tasks: Task[]; dnd: Dnd; lit: boolean } & Omit<Props, 'goals' | 'tasks' | 'bottomPad' | 'onMove' | 'focus' | 'onFocused' | 'onAddLoose' | 'onPlace'>) {
+function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRename, onDue, onDeadline, dnd, lit }: { goal: Goal; tasks: Task[]; dnd: Dnd; lit: boolean } & Omit<Props, 'goals' | 'tasks' | 'bottomPad' | 'onMove' | 'focus' | 'onFocused' | 'onAddLoose' | 'onPlace'>) {
   const [naming, setNaming] = useState<string | null>(null)
   const rename = () => { const t = naming?.trim(); if (t && t !== goal.title) onRename(goal.id, t); setNaming(null) }
   const [armed, setArmed] = useState<string | null>(null)
@@ -214,6 +237,16 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRena
             aria-label="Goal name"
           />
         )}
+        <span className={`cl-deadline ${goal.deadline ? 'set' : ''}`} onClick={(e) => e.stopPropagation()}>
+          <DatePicker
+            day={goal.deadline ? startOfDay(goal.deadline) : null}
+            onPick={(d) => onDeadline(goal.id, d)}
+            onClear={() => onDeadline(goal.id, null)}
+            empty="+ deadline"
+            prefix="due"
+            label={`Deadline for ${goal.title}`}
+          />
+        </span>
       </header>
       <ul className="cl-list" ref={list}>
         {shown.map((t, i) => (
@@ -230,7 +263,7 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRena
             </span>
             <button className="cl-box" onClick={() => onToggle(t.id)} aria-label={`Done: ${t.title}`} />
             <Grow className="cl-title" value={t.title} onChange={(v) => onEdit(t.id, v)} onEnter={(el) => el.blur()} />
-            {t.due && <span className={`cl-due ${t.due < startOfDay(Date.now()) ? 'late' : ''}`}>{dayName(startOfDay(t.due))}</span>}
+            <Due due={t.due} onChange={(d) => onDue(t.id, d)} label={t.title} />
             <button className="cl-x" onClick={() => onDrop(t.id)} aria-label={`Remove ${t.title}`}>✕</button>
           </li>
         ))}
@@ -297,5 +330,31 @@ function Grow({ value, onChange, onEnter, onBlur, placeholder, className, autoFo
       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onEnter?.(e.currentTarget) } }}
       onBlur={onBlur}
     />
+  )
+}
+
+/** When a step is planned for: hidden until you hover, then "+ date"; once set, a day and a time. */
+function Due({ due, onChange, label }: { due?: number; onChange(due: number | null): void; label: string }) {
+  const day = due ? startOfDay(due) : null
+  const mins = due && day !== null ? Math.round((due - day) / 60_000) : 9 * 60
+  const late = due !== undefined && due < startOfDay(Date.now())
+  const times: number[] = []
+  for (let m = 0; m < 24 * 60; m += 15) times.push(m)
+  if (!times.includes(mins)) times.push(mins)
+  return (
+    <span className={`cl-due-pick ${due ? 'set' : ''} ${late ? 'late' : ''}`}>
+      <DatePicker
+        day={day}
+        onPick={(d) => onChange(d + mins * 60_000)}
+        onClear={() => onChange(null)}
+        empty="+ date"
+        label={`When: ${label}`}
+      />
+      {due && day !== null && (
+        <select value={mins} onChange={(e) => onChange(day + +e.target.value * 60_000)} aria-label={`Time: ${label}`}>
+          {times.sort((a, b) => a - b).map((m) => <option key={m} value={m}>{pad(Math.floor(m / 60))}:{pad(m % 60)}</option>)}
+        </select>
+      )}
+    </span>
   )
 }
