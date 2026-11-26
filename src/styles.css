@@ -629,3 +629,6 @@ button { cursor: pointer; }
 .toggle-row { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; margin: 18px 0 6px; font-size: 14px; cursor: pointer; }
 .toggle-row input { width: 16px; height: 16px; accent-color: var(--ink); }
 .toggle-row .muted { grid-column: 2; }
+.toggle-row.prominent { margin: 4px 0 22px; padding: 14px 16px; border-radius: 10px; background: var(--hover); font-weight: 600; font-size: 15px; }
+.toggle-row.prominent .muted { font-weight: 400; }
+.toggle-row.prominent input { width: 18px; height: 18px; }
