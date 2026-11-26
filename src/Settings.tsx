@@ -51,16 +51,18 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
   return (
     <div className="scrim" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <aside className="sheet" role="dialog" aria-label="Goals and settings">
+
+        <div className="sheet-head">
+          <h2>Settings</h2>
+          <button className="icon" onClick={onClose} aria-label="Close">✕</button>
+        </div>
         <label className="toggle-row prominent">
           <input type="checkbox" checked={!!state.settings.showDates} onChange={(e) => act.settings({ showDates: e.target.checked })} />
           Show deadlines and dates all the time
           <span className="muted small">Otherwise they appear when you hover a goal or a step.</span>
         </label>
 
-        <div className="sheet-head">
-          <h2>Look</h2>
-          <button className="icon" onClick={onClose} aria-label="Close">✕</button>
-        </div>
+        <h2>Look</h2>
         <div className="looks">
           {THEME_KEYS.map((k) => {
             const t = THEMES[k]
