@@ -183,8 +183,8 @@ export const THEMES: Record<ThemeKey, Theme> = {
     today: '#CFCFCF', other: '#F0F0F0', lived: '#E9E9E9', ahead: '#FFFFFF', panel: '#FFFFFF',
     sans: INTER, num: INTER, display: INTER, displayWeight: 500, displayCase: 'none', radius: 16, corner: 0.6,
     shadow: '',
-    // every goal the same quiet grey: the look is about the shape of the week, not colour
-    goals: Array(7).fill('#ECECEC'),
+    // barely-there tints, like a lavender avatar or a pale blue badge: just enough to tell goals apart
+    goals: ['#F3E7DF', '#F2EDDC', '#E3EFE6', '#E1EAF7', '#E9E5F2', '#ECE8F0', '#F3E6EC'],
     chapters: Array(6).fill('#E2E2E2'),
   },
   night: {
@@ -195,7 +195,7 @@ export const THEMES: Record<ThemeKey, Theme> = {
     today: '#3F3F3F', other: '#222222', lived: '#232323', ahead: '#161616', panel: '#171717',
     sans: INTER, num: INTER, display: INTER, displayWeight: 500, displayCase: 'none', radius: 16, corner: 0.6,
     shadow: '', dark: true,
-    goals: Array(7).fill('#262626'),
+    goals: ['#35291F', '#33301F', '#202E25', '#1F2A38', '#2A2635', '#2C2830', '#352530'],
     chapters: Array(6).fill('#2E2E2E'),
   },
 }

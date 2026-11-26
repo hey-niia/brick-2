@@ -676,7 +676,6 @@ button { cursor: pointer; }
 :is([data-theme="mono"], [data-theme="night"]) .cl-head { color: var(--ink) !important; }
 :is([data-theme="mono"], [data-theme="night"]) .cl-box { border-color: var(--faint); }
 :is([data-theme="mono"], [data-theme="night"]) .cl-box.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-:is([data-theme="mono"], [data-theme="night"]) .lane-label .dot { background: var(--muted) !important; }
 :is([data-theme="mono"], [data-theme="night"]) .lane-label { background: color-mix(in srgb, var(--bg) 92%, transparent); }
 :is([data-theme="mono"], [data-theme="night"]) .look-card.on { border-color: var(--ink); }
 :is([data-theme="mono"], [data-theme="night"]) .sheet { box-shadow: -1px 0 0 var(--line-strong); }
@@ -689,3 +688,9 @@ button { cursor: pointer; }
 .look-opt { height: 52px; border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 3px; cursor: pointer; }
 .look-opt i { width: 12px; height: 12px; border-radius: 3px; display: block; }
 .look-opt.on { outline: 1.5px solid var(--ink); outline-offset: 1px; }
+
+/* step and goal dates: readable, still quiet */
+.cl-due-pick .dp-value, .cl-deadline .dp-value:not(.dp-empty), .lane-deadline .dp-value { color: var(--muted); }
+.cl-item:hover .cl-due-pick .dp-value, .loose:hover .cl-due-pick .dp-value, .cl-head:hover .cl-deadline .dp-value,
+.lane-label:hover .lane-deadline .dp-value, .show-dates .cl-deadline .dp-value:not(.dp-empty), .show-dates .cl-due-pick.set .dp-value { opacity: 0.95; }
+.cl-due-pick.set .dp-value, .cl-deadline .dp-value:not(.dp-empty) { background: color-mix(in srgb, var(--ink) 5%, transparent); }
