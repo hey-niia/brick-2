@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Chapter, Goal, State } from './types'
-import { CHAPTER_COLORS, GOAL_COLORS, THEMES, THEME_KEYS, baseIn, readableInk, themed } from './palette'
+import { CHAPTER_COLORS, GOAL_COLORS, THEMES, THEME_KEYS, baseIn, readableInk, surface, themed } from './palette'
 import { uid, useStore } from './store'
 
 type Actions = ReturnType<typeof useStore>[1]
@@ -70,7 +70,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
               <button
                 key={k}
                 className={`look-card ${(state.settings.theme ?? 'paper') === k ? 'on' : ''}`}
-                style={{ background: t.bg, color: t.ink, fontFamily: t.sans, borderRadius: Math.min(t.radius, 10) }}
+                style={{ background: surface(t), color: t.ink, borderRadius: Math.min(t.radius, 10) }}
                 onClick={() => act.settings({ theme: k })}
                 aria-label={t.name}
                 title={t.name}

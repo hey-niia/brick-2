@@ -252,16 +252,21 @@ export function applyTheme(key: string | undefined) {
     '--grain': t.grain ? GRAIN_URL : 'none',
     '--ink-texture': t.grain ? INK_URL : 'none',
     '--stipple': STIPPLE_URL,
-    '--paper': t.paper
+    '--paper': surface(t),
+  }
+  for (const [k, v] of Object.entries(css)) root.style.setProperty(k, v)
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.bg)
+}
+
+/** A look's background as CSS: its colour plus its texture (graph paper, dots, grain). */
+export function surface(t: Theme): string {
+  return t.paper
       ? `linear-gradient(${t.paper.line} 1px, transparent 1px) 0 0 / ${t.paper.cell}px ${t.paper.cell}px, linear-gradient(90deg, ${t.paper.line} 1px, transparent 1px) 0 0 / ${t.paper.cell}px ${t.paper.cell}px, ${t.bg}`
       : t.dotgrid
         ? `radial-gradient(circle at 1px 1px, ${t.dotgrid.color} 0.6px, transparent 0.9px) 0 0 / ${t.dotgrid.gap}px ${t.dotgrid.gap}px, ${t.bg}`
         : t.grain
           ? `${GRAIN_URL} 0 0 / 180px 180px, ${t.bg}`
-          : t.bg,
-  }
-  for (const [k, v] of Object.entries(css)) root.style.setProperty(k, v)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.bg)
+          : t.bg
 }
 
 /** A stored (Paper) goal or chapter colour, in the current look. */
