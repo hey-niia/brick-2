@@ -333,28 +333,13 @@ function Grow({ value, onChange, onEnter, onBlur, placeholder, className, autoFo
   )
 }
 
-/** When a step is planned for: hidden until you hover, then "+ date"; once set, a day and a time. */
+/** When a step is planned for: hidden until you hover, then "+ date"; once set, just the day. */
 function Due({ due, onChange, label }: { due?: number; onChange(due: number | null): void; label: string }) {
   const day = due ? startOfDay(due) : null
-  const mins = due && day !== null ? Math.round((due - day) / 60_000) : 9 * 60
-  const late = due !== undefined && due < startOfDay(Date.now())
-  const times: number[] = []
-  for (let m = 0; m < 24 * 60; m += 15) times.push(m)
-  if (!times.includes(mins)) times.push(mins)
+  const late = day !== null && day < startOfDay(Date.now())
   return (
     <span className={`cl-due-pick ${due ? 'set' : ''} ${late ? 'late' : ''}`}>
-      <DatePicker
-        day={day}
-        onPick={(d) => onChange(d + mins * 60_000)}
-        onClear={() => onChange(null)}
-        empty="+ date"
-        label={`When: ${label}`}
-      />
-      {due && day !== null && (
-        <select value={mins} onChange={(e) => onChange(day + +e.target.value * 60_000)} aria-label={`Time: ${label}`}>
-          {times.sort((a, b) => a - b).map((m) => <option key={m} value={m}>{pad(Math.floor(m / 60))}:{pad(m % 60)}</option>)}
-        </select>
-      )}
+      <DatePicker day={day} onPick={(d) => onChange(d)} onClear={() => onChange(null)} empty="+ date" label={`When: ${label}`} />
     </span>
   )
 }
