@@ -31,7 +31,7 @@ export const CHAPTER_COLORS = [
   '#C98473', // terracotta
 ] as const
 
-export type ThemeKey = 'paper' | 'blocks' | 'poster' | 'riso' | 'hogan'
+export type ThemeKey = 'paper' | 'blocks' | 'poster' | 'riso' | 'hogan' | 'mono' | 'night'
 
 type Theme = {
   name: string
@@ -69,6 +69,8 @@ type Theme = {
   paper?: { cell: number; line: string; major: string }
   /** a fine printed grain over the background, like riso paper */
   grain?: boolean
+  /** light text on a dark page */
+  dark?: boolean
   /** a fine grid of dots behind everything: spacing in px and dot colour */
   dotgrid?: { gap: number; color: string }
   shadow: string
@@ -173,6 +175,28 @@ export const THEMES: Record<ThemeKey, Theme> = {
     goals: ['#E35D45', '#E9C23F', '#5E9E7A', '#7FA9D1', '#3C4A6E', '#A58BCB', '#E79CC2'],
     chapters: ['#C9B07E', '#A9C9B6', '#C6B6DD', '#E6D58F', '#AFC3DB', '#E2B4C4'],
   },
+  mono: {
+    name: 'Light',
+    blurb: 'quiet greys on white',
+    bg: '#F7F7F7', ink: '#1C1C1C', muted: '#8A8A8A', faint: '#BDBDBD',
+    line: '#ECECEC', lineStrong: '#DEDEDE', weekend: 'rgba(0, 0, 0, 0.022)',
+    today: '#C8C8C8', other: '#CFCFCF', lived: '#E4E4E4', ahead: '#FFFFFF', panel: '#FFFFFF',
+    sans: INTER, num: INTER, display: INTER, displayWeight: 500, displayCase: 'none', radius: 16, corner: 0.6,
+    shadow: '',
+    goals: ['#2E2E2E', '#7A7A7A', '#B5B5B5', '#D2D2D2', '#4F4F4F', '#999999', '#E0E0E0'],
+    chapters: ['#C4C4C4', '#D6D6D6', '#B0B0B0', '#E2E2E2', '#9E9E9E', '#CCCCCC'],
+  },
+  night: {
+    name: 'Dark',
+    blurb: 'quiet greys on black',
+    bg: '#0F0F0F', ink: '#EDEDED', muted: '#8C8C8C', faint: '#565656',
+    line: '#1E1E1E', lineStrong: '#2C2C2C', weekend: 'rgba(255, 255, 255, 0.025)',
+    today: '#4A4A4A', other: '#3A3A3A', lived: '#262626', ahead: '#151515', panel: '#191919',
+    sans: INTER, num: INTER, display: INTER, displayWeight: 500, displayCase: 'none', radius: 16, corner: 0.6,
+    shadow: '', dark: true,
+    goals: ['#EDEDED', '#A6A6A6', '#6E6E6E', '#D0D0D0', '#8A8A8A', '#575757', '#BEBEBE'],
+    chapters: ['#4A4A4A', '#5E5E5E', '#3C3C3C', '#727272', '#535353', '#666666'],
+  },
 }
 
 // Today: a light, quiet line in each look's own colour. Text marking today uses a deeper shade of it.
@@ -182,6 +206,8 @@ const TODAY_LINE: Record<ThemeKey, string> = {
   poster: '#CDAEE6', // lilac
   riso: '#F2AEB6', // pink
   hogan: '#A9C2DE', // sky
+  mono: '#CFCFCF', // pale grey
+  night: '#4A4A4A', // dim grey
 }
 for (const [k, t] of Object.entries(THEMES)) t.today = TODAY_LINE[k as ThemeKey]
 
@@ -242,13 +268,13 @@ export function applyTheme(key: string | undefined) {
   current = t
   BG = t.bg; INK = t.ink; MUTED = t.muted; FAINT = t.faint
   LINE = t.line; LINE_STRONG = t.lineStrong; WEEKEND = t.weekend
-  TODAY = t.today; TODAY_TEXT = shade(t.today, 0.62); OTHER = t.other; LIVED = t.lived; AHEAD = t.ahead
+  TODAY = t.today; TODAY_TEXT = t.dark ? mix(t.today, t.ink, 0.55) : shade(t.today, 0.62); OTHER = t.other; LIVED = t.lived; AHEAD = t.ahead
   SANS = t.sans; NUM = t.num; PAPER = t.paper; GRAINED = !!t.grain; DOTGRID = t.dotgrid ?? null; CORNER = t.corner; OUTLINE = !!t.outline; FLAT = t.displayWeight === 400 && t.sans.includes('DotGothic')
   const root = document.documentElement
   root.dataset.theme = key && key in THEMES ? key : 'paper'
   const css: Record<string, string> = {
     '--bg': t.bg, '--ink': t.ink, '--muted': t.muted, '--faint': t.faint, '--line': t.line,
-    '--line-strong': t.lineStrong, '--panel': t.panel, '--today': shade(t.today, 0.62), '--today-line': t.today, '--lived': t.lived,
+    '--line-strong': t.lineStrong, '--panel': t.panel, '--today': t.dark ? mix(t.today, t.ink, 0.55) : shade(t.today, 0.62), '--today-line': t.today, '--lived': t.lived,
     '--ahead': t.ahead, '--sans': t.sans, '--num': t.num, '--display': t.display,
     '--display-weight': String(t.displayWeight), '--display-case': t.displayCase,
     '--radius': `${t.radius}px`, '--shadow': t.shadow,
@@ -258,6 +284,7 @@ export function applyTheme(key: string | undefined) {
     '--paper': surface(t),
   }
   for (const [k, v] of Object.entries(css)) root.style.setProperty(k, v)
+  root.style.colorScheme = t.dark ? 'dark' : 'light'
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.bg)
 }
 
@@ -369,6 +396,13 @@ export function readableInk(color: string): string {
 export function alpha(color: string, a: number): string {
   const [r, g, b] = rgb(color)
   return `rgba(${r}, ${g}, ${b}, ${a})`
+}
+
+/** Two colours mixed, k of the way from a to b. */
+export function mix(a: string, b: string, k: number): string {
+  const x = rgb(a), y = rgb(b)
+  const c = x.map((v, i) => Math.round(v + (y[i] - v) * k))
+  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`
 }
 
 /** The same colour, a step darker — the top edge of a brick, the mortar. */

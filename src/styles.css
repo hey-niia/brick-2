@@ -655,3 +655,9 @@ button { cursor: pointer; }
 .top-right .pill, .top-right .icon { height: 36px; box-sizing: border-box; }
 .pill.look { padding: 0 11px; }
 .top .icon { width: 36px; }
+
+/* Dark: light text on the today colour, softer shadows */
+[data-theme="night"] .tip, [data-theme="night"] .tag-tip, [data-theme="night"] .dp-day.on { color: var(--ink); }
+[data-theme="night"] .tip .muted { color: var(--muted); }
+[data-theme="night"] .pill.ghost { background: var(--panel); color: var(--muted); }
+[data-theme="night"] .scrim { background: rgba(0, 0, 0, 0.45); }
