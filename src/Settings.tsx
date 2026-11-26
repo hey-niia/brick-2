@@ -108,11 +108,11 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
                 onYes={() => { setAsking(null); forget(g.id); act.dropGoal(g.id); onToast(`Removed “${g.title || 'goal'}”. Its bricks moved to Everything else`, state) }}
               />
             </div>
-            <div className="swatches">
+            {new Set(THEMES[look as keyof typeof THEMES]?.goals ?? []).size > 1 && <div className="swatches">
               {(look === 'paper' ? PICKABLE : GOAL_COLORS).filter((c) => !state.goals.some((o) => o.id !== g.id && baseIn(o, look) === c)).map((c) => (
                 <button key={c} className={c === baseIn(g, look) ? 'on' : ''} style={{ background: themed(c) }} onClick={() => nowG({ looks: { ...g.looks, [look]: c } })} aria-label={`Colour ${c}`} />
               ))}
-            </div>
+            </div>}
           </div>
           )
         })}

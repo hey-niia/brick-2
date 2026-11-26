@@ -661,3 +661,23 @@ button { cursor: pointer; }
 [data-theme="night"] .tip .muted { color: var(--muted); }
 [data-theme="night"] .pill.ghost { background: var(--panel); color: var(--muted); }
 [data-theme="night"] .scrim { background: rgba(0, 0, 0, 0.45); }
+
+/* Light and Dark: flat and quiet. Hairline borders, no drop shadows, round pills, one grey for every goal. */
+:is([data-theme="mono"], [data-theme="night"]) :is(.composer, .today, .toast, .pill, .top .icon, .cl-col, .card, .welcome, .tweaks, .dp-pop, .life-ask) {
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+:is([data-theme="mono"], [data-theme="night"]) :is(.cl-col, .card, .welcome, .dp-pop) { border-radius: 16px; }
+:is([data-theme="mono"], [data-theme="night"]) .cl-head { border-radius: 16px 16px 0 0; }
+:is([data-theme="mono"], [data-theme="night"]) :is(.composer, .today, .pill, .toast) { border-radius: 999px; }
+:is([data-theme="mono"], [data-theme="night"]) .seg { background: transparent; box-shadow: none; padding: 0; gap: 6px; }
+:is([data-theme="mono"], [data-theme="night"]) .seg button { border-radius: 999px; padding: 0 16px; color: var(--muted); }
+:is([data-theme="mono"], [data-theme="night"]) .seg button.on { background: color-mix(in srgb, var(--ink) 7%, var(--bg)); color: var(--ink); }
+:is([data-theme="mono"], [data-theme="night"]) .seg button:hover:not(.on) { background: transparent; color: var(--ink); }
+:is([data-theme="mono"], [data-theme="night"]) .cl-head { color: var(--ink) !important; }
+:is([data-theme="mono"], [data-theme="night"]) .cl-box { border-color: var(--faint); }
+:is([data-theme="mono"], [data-theme="night"]) .cl-box.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+:is([data-theme="mono"], [data-theme="night"]) .lane-label .dot { background: var(--muted) !important; }
+:is([data-theme="mono"], [data-theme="night"]) .lane-label { background: color-mix(in srgb, var(--bg) 92%, transparent); }
+:is([data-theme="mono"], [data-theme="night"]) .look-card.on { border-color: var(--ink); }
+:is([data-theme="mono"], [data-theme="night"]) .sheet { box-shadow: -1px 0 0 var(--line-strong); }
+:is([data-theme="mono"], [data-theme="night"]) .pill.ghost { background: var(--panel); color: var(--muted); }
