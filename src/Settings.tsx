@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Chapter, Goal, State } from './types'
-import { CHAPTER_COLORS, GOAL_COLORS, THEMES, THEME_KEYS, baseIn, readableInk, surface, themed } from './palette'
+import { CHAPTER_COLORS, PICKABLE, THEMES, THEME_KEYS, baseIn, readableInk, surface, themed } from './palette'
 import { uid, useStore } from './store'
 
 type Actions = ReturnType<typeof useStore>[1]
@@ -46,7 +46,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
 
   // colours picked here belong to the current look only
   const look = state.settings.theme ?? 'paper'
-  const free = GOAL_COLORS.find((c) => !state.goals.some((g) => g.color === c)) ?? GOAL_COLORS[0]
+  const free = PICKABLE.find((c) => !state.goals.some((g) => g.color === c)) ?? PICKABLE[0]
 
   return (
     <div className="scrim" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -109,7 +109,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
               />
             </div>
             <div className="swatches">
-              {GOAL_COLORS.filter((c) => !state.goals.some((o) => o.id !== g.id && baseIn(o, look) === c)).map((c) => (
+              {PICKABLE.filter((c) => !state.goals.some((o) => o.id !== g.id && baseIn(o, look) === c)).map((c) => (
                 <button key={c} className={c === baseIn(g, look) ? 'on' : ''} style={{ background: themed(c) }} onClick={() => nowG({ looks: { ...g.looks, [look]: c } })} aria-label={`Colour ${c}`} />
               ))}
             </div>

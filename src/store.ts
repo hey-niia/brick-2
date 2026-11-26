@@ -1,12 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Brick, Chapter, ChapterDraft, Draft, Goal, Settings, State, Task } from './types'
-import { CHAPTER_COLORS } from './palette'
+import { CHAPTER_COLORS, PICKABLE } from './palette'
 import { sampleState } from './sample'
 
 const KEY = 'brick2.v1'
 
+/** Goals still wearing a retired colour get a free one instead, in every look. */
+function retire(goals: Goal[]): Goal[] {
+  const ok = (c?: string) => !c || PICKABLE.includes(c.toUpperCase())
+  const used = new Set(goals.map((g) => g.color.toUpperCase()).filter((c) => PICKABLE.includes(c)))
+  return goals.map((g) => {
+    let color = g.color
+    if (!ok(color)) {
+      color = PICKABLE.find((c) => !used.has(c)) ?? PICKABLE[0]
+      used.add(color)
+    }
+    const looks = g.looks ? Object.fromEntries(Object.entries(g.looks).filter(([, c]) => ok(c))) : g.looks
+    return color === g.color && looks === g.looks ? g : { ...g, color, looks }
+  })
+}
+
 function normal(s: State): State | null {
   if (!s || !Array.isArray(s.goals) || !Array.isArray(s.bricks)) return null
+  s = { ...s, goals: retire(s.goals) }
   return { ...s, chapters: Array.isArray(s.chapters) ? s.chapters : [], tasks: Array.isArray(s.tasks) ? s.tasks : [], settings: { ...{ birth: null, lifespan: 80 }, ...s.settings } }
 }
 
