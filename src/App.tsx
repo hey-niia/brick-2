@@ -37,6 +37,7 @@ export default function App() {
   const [mode, setMode] = useState<'timeline' | 'life'>('timeline')
   const [view, setView] = useState<'calendar' | 'checklist'>('checklist')
   const [fontTick, setFontTick] = useState(0)
+  const [focusGoal, setFocusGoal] = useState<string | null>(null)
   const [creating, setCreating] = useState<{ t: number; lane: string; x: number; y: number } | null>(null)
   const [lifeMounted, setLifeMounted] = useState(false)
   const [lifeIn, setLifeIn] = useState(false)
@@ -253,7 +254,13 @@ export default function App() {
       </header>
 
       {view === 'calendar' && mode === 'timeline' && lanes.map((l) => (
-        <div key={l.key} className="lane-label" style={{ top: l.top + 7 }}>
+        <div
+          key={l.key}
+          className={`lane-label ${l.key !== 'other' ? 'opens' : ''}`}
+          style={{ top: l.top + 7 }}
+          title={l.key !== 'other' ? `Open ${l.title} in the checklist` : undefined}
+          onClick={l.key !== 'other' ? () => { setPick(null); setHover(null); setCreating(null); setFocusGoal(l.key); setView('checklist') } : undefined}
+        >
           <span className="dot" style={{ background: l.color }} />
           <span className="lane-title">{l.title}</span>
           <span className="lane-count">
@@ -321,6 +328,8 @@ export default function App() {
           onDrop={act.dropTask}
           onRetime={act.retimeTask}
           onMove={act.moveTask}
+          focus={focusGoal}
+          onFocused={() => setFocusGoal(null)}
           onRename={(id, title) => { const g = state.goals.find((x) => x.id === id); if (g) act.saveGoal({ ...g, title }) }}
           onToggle={(id) => { act.toggleTask(id) }}
         />

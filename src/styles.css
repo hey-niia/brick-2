@@ -551,3 +551,9 @@ button { cursor: pointer; }
 .create-done { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); cursor: pointer; }
 .create-done input { width: 16px; height: 16px; accent-color: var(--today); }
 .card.create .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+/* goal names on the calendar open the checklist */
+.lane-label.opens { pointer-events: auto; cursor: pointer; }
+.lane-label.opens:hover .lane-title { text-decoration: underline; text-underline-offset: 3px; }
+.cl-col.lit { animation: lit 1.3s ease-out; }
+@keyframes lit { 0%, 30% { box-shadow: 0 0 0 3px var(--c), 0 10px 24px rgba(30, 30, 20, 0.08); } 100% { box-shadow: 0 0 0 1px var(--line-strong), 0 10px 24px rgba(30, 30, 20, 0.06); } }

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Goal, Task } from './types'
 import { readableInk } from './palette'
 import { startOfDay } from './time'
@@ -15,6 +15,9 @@ type Props = {
   onRetime(id: string, at: number): void
   onMove(id: string, goalId: string, index: number): void
   onRename(goalId: string, title: string): void
+  /** a goal to bring into view and mark briefly, e.g. after tapping its name on the calendar */
+  focus?: string | null
+  onFocused?(): void
 }
 
 /*
@@ -23,7 +26,17 @@ type Props = {
  */
 type Over = { goalId: string; index: number } | null
 
-export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, onDrop, onRetime, onMove, onRename }: Props) {
+export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, onDrop, onRetime, onMove, onRename, focus, onFocused }: Props) {
+  const [lit, setLit] = useState<string | null>(null)
+  useEffect(() => {
+    if (!focus) return
+    setLit(focus)
+    document.querySelector(`[data-goal="${focus}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+    const t = setTimeout(() => setLit(null), 1400)
+    onFocused?.()
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus])
   // drag and drop: the step being carried, and where it would land
   const [dragging, setDragging] = useState<string | null>(null)
   const [over, setOver] = useState<Over>(null)
@@ -37,7 +50,7 @@ export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, on
     <div className="checklist" style={{ paddingBottom: bottomPad }}>
       <div className="checklist-cols">
         {goals.map((g) => (
-          <Column key={g.id} goal={g} tasks={tasks.filter((t) => t.goalId === g.id)} onAdd={onAdd} onToggle={onToggle} onEdit={onEdit} onDrop={onDrop} onRetime={onRetime} onRename={onRename} dnd={dnd} />
+          <Column key={g.id} goal={g} tasks={tasks.filter((t) => t.goalId === g.id)} onAdd={onAdd} onToggle={onToggle} onEdit={onEdit} onDrop={onDrop} onRetime={onRetime} onRename={onRename} dnd={dnd} lit={lit === g.id} />
         ))}
       </div>
     </div>
@@ -46,7 +59,7 @@ export function Checklist({ goals, tasks, bottomPad, onAdd, onToggle, onEdit, on
 
 type Dnd = { dragging: string | null; over: Over; setOver(o: Over): void; start(id: string): void; end(): void; drop(): void }
 
-function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRename, dnd }: { goal: Goal; tasks: Task[]; dnd: Dnd } & Omit<Props, 'goals' | 'tasks' | 'bottomPad' | 'onMove'>) {
+function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRename, dnd, lit }: { goal: Goal; tasks: Task[]; dnd: Dnd; lit: boolean } & Omit<Props, 'goals' | 'tasks' | 'bottomPad' | 'onMove' | 'focus' | 'onFocused'>) {
   const [naming, setNaming] = useState<string | null>(null)
   const rename = () => { const t = naming?.trim(); if (t && t !== goal.title) onRename(goal.id, t); setNaming(null) }
   const [armed, setArmed] = useState<string | null>(null)
@@ -73,7 +86,8 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRena
   const slot = (i: number) => shown.slice(0, i).filter((t) => t.id !== dnd.dragging).length
   return (
     <section
-      className={`cl-col ${here >= 0 ? 'drop-target' : ''}`}
+      className={`cl-col ${here >= 0 ? 'drop-target' : ''} ${lit ? 'lit' : ''}`}
+      data-goal={goal.id}
       style={{ ['--c' as string]: goal.color }}
       onDragOver={(e) => { if (!dnd.dragging) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; const i = indexAt(e.clientY); if (here !== i) dnd.setOver({ goalId: goal.id, index: i }) }}
       onDrop={(e) => { e.preventDefault(); dnd.drop() }}
