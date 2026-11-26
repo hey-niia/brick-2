@@ -240,9 +240,8 @@ export default function App() {
           </div>
         ) : <span />}
         <div className="top-right">
-          <button className="pill look" onClick={nextLook} title="Switch the look">
+          <button className="pill look" onClick={nextLook} title={`Look: ${themeOf(theme).name}. Click for the next one`} aria-label="Switch the look">
             <span className="look-dots">{swatch.map((c, i) => <i key={i} style={{ background: c }} />)}</span>
-            {themeOf(theme).name}
           </button>
           {hasSample && (
             <button className="pill ghost" onClick={() => setSheet(true)} title="These bricks are made up">
