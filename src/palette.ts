@@ -199,7 +199,7 @@ export const THEMES: Record<ThemeKey, Theme> = {
     today: '#3F3F3F', other: '#222222', lived: '#232323', ahead: '#161616', panel: '#171717',
     sans: INTER, num: INTER, display: INTER, displayWeight: 500, displayCase: 'none', radius: 16, corner: 0.6,
     shadow: '', dark: true, badge: true, hatch: '#232323',
-    goals: ['#35291F', '#33301F', '#202E25', '#1F2A38', '#2A2635', '#2C2830', '#352530'],
+    goals: ['#2E2219', '#2C2A17', '#17291E', '#18233A', '#231D36', '#272133', '#321C29'],
     chapters: Array(6).fill('#2E2E2E'),
   },
 }
@@ -424,9 +424,10 @@ export function badgeOf(fill: string): { line: string; text: string } {
   const grey = s0 < 0.06
   const dark = l0 < 0.4
   const s = grey ? 0 : Math.max(0.4, s0)
+  // bright, clear text in the goal's hue, like a "Pro" badge
   return dark
-    ? { line: css(h, s * 0.5, 0.3), text: grey ? 'hsl(0 0% 78%)' : css(h, s * 0.8, 0.76) }
-    : { line: css(h, s * 0.7, 0.83), text: grey ? 'hsl(0 0% 32%)' : css(h, s * 0.85, 0.42) }
+    ? { line: css(h, Math.max(0.35, s * 0.6), 0.3), text: grey ? 'hsl(0 0% 82%)' : css(h, 0.85, 0.74) }
+    : { line: css(h, Math.max(0.45, s * 0.8), 0.82), text: grey ? 'hsl(0 0% 30%)' : css(h, 0.7, 0.48) }
 }
 
 /** Two colours mixed, k of the way from a to b. */
