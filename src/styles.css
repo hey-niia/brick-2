@@ -721,3 +721,5 @@ button { cursor: pointer; }
 /* lane labels: just the name; the counts show when you hover */
 .lane-label .lane-count { max-width: 0; overflow: hidden; opacity: 0; transition: opacity .15s, max-width .2s; white-space: nowrap; }
 .lane-label:hover .lane-count { max-width: 260px; opacity: 1; }
+.lane-label { pointer-events: auto; cursor: default; }
+.lane-label.opens { cursor: pointer; }
