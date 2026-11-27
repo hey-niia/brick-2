@@ -776,3 +776,4 @@ button { cursor: pointer; }
 .sheet-head h2 { color: var(--muted) !important; font-weight: 400 !important; }
 .sheet .toggle-row.prominent { font-weight: 400; font-size: 14px; grid-template-columns: auto 1fr; }
 .sheet .look-card.on { box-shadow: inset 0 0 0 1.5px var(--faint) !important; }
+.sheet { --soft: color-mix(in srgb, var(--ink) 8%, var(--panel)); --soft-hover: color-mix(in srgb, var(--ink) 12%, var(--panel)); }
