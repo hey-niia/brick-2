@@ -424,8 +424,8 @@ const css = (h: number, s: number, l: number) => `hsl(${h.toFixed(0)} ${(s * 100
 
 /** A badge made from a pale tint, like a "Pro" label: the tint, a hairline edge and text in a deeper shade of the same hue. */
 export function badgeOf(fill: string): { line: string; text: string } {
-  const own = current.badgeText && current.goals.findIndex((c) => c.toUpperCase() === fill.toUpperCase())
-  if (current.badgeText && own !== undefined && own !== false && own >= 0) {
+  const own = current.goals.findIndex((c) => c.toUpperCase() === fill.toUpperCase())
+  if (current.badgeText && own >= 0) {
     const text = current.badgeText[own]
     return { line: mix(fill, text, 0.22), text }
   }
