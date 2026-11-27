@@ -135,6 +135,8 @@ export default function App() {
     }
     return null
   })()
+  // steps with a planned day, shown on the calendar as ghost bricks
+  const planned = useMemo(() => state.tasks.filter((t) => t.due && !t.done && t.goalId).map((t) => ({ id: t.id, goalId: t.goalId, title: t.title, due: t.due! })), [state.tasks])
   const hasSample = useMemo(() => state.bricks.some((b) => b.sample), [state.bricks])
 
   // keyboard: 1–4 presets, t for today, +/- zoom
@@ -209,6 +211,7 @@ export default function App() {
         ref={tl}
         goals={goals}
         bricks={state.bricks}
+        planned={planned}
         settings={state.settings}
         look={`${theme}:${fontTick}:${tintKey}`}
         bottomPad={narrow ? 150 : 96}

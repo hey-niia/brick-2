@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import type { Brick, Goal, Settings } from './types'
-import { BADGE, BG, CORNER, badgeOf, FAINT, INK, PAPER, fw, LINE, LINE_STRONG, LIVED, MUTED, NUM, OTHER, OUTLINE, SANS, TODAY, TODAY_TEXT, WEEKEND, alpha, drawPaper, readableInk } from './palette'
+import { BADGE, BG, CORNER, badgeOf, FAINT, INK, PAPER, fw, LINE, LINE_STRONG, LIVED, MUTED, NUM, OTHER, OUTLINE, SANS, TODAY, TODAY_TEXT, WEEKEND, alpha, drawPaper, readableInk, shade } from './palette'
 import { drawSky } from './sky'
 import { DAY, HOUR, UNITS, UNIT_DAYS, YEAR_DAYS, addDays, birthTime, startOfDay, unitNext, unitStart, type Unit } from './time'
 
@@ -41,6 +41,8 @@ export type TimelineHandle = {
 type Props = {
   goals: Goal[]
   bricks: Brick[]
+  /** steps planned for a day: drawn as outlined ghost bricks */
+  planned?: { id: string; goalId: string; title: string; due: number }[]
   settings: Settings
   /** changes when the look or its fonts change, so the canvas redraws */
   look?: string
@@ -274,7 +276,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(request, [props.bricks, props.goals, props.settings, props.bottomPad, props.look, props.marker])
+  useEffect(request, [props.planned, props.bricks, props.goals, props.settings, props.bottomPad, props.look, props.marker])
 
   // --- input ---------------------------------------------------------------
 
@@ -699,6 +701,45 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
           ctx.stroke()
         }
       }
+    }
+
+    // --- planned steps: outlined ghost bricks on the day they're planned for, after that day's real bricks ---
+    if (ppd >= CHIP_PPD && live.current.planned?.length) {
+      const timedNow = ppd >= TIMED_PPD
+      const used = new Map<string, number>()
+      ctx.save()
+      ctx.font = `${fw(500)} 12px ${SANS}`
+      ctx.textBaseline = 'middle'
+      for (const p of live.current.planned) {
+        const l = laneBy.get(p.goalId)
+        if (!l) continue
+        const day = startOfDay(p.due)
+        const x0 = timedNow ? X(p.due) : X(day) + 3
+        const x1 = timedNow ? Math.max(x0 + 80, X(p.due + HOUR) - 3) : X(addDays(day, 1)) - 3
+        if (x1 < 0 || x0 > W) continue
+        const k = `${p.goalId}|${day}`
+        const real = timedNow ? 0 : (days.get(day) ?? []).filter((b) => lane(b) === p.goalId).length
+        const row = real + (used.get(k) ?? 0)
+        used.set(k, (used.get(k) ?? 0) + 1)
+        const maxRows = Math.max(1, Math.floor((l.height - LABEL_H - 6) / (CHIP_H + CHIP_GAP)))
+        if (row >= maxRows) continue
+        const y = l.top + LABEL_H + row * (CHIP_H + CHIP_GAP)
+        const ink = BADGE ? badgeOf(l.color).text : shade(l.color, 0.75)
+        ctx.setLineDash([3, 3])
+        ctx.strokeStyle = alpha(ink, 0.7)
+        ctx.lineWidth = 1
+        rounded(ctx, x0 + 0.5, y + 0.5, x1 - x0 - 1, CHIP_H - 1, 6)
+        ctx.stroke()
+        ctx.setLineDash([])
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(x0 + 1, y, x1 - x0 - 2, CHIP_H)
+        ctx.clip()
+        ctx.fillStyle = alpha(ink, 0.85)
+        ctx.fillText(p.title, x0 + 9, y + CHIP_H / 2 + 0.5)
+        ctx.restore()
+      }
+      ctx.restore()
     }
 
     // --- goal deadlines: a quiet dashed line at the end of the due day, in the goal's lane ---
