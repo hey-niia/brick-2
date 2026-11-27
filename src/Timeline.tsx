@@ -559,8 +559,6 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
         const hue = BADGE ? badgeOf(c.color).text : c.color
         ctx.fillStyle = alpha(hue, BADGE ? 0.05 : 0.09)
         ctx.fillRect(x1, HEADER_H, x2 - x1, H - HEADER_H)
-        ctx.fillStyle = alpha(hue, 0.35)
-        ctx.fillRect(Math.round(x1), HEADER_H, 1, H - HEADER_H)
         // the label: overlapping chapters step down a row
         row = x1 < lastEnd ? row + 1 : 0
         lastEnd = Math.max(lastEnd, x2)
