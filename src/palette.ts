@@ -202,8 +202,9 @@ export const THEMES: Record<ThemeKey, Theme> = {
     sans: INTER, num: INTER, display: INTER, displayWeight: 500, displayCase: 'none', radius: 16, corner: 0.6,
     shadow: '', dark: true, badge: true, hatch: '#232323',
     // dark badges, each a deep tint with bright text of its own hue: pink, amber, green, blue, purple, lilac, rose
-    goals: ['#3A2433', '#30281A', '#1F2E1F', '#1F2D45', '#2A2140', '#2C2440', '#3A2230'],
-    badgeText: ['#D88BC4', '#E5BE58', '#9BD38C', '#5A9BEA', '#A68FEA', '#B49AF0', '#E48AB0'],
+    // your picks: orchid, gold, green, bright blue, lavender, rust, teal
+    goals: ['#3A2433', '#30281A', '#1F2E1F', '#1F2D45', '#2A2140', '#422406', '#03333F'],
+    badgeText: ['#DA7CE3', '#E5BE58', '#9BD38C', '#007EFF', '#A68FEA', '#D45145', '#00C8B1'],
     chapters: Array(6).fill('#2E2E2E'),
   },
 }
