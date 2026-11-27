@@ -17,6 +17,8 @@
 
 ![Brick's checklist: a column of next steps per goal, loose notes on the page](docs/checklist.jpg)
 
+![Your life in weeks: past chapters and the weeks spent on each goal](docs/life.jpg)
+
 ## Install on your Mac
 
 You need [Node.js](https://nodejs.org) 20 or newer (check with `node -v`).
