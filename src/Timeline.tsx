@@ -585,7 +585,9 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
 
     // the dark before you were born, with stars; the future has no end drawn on it
     if (birth && X(birth) > 0) {
-      drawSky(ctx, { edge: X(birth), top: HEADER_H, bottom: H, width: W, birth })
+      // keep the words clear of the goal labels, which sit at the top of each lane: centre them in the middle lane, below its label
+      const mid = lanes.reduce((a, b) => (Math.abs(b.top + b.height / 2 - H / 2) < Math.abs(a.top + a.height / 2 - H / 2) ? b : a))
+      drawSky(ctx, { edge: X(birth), top: HEADER_H, bottom: H, width: W, birth, textY: mid.top + LABEL_H + (mid.height - LABEL_H) / 2 })
       // keep the stars twinkling while the dark is on screen
       if (!twinkle.current) twinkle.current = window.setTimeout(() => { twinkle.current = 0; request() }, 60)
     }

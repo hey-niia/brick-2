@@ -23,7 +23,7 @@ const TILE = 1100
 
 export function drawSky(
   ctx: CanvasRenderingContext2D,
-  o: { edge: number; top: number; bottom: number; width: number; birth: number; rounded?: boolean },
+  o: { edge: number; top: number; bottom: number; width: number; birth: number; rounded?: boolean; textY?: number },
 ) {
   const { edge, top, bottom, birth } = o
   if (edge <= 0) return
@@ -54,7 +54,7 @@ export function drawSky(
   ctx.globalAlpha = Math.min(1, Math.max(0, (vis - 120) / 120))
   if (ctx.globalAlpha > 0) {
     const cx = vis / 2
-    const cy = top + (bottom - top) / 2
+    const cy = o.textY ?? top + (bottom - top) / 2
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = '#FFFFFF'
