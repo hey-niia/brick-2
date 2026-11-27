@@ -357,7 +357,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
           }
           const g = goals.find((x) => x.id === best)
           // in the badge looks the fills are too pale for a single week: use the goal's text colour, which is the vivid one
-          if (g) colour = alpha(BADGE ? badgeOf(g.color).text : g.color, (BADGE ? 0.35 : 0.4) + 0.6 * Math.min(1, bestV / (max * 0.6)))
+          if (g) colour = alpha(BADGE ? badgeOf(g.color).text : g.color, (BADGE ? 0.22 : 0.4) + (BADGE ? 0.4 : 0.6) * Math.min(1, bestV / (max * 0.6)))
         }
         ctx.fillStyle = BG
         ctx.fill()

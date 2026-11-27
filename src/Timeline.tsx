@@ -733,7 +733,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
         const y = l.top + LABEL_H + row * (CHIP_H + CHIP_GAP)
         const ink = BADGE ? badgeOf(l.color).text : shade(l.color, 0.75)
         // a softer version of a real brick: the fill at half strength, a dashed edge
-        ctx.fillStyle = alpha(l.color, BADGE ? 0.55 : 0.32)
+        ctx.fillStyle = alpha(l.color, BADGE ? 0.35 : 0.2)
         rounded(ctx, x0, y, x1 - x0, CHIP_H, 6)
         ctx.fill()
         ctx.setLineDash([3, 3])
@@ -747,7 +747,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
         ctx.beginPath()
         ctx.rect(x0 + 1, y, x1 - x0 - 2, CHIP_H)
         ctx.clip()
-        ctx.fillStyle = alpha(ink, 0.85)
+        ctx.fillStyle = alpha(ink, 0.65)
         ctx.fillText(p.title, x0 + 9, y + CHIP_H / 2 + 0.5)
         ctx.restore()
       }
