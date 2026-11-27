@@ -382,7 +382,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
       ctx.fill()
       ctx.save()
       ctx.clip()
-      ctx.fillStyle = readableInk(sp.c.color)
+      ctx.fillStyle = BADGE ? badgeOf(sp.c.color).text : readableInk(sp.c.color)
       ctx.fillText(`✓ ${sp.c.title}`, Math.max(x1, 0) + 8, y + BAR / 2 + 0.5)
       ctx.restore()
       ctx.globalAlpha = 1
