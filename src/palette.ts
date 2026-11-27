@@ -190,7 +190,9 @@ export const THEMES: Record<ThemeKey, Theme> = {
     sans: INTER, num: INTER, display: INTER, displayWeight: 500, displayCase: 'none', radius: 16, corner: 0.6,
     shadow: '', badge: true, hatch: '#EFEFEF',
     // barely-there tints, like a lavender avatar or a pale blue badge: just enough to tell goals apart
-    goals: ['#F3E7DF', '#F2EDDC', '#E3EFE6', '#E1EAF7', '#E9E5F2', '#ECE8F0', '#F3E6EC'],
+    // your picks: coral, amber, green, blue, orchid, violet, pink, each on a pale tint of itself
+    goals: ['#F3E7DF', '#F2EDDC', '#E3EFE6', '#E4F0FF', '#FFEEFF', '#EDEDFF', '#FFE6F4'],
+    badgeText: ['#FF6251', '#FFAA00', '#77BB41', '#65A5FF', '#DA7EEF', '#B18CFE', '#ED719E'],
     chapters: Array(6).fill('#E2E2E2'),
   },
   night: {
