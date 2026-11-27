@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Goal } from './types'
 import { When } from './Checklist'
 import { startOfDay } from './time'
-import { readableInk } from './palette'
+import { BADGE, badgeOf, readableInk } from './palette'
 
 /*
  * Adding something by clicking a day on the calendar, like Google Calendar.
@@ -77,7 +77,7 @@ export function CreateCard({ at, lane, goals, x, y, onBrick, onStep, onClose }: 
               role="radio"
               aria-checked={on}
               className={`create-goal ${on ? 'on' : ''}`}
-              style={{ ['--fill' as string]: g.color, color: readableInk(g.color) }}
+              style={{ ['--fill' as string]: g.color, color: BADGE ? badgeOf(g.color).text : readableInk(g.color), ...(BADGE ? { ['--edge' as string]: badgeOf(g.color).line } : {}) }}
               onClick={() => setGoal(g.id)}
             >
               {g.title}
