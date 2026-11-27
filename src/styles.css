@@ -781,3 +781,5 @@ button { cursor: pointer; }
 .plan-goal { margin: 0; }
 .plan-goal b { font-weight: 500; color: var(--ink); }
 .card.plan .dp-value { font-size: 12px; }
+.lane-deadline:not(.set) { max-width: 0; overflow: hidden; }
+.lane-label:hover .lane-deadline:not(.set), .lane-deadline:focus-within { max-width: 200px; overflow: visible; }
