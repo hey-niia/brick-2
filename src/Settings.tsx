@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Chapter, Goal, State } from './types'
-import { CHAPTER_COLORS, GOAL_COLORS, HATCH, PICKABLE, THEMES, THEME_KEYS, baseIn, readableInk, surface, themed } from './palette'
+import { BADGE, CHAPTER_COLORS, GOAL_COLORS, HATCH, PICKABLE, THEMES, badgeOf, THEME_KEYS, baseIn, readableInk, surface, themed } from './palette'
 import { uid, useStore } from './store'
 
 type Actions = ReturnType<typeof useStore>[1]
@@ -101,7 +101,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
                 placeholder="Name this goal"
                 autoFocus={!g.title}
                 onChange={(e) => draft({ ...g, title: e.target.value })}
-                className={`tagged ${baseIn(g, look) === HATCH ? 'hatch' : ''}`} style={{ ['--fill' as string]: themed(baseIn(g, look)), color: readableInk(themed(baseIn(g, look))) }}
+                className={`tagged ${baseIn(g, look) === HATCH ? 'hatch' : ''}`} style={{ ['--fill' as string]: themed(baseIn(g, look)), color: BADGE ? badgeOf(themed(baseIn(g, look))).text : readableInk(themed(baseIn(g, look))) }}
               />
               {drafts[g.id] && g.title !== g0.title && <SaveRow onSave={() => { act.saveGoal(g as Goal); forget(g.id); onToast('Goal saved') }} />}
               <Sure
@@ -141,7 +141,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
           return (
             <div key={c.id} className="goal-row">
               <div className="goal-line">
-                <input value={c.title} onChange={(e) => draft({ ...c, title: e.target.value })} className="tagged" style={{ ['--fill' as string]: themed(baseIn(c, look)), color: readableInk(themed(baseIn(c, look))) }} />
+                <input value={c.title} onChange={(e) => draft({ ...c, title: e.target.value })} className="tagged" style={{ ['--fill' as string]: themed(baseIn(c, look)), color: BADGE ? badgeOf(themed(baseIn(c, look))).text : readableInk(themed(baseIn(c, look))) }} />
                 {drafts[c.id] && c.title !== c0.title && <SaveRow onSave={() => { act.saveChapter(c); forget(c.id); onToast('Chapter saved') }} />}
                 <Sure
                   asking={asking === c.id}
