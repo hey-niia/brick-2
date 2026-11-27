@@ -60,7 +60,6 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
         <label className="toggle-row prominent">
           <input type="checkbox" checked={!!state.settings.showDates} onChange={(e) => act.settings({ showDates: e.target.checked })} />
           Show deadlines and dates all the time
-          <span className="muted small">Otherwise they appear when you hover a goal or a step.</span>
         </label>
 
         <h2>Look</h2>
@@ -121,14 +120,14 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
           </div>
           )
         })}
+        {state.goals.length < 3 && (
         <button
           className="pill solid"
-          disabled={state.goals.length >= 3}
           onClick={() => { act.saveGoal({ id: uid(), title: '', color: free, createdAt: Date.now() }); onToast('Goal added. Give it a name') }}
         >
           + Add a goal
         </button>
-        {state.goals.length >= 3 && <p className="muted small">That's three. Remove one to add another; its bricks stay, under Everything else.</p>}
+        )}
 
         <h2>Past chapters</h2>
         <p className="muted small">Finished stretches of your life: a business, a job, a degree, a city. You can also just type one in the box, like “From 24 till 32 I ran a business called Leap”.</p>
