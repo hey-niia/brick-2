@@ -698,7 +698,8 @@ button { cursor: pointer; }
 /* the grey-with-stripes goal option */
 .hatch { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 9%, transparent) 0 1px, transparent 1px 5px) !important; }
 /* Light/Dark goal surfaces read like badges: a hairline edge in the same hue */
-:is([data-theme="mono"], [data-theme="night"]) :is(.cl-head, .life-legend .tag, .goal-line input.tagged) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fill) 80%, var(--ink) 12%); }
+:is([data-theme="mono"], [data-theme="night"]) :is(.life-legend .tag, .goal-line input.tagged) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fill) 80%, var(--ink) 12%); }
+:is([data-theme="mono"], [data-theme="night"]) .cl-head { box-shadow: none; }
 
 /* shades panel for Light and Dark */
 .tweaks { position: absolute; top: 58px; right: 16px; z-index: 6; width: 290px; background: var(--panel); border-radius: 12px; box-shadow: 0 0 0 1px var(--line-strong), 0 16px 36px rgba(0, 0, 0, 0.14); padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
