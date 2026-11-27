@@ -497,8 +497,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
           ctx.fillStyle = WEEKEND
           ctx.fillRect(x0, HEADER_H, x1 - x0, H - HEADER_H)
         }
-        const first = new Date(d).getDate() === 1
-        if (first || ppd >= 26) vline(x0, first ? LINE_STRONG : LINE, HEADER_H)
+        if (ppd >= 26) vline(x0, LINE, HEADER_H)
         if (ppd >= TIMED_PPD) {
           for (let h = 1; h < 24; h++) {
             const hx = X(d + h * HOUR)
