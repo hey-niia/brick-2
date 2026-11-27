@@ -193,7 +193,8 @@ export const THEMES: Record<ThemeKey, Theme> = {
     // your picks: coral, amber, green, blue, orchid, violet, pink, each on a pale tint of itself
     goals: ['#F3E7DF', '#F2EDDC', '#E3EFE6', '#E4F0FF', '#FFEEFF', '#EDEDFF', '#FFE6F4'],
     badgeText: ['#FF6251', '#FFAA00', '#77BB41', '#65A5FF', '#DA7EEF', '#B18CFE', '#ED719E'],
-    chapters: Array(6).fill('#E2E2E2'),
+    // past chapters: quiet tints, a step softer than the goals
+    chapters: ['#EFE6DC', '#E1ECE6', '#E9E4F2', '#F1ECD8', '#E0E8F2', '#F2E3E6'],
   },
   night: {
     name: 'Dark',
@@ -207,7 +208,7 @@ export const THEMES: Record<ThemeKey, Theme> = {
     // your picks: orchid, gold, green, bright blue, lavender, rust, teal
     goals: ['#3A2433', '#30281A', '#1F2E1F', '#1F2D45', '#2A2140', '#422406', '#03333F'],
     badgeText: ['#DA7CE3', '#E5BE58', '#9BD38C', '#007EFF', '#A68FEA', '#D45145', '#00C8B1'],
-    chapters: Array(6).fill('#2E2E2E'),
+    chapters: ['#2E2620', '#1F2B26', '#28233A', '#2D2A1C', '#1F2833', '#33242A'],
   },
 }
 
