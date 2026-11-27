@@ -82,7 +82,7 @@ export function presetView(p: Preset, W: number, settings: Settings, now = Date.
     const ppd = usable / span
     return { ppd, left: from - YEAR_DAYS * DAY - (20 / ppd) * DAY }
   }
-  const days = { day: 1.15, week: Math.min(28, Math.max(7, usable / 48)), month: 62, year: 420 }[p]
+  const days = { day: 1.15, week: Math.min(28, Math.max(7, usable / 48)), month: 200, year: 1220 }[p]
   const ppd = usable / days
   // today sits a little left of centre, so there is room for what is coming
   const anchor = p === 'day' ? now - 0.45 * (W / ppd) * DAY : now
@@ -519,12 +519,6 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
       }
     }
 
-    // today's column, when days are columns: a soft wash in the today colour
-    if (ppd >= 12 && ppd < TIMED_PPD) {
-      const d = startOfDay(now)
-      ctx.fillStyle = alpha(TODAY, 0.13)
-      ctx.fillRect(X(d), HEADER_H, X(addDays(d, 1)) - X(d), H - HEADER_H)
-    }
 
     // --- lanes ---
     for (const l of lanes) {
