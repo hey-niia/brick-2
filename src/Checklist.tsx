@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Goal, Task } from './types'
-import { readableInk } from './palette'
+import { BADGE, badgeOf, readableInk } from './palette'
 import { startOfDay } from './time'
 import { DatePicker } from './DatePicker'
 
@@ -220,7 +220,7 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRena
       onDragOver={(e) => { if (!dnd.dragging) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; const i = indexAt(e.clientY); if (here !== i) dnd.setOver({ goalId: goal.id, index: i }) }}
       onDrop={(e) => { e.preventDefault(); e.stopPropagation(); dnd.drop() }}
     >
-      <header className={`cl-head ${goal.hatch ? 'hatch' : ''}`} style={{ ['--fill' as string]: goal.color, color: readableInk(goal.color) }}>
+      <header className={`cl-head ${goal.hatch ? 'hatch' : ''}`} style={{ ['--fill' as string]: goal.color, color: BADGE ? badgeOf(goal.color).text : readableInk(goal.color) }}>
         {naming === null ? (
           <button className="cl-name" onClick={() => setNaming(goal.title)} title="Rename">
             <b>{goal.title || 'Untitled goal'}</b>

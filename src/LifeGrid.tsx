@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Brick, Chapter, Goal, Settings } from './types'
-import { AHEAD, BG, fw, CORNER, FAINT, INK, LINE_STRONG, LIVED, MUTED, NUM, SANS, TODAY, alpha, drawPaper, readableInk } from './palette'
+import { AHEAD, BADGE, BG, badgeOf, fw, CORNER, FAINT, INK, LINE_STRONG, LIVED, MUTED, NUM, SANS, TODAY, alpha, drawPaper, readableInk } from './palette'
 import { DAY, birthTime, chapterLabel, chapterSpan } from './time'
 import { drawSky } from './sky'
 import { HEADER_H } from './Timeline'
@@ -524,7 +524,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
           <button
             key={g.id}
             className={`tag ${focus === g.id ? 'on' : ''} ${g.hatch ? 'hatch' : ''}`}
-            style={{ left: x, top: y0 + gridH + 8, height: BAR, ['--fill' as string]: g.color, color: readableInk(g.color) }}
+            style={{ left: x, top: y0 + gridH + 8, height: BAR, ['--fill' as string]: g.color, color: BADGE ? badgeOf(g.color).text : readableInk(g.color) }}
             onClick={() => setFocus(focus === g.id ? null : g.id)}
           >
             {g.title}
