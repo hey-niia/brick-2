@@ -717,3 +717,7 @@ button { cursor: pointer; }
 /* goal pills in the add card, as badges in Light/Dark: tint, hairline edge, coloured text */
 :is([data-theme="mono"], [data-theme="night"]) .create-goal { opacity: 0.5; font-weight: 600; box-shadow: inset 0 0 0 1px var(--edge, transparent); }
 :is([data-theme="mono"], [data-theme="night"]) .create-goal.on { opacity: 1; box-shadow: inset 0 0 0 1px var(--edge, transparent), 0 0 0 2px var(--panel), 0 0 0 3px var(--edge, var(--line-strong)); }
+
+/* lane labels: just the name; the counts show when you hover */
+.lane-label .lane-count { max-width: 0; overflow: hidden; opacity: 0; transition: opacity .15s, max-width .2s; white-space: nowrap; }
+.lane-label:hover .lane-count { max-width: 260px; opacity: 1; }

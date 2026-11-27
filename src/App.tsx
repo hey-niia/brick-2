@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { HATCH, applyTheme, baseIn, themeOf, themed } from './palette'
+import { BADGE, HATCH, applyTheme, badgeOf, baseIn, themeOf, themed } from './palette'
 import { LifeGrid } from './LifeGrid'
 import { Timeline, presetView, type Hover, type Info, type Lane, type Pick, type Preset, type TimelineHandle } from './Timeline'
 import { Composer } from './Composer'
@@ -270,8 +270,8 @@ export default function App() {
           title={l.key !== 'other' ? `Open ${l.title} in the checklist` : undefined}
           onClick={l.key !== 'other' ? () => { setPick(null); setHover(null); setCreating(null); setFocusGoal(l.key); setView('checklist') } : undefined}
         >
-          <span className="dot" style={{ background: l.color }} />
-          <span className="lane-title">{l.title}</span>
+          <span className="dot" style={{ background: BADGE && l.key !== 'other' ? badgeOf(l.color).text : l.color }} />
+          <span className="lane-title" style={BADGE && l.key !== 'other' ? { color: badgeOf(l.color).text } : undefined}>{l.title}</span>
           {l.key !== 'other' && (() => {
             const g = goals.find((x) => x.id === l.key)
             return (
