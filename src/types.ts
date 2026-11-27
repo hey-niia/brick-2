@@ -53,6 +53,8 @@ export type Settings = {
   lifespan: number
   /** the look: paper, blocks, poster, riso, hogan */
   theme?: string
+  /** your own goal shades per look (Light and Dark): fill and text per slot */
+  tints?: Record<string, { goals?: (string | null)[]; text?: (string | null)[] }>
   /** show goal deadlines and step dates all the time, not only on hover */
   showDates?: boolean
 }

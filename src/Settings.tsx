@@ -5,7 +5,7 @@ import { uid, useStore } from './store'
 
 type Actions = ReturnType<typeof useStore>[1]
 
-export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, onToast, saved }: {
+export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, onToast, saved, onTint }: {
   state: State
   totals: Record<string, number>
   hasSample: boolean
@@ -15,6 +15,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
   /** a message at the bottom; with `before`, it offers Undo back to that state */
   onToast(text: string, before?: State): void
   saved: 'local' | 'saving' | 'saved' | 'error'
+  onTint(): void
 }) {
   const file = useRef<HTMLInputElement>(null)
   // which goal or chapter is asking "are you sure?"
@@ -81,6 +82,10 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
           })}
         </div>
 
+        {(look === 'mono' || look === 'night') && (
+          <button className="pill tint-open" onClick={onTint}>Tweak {THEMES[look].name} shades</button>
+        )}
+
         <h2>Goals</h2>
         <p className="muted small">Three at most. Every brick you lay is sorted into one of these, or into everything else.</p>
 
@@ -112,9 +117,6 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
               {(look === 'paper' ? PICKABLE : GOAL_COLORS).filter((c) => !state.goals.some((o) => o.id !== g.id && baseIn(o, look) === c)).map((c) => (
                 <button key={c} className={c === baseIn(g, look) ? 'on' : ''} style={{ background: themed(c) }} onClick={() => nowG({ looks: { ...g.looks, [look]: c } })} aria-label={`Colour ${c}`} />
               ))}
-              {THEMES[look as keyof typeof THEMES]?.hatch && !state.goals.some((o) => o.id !== g.id && baseIn(o, look) === HATCH) && (
-                <button className={`hatch ${baseIn(g, look) === HATCH ? 'on' : ''}`} style={{ background: themed(HATCH) }} onClick={() => nowG({ looks: { ...g.looks, [look]: HATCH } })} aria-label="Grey with stripes" title="Grey with stripes" />
-              )}
             </div>}
           </div>
           )

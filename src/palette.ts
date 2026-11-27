@@ -270,13 +270,26 @@ let FLAT = false
 export const fw = (n: number) => (FLAT ? 400 : n)
 let current: Theme = THEMES.paper
 
+/** The look as it's drawn right now, with your own shades. */
+export function currentTheme(): Theme { return current }
+
 export function themeOf(key: string | undefined): Theme {
   return THEMES[(key as ThemeKey)] ?? THEMES.paper
 }
 
 /** Switch the whole look: canvas inks, fonts and the CSS variables. */
-export function applyTheme(key: string | undefined) {
-  const t = themeOf(key)
+/** Your own shades for a look: a fill and a text colour per goal slot. Empty slots keep the look's own. */
+export type Tints = { goals?: (string | null)[]; text?: (string | null)[] }
+
+export function applyTheme(key: string | undefined, tints?: Tints) {
+  const base = themeOf(key)
+  const t: Theme = tints
+    ? {
+        ...base,
+        goals: base.goals.map((c, i) => tints.goals?.[i] || c),
+        badgeText: base.goals.map((_, i) => tints.text?.[i] || base.badgeText?.[i] || ''),
+      }
+    : base
   current = t
   BG = t.bg; INK = t.ink; MUTED = t.muted; FAINT = t.faint
   LINE = t.line; LINE_STRONG = t.lineStrong; WEEKEND = t.weekend
@@ -425,7 +438,7 @@ const css = (h: number, s: number, l: number) => `hsl(${h.toFixed(0)} ${(s * 100
 /** A badge made from a pale tint, like a "Pro" label: the tint, a hairline edge and text in a deeper shade of the same hue. */
 export function badgeOf(fill: string): { line: string; text: string } {
   const own = current.goals.findIndex((c) => c.toUpperCase() === fill.toUpperCase())
-  if (current.badgeText && own >= 0) {
+  if (current.badgeText && own >= 0 && current.badgeText[own]) {
     const text = current.badgeText[own]
     return { line: mix(fill, text, 0.22), text }
   }
@@ -435,8 +448,8 @@ export function badgeOf(fill: string): { line: string; text: string } {
   const s = grey ? 0 : Math.max(0.4, s0)
   // bright, clear text in the goal's hue, like a "Pro" badge
   return dark
-    ? { line: css(h, Math.max(0.35, s * 0.6), 0.3), text: grey ? 'hsl(0 0% 82%)' : css(h, 0.85, 0.74) }
-    : { line: css(h, Math.max(0.45, s * 0.8), 0.82), text: grey ? 'hsl(0 0% 30%)' : css(h, 0.7, 0.48) }
+    ? { line: grey ? 'hsl(0 0% 24%)' : css(h, Math.max(0.35, s * 0.6), 0.3), text: grey ? 'hsl(0 0% 82%)' : css(h, 0.85, 0.74) }
+    : { line: grey ? 'hsl(0 0% 86%)' : css(h, Math.max(0.45, s * 0.8), 0.82), text: grey ? 'hsl(0 0% 30%)' : css(h, 0.7, 0.48) }
 }
 
 /** Two colours mixed, k of the way from a to b. */

@@ -617,7 +617,8 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
           ctx.fill()
           if (l.hatch) hatch(ctx, x, y, w, CHIP_H)
           const badge = BADGE ? badgeOf(fill) : null
-          if (badge) {
+          // everything else stays plain: no coloured edge
+          if (badge && key !== 'other') {
             ctx.strokeStyle = badge.line
             ctx.lineWidth = 1
             rounded(ctx, x + 0.5, y + 0.5, w - 1, CHIP_H - 1, 6)

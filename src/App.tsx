@@ -10,6 +10,7 @@ import { Checklist } from './Checklist'
 import { CreateCard } from './CreateCard'
 import { DatePicker } from './DatePicker'
 import { LookMenu } from './LookMenu'
+import { TintPanel } from './TintPanel'
 import { sampleState } from './sample'
 import { useStore } from './store'
 import { classify } from './classify'
@@ -39,6 +40,7 @@ export default function App() {
   const [mode, setMode] = useState<'timeline' | 'life'>('timeline')
   const [view, setView] = useState<'calendar' | 'checklist'>('checklist')
   const [fontTick, setFontTick] = useState(0)
+  const [tinting, setTinting] = useState(false)
   const [focusGoal, setFocusGoal] = useState<string | null>(null)
   const [creating, setCreating] = useState<{ t: number; lane: string; x: number; y: number } | null>(null)
   const [lifeMounted, setLifeMounted] = useState(false)
@@ -46,7 +48,9 @@ export default function App() {
 
   // the look: switch the inks before anything below reads them
   const theme = state.settings.theme ?? 'paper'
-  useMemo(() => applyTheme(theme), [theme])
+  const tints = state.settings.tints?.[theme]
+  const tintKey = JSON.stringify(tints ?? null)
+  useMemo(() => applyTheme(theme, tints), [theme, tintKey])
   useEffect(() => {
     // canvas text can't wait for a web font by itself: load the look's fonts, then redraw
     const t = themeOf(theme)
@@ -63,9 +67,9 @@ export default function App() {
   }, [])
 
   // goals and chapters keep their Paper colour in storage and wear the look's version on screen
-  const goals = useMemo(() => state.goals.map((g) => ({ ...g, color: themed(baseIn(g, theme)), hatch: baseIn(g, theme) === HATCH })), [state.goals, theme])
+  const goals = useMemo(() => state.goals.map((g) => ({ ...g, color: themed(baseIn(g, theme)), hatch: baseIn(g, theme) === HATCH })), [state.goals, theme, tintKey])
   // previews show your own goal colours, padded with the look's palette when there are fewer than three
-  const swatch = useMemo(() => [...goals.map((g) => g.color), ...themeOf(theme).goals].slice(0, 3), [goals, theme])
+  const swatch = useMemo(() => [...goals.map((g) => g.color), ...themeOf(theme).goals].slice(0, 3), [goals, theme, tintKey])
   const chapters = useMemo(() => state.chapters.map((c) => ({ ...c, color: themed(baseIn(c, theme)) })), [state.chapters, theme])
 
   function choose(p: Preset) {
@@ -206,7 +210,7 @@ export default function App() {
         goals={goals}
         bricks={state.bricks}
         settings={state.settings}
-        look={`${theme}:${fontTick}`}
+        look={`${theme}:${fontTick}:${tintKey}`}
         bottomPad={narrow ? 150 : 96}
         onLanes={setLanes}
         onInfo={setInfo}
@@ -383,6 +387,15 @@ export default function App() {
         </div>
       )}
 
+      {tinting && (theme === 'mono' || theme === 'night') && (
+        <TintPanel
+          look={theme}
+          tints={tints}
+          onChange={(t) => { const next = { ...state.settings.tints }; if (t) next[theme] = t; else delete next[theme]; act.settings({ tints: next }) }}
+          onClose={() => setTinting(false)}
+        />
+      )}
+
       {sheet && (
         <SettingsSheet
           state={state}
@@ -392,6 +405,7 @@ export default function App() {
           onClose={() => setSheet(false)}
           onLife={() => { setSheet(false); choose('life') }}
           saved={saved}
+          onTint={() => { setSheet(false); setTinting(true) }}
           onToast={(text, before) => setToast({ text, ids: [], before, plain: !before })}
         />
       )}

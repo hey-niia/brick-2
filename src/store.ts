@@ -19,7 +19,11 @@ function retire(goals: Goal[]): Goal[] {
 
 function normal(s: State): State | null {
   if (!s || !Array.isArray(s.goals) || !Array.isArray(s.bricks)) return null
-  s = { ...s, goals: retire(s.goals) }
+  // the striped grey option is gone: goals that wore it go back to their colour
+  const unhatch = (g: Goal) => g.looks && Object.values(g.looks).includes('HATCH')
+    ? { ...g, looks: Object.fromEntries(Object.entries(g.looks).filter(([, c]) => c !== 'HATCH')) }
+    : g
+  s = { ...s, goals: retire(s.goals.map(unhatch)) }
   return { ...s, chapters: Array.isArray(s.chapters) ? s.chapters : [], tasks: Array.isArray(s.tasks) ? s.tasks : [], settings: { ...{ birth: null, lifespan: 80 }, ...s.settings } }
 }
 
