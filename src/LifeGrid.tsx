@@ -74,8 +74,10 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
   const canvas = useRef<HTMLCanvasElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const head = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight })
-  const [headH, setHeadH] = useState(90)
+  // the window's size, read fresh on every render (the state only makes a resize re-render)
+  const [, setSize] = useState({ w: window.innerWidth, h: window.innerHeight })
+  const size = { w: window.innerWidth, h: window.innerHeight }
+  const [headH, setHeadH] = useState(30) // the lived/ahead bar; measured once it renders
   const [focus, setFocus] = useState<string | null>(null)
   const [hover, setHover] = useState<{ row: number; col: number } | null>(null)
   // a chapter bar under the pointer, for its full name

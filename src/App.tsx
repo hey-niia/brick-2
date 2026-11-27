@@ -38,15 +38,17 @@ export default function App() {
   const [busy, setBusy] = useState(false)
   const [sheet, setSheet] = useState(false)
   const [narrow, setNarrow] = useState(() => window.innerWidth < 720)
-  const [mode, setMode] = useState<'timeline' | 'life'>('timeline')
-  const [view, setView] = useState<'calendar' | 'checklist'>('checklist')
+  const [mode, setMode] = useState<'timeline' | 'life'>(() => (location.hash === '#life' ? 'life' : 'timeline'))
+  // #calendar or #life in the address opens straight there (handy for links and screenshots)
+  const [view, setView] = useState<'calendar' | 'checklist'>(() => (/^#(calendar|life)/.test(location.hash) ? 'calendar' : 'checklist'))
   const [fontTick, setFontTick] = useState(0)
   const [tinting, setTinting] = useState(false)
   const [plan, setPlan] = useState<{ id: string; x: number; y: number } | null>(null)
   const [focusGoal, setFocusGoal] = useState<string | null>(null)
   const [creating, setCreating] = useState<{ t: number; lane: string; x: number; y: number } | null>(null)
-  const [lifeMounted, setLifeMounted] = useState(false)
-  const [lifeIn, setLifeIn] = useState(false)
+  // opened straight on Life (a #life link): no fade on the way in
+  const [lifeMounted, setLifeMounted] = useState(() => location.hash === '#life')
+  const [lifeIn, setLifeIn] = useState(() => location.hash === '#life')
 
   // the look: switch the inks before anything below reads them
   const theme = state.settings.theme ?? 'paper'
