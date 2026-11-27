@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { THEMES, THEME_KEYS, surface, type ThemeKey } from './palette'
 
-/** The look button: your goal colours; tap for a menu of every look. */
+/** The look button: your goal colours. Tap for the next look; right-click for a menu of every look. */
 export function LookMenu({ theme, swatch, onPick }: { theme: string; swatch: string[]; onPick(k: ThemeKey): void }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -15,7 +15,15 @@ export function LookMenu({ theme, swatch, onPick }: { theme: string; swatch: str
   }, [open])
   return (
     <div className="look-menu" ref={box}>
-      <button className="pill look" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Choose a look" title={THEMES[theme as ThemeKey]?.name}>
+      <button
+        className="pill look"
+        onClick={() => { const i = THEME_KEYS.indexOf(theme as ThemeKey); onPick(THEME_KEYS[(i + 1) % THEME_KEYS.length]) }}
+        onContextMenu={(e) => { e.preventDefault(); setOpen(!open) }}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="Next look"
+        title={`${THEMES[theme as ThemeKey]?.name}: tap for the next look, right-click for all`}
+      >
         <span className="look-dots">{swatch.map((c, i) => <i key={i} style={{ background: c }} />)}</span>
       </button>
       {open && (
