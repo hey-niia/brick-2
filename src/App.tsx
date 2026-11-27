@@ -214,6 +214,7 @@ export default function App() {
         goals={goals}
         bricks={state.bricks}
         planned={planned}
+        chapters={chapters}
         settings={state.settings}
         look={`${theme}:${fontTick}:${tintKey}`}
         bottomPad={narrow ? 150 : 96}

@@ -1,8 +1,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
-import type { Brick, Goal, Settings } from './types'
+import type { Brick, Chapter, Goal, Settings } from './types'
 import { BADGE, BG, CORNER, badgeOf, FAINT, INK, PAPER, fw, LINE, LINE_STRONG, LIVED, MUTED, NUM, OTHER, OUTLINE, SANS, TODAY, TODAY_TEXT, WEEKEND, alpha, drawPaper, readableInk, shade } from './palette'
 import { drawSky } from './sky'
-import { DAY, HOUR, UNITS, UNIT_DAYS, YEAR_DAYS, addDays, birthTime, startOfDay, unitNext, unitStart, type Unit } from './time'
+import { DAY, HOUR, UNITS, UNIT_DAYS, YEAR_DAYS, addDays, birthTime, chapterSpan, startOfDay, unitNext, unitStart, type Unit } from './time'
 
 /*
  * One continuous strip of time, drawn on a canvas.
@@ -41,6 +41,8 @@ export type TimelineHandle = {
 type Props = {
   goals: Goal[]
   bricks: Brick[]
+  /** finished chapters of your life, drawn as eras when zoomed out to months and years */
+  chapters?: Chapter[]
   /** steps planned for a day: drawn as outlined ghost bricks */
   planned?: { id: string; goalId: string; title: string; due: number }[]
   settings: Settings
@@ -278,7 +280,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(request, [props.planned, props.bricks, props.goals, props.settings, props.bottomPad, props.look, props.marker])
+  useEffect(request, [props.chapters, props.planned, props.bricks, props.goals, props.settings, props.bottomPad, props.look, props.marker])
 
   // --- input ---------------------------------------------------------------
 
@@ -538,6 +540,47 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
       if (open) continue
       ctx.fillStyle = LINE
       ctx.fillRect(0, Math.round(l.top + l.height) - 1, W, 1)
+    }
+
+    // past chapters, zoomed out: a soft wash over their years and a label at the top, kept in view while you scroll through it
+    if (ppd < 12 && live.current.chapters?.length) {
+      ctx.save()
+      ctx.font = `${fw(600)} 12px ${SANS}`
+      ctx.textBaseline = 'middle'
+      let row = 0
+      const spans = live.current.chapters
+        .map((c) => ({ c, s: chapterSpan(c, birth) }))
+        .filter((x): x is { c: Chapter; s: { from: number; to: number } } => !!x.s && x.s.to > x.s.from)
+        .sort((a, b) => a.s.from - b.s.from)
+      let lastEnd = -Infinity
+      for (const { c, s: sp } of spans) {
+        const x1 = X(sp.from), x2 = X(sp.to)
+        if (x2 < 0 || x1 > W) continue
+        const hue = BADGE ? badgeOf(c.color).text : c.color
+        ctx.fillStyle = alpha(hue, BADGE ? 0.05 : 0.09)
+        ctx.fillRect(x1, HEADER_H, x2 - x1, H - HEADER_H)
+        ctx.fillStyle = alpha(hue, 0.35)
+        ctx.fillRect(Math.round(x1), HEADER_H, 1, H - HEADER_H)
+        // the label: overlapping chapters step down a row
+        row = x1 < lastEnd ? row + 1 : 0
+        lastEnd = Math.max(lastEnd, x2)
+        const label = `✓ ${c.title}`
+        const tw = ctx.measureText(label).width + 18
+        const lx = Math.min(Math.max(x1 + 4, 4), x2 - tw - 4)
+        if (x2 - x1 < 24) continue
+        const ly = H - live.current.bottomPad + 8 - row * 26
+        ctx.fillStyle = c.color
+        rounded(ctx, lx, ly, Math.min(tw, x2 - x1 - 8), 22, 6)
+        ctx.fill()
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(lx, ly, Math.min(tw, x2 - x1 - 8), 22)
+        ctx.clip()
+        ctx.fillStyle = BADGE ? badgeOf(c.color).text : readableInk(c.color)
+        ctx.fillText(label, lx + 9, ly + 11.5)
+        ctx.restore()
+      }
+      ctx.restore()
     }
 
     // the dark before you were born, with stars; the future has no end drawn on it
