@@ -73,6 +73,8 @@ type Theme = {
   dark?: boolean
   /** bricks drawn as badges: a pale tint, a hairline edge, coloured text */
   badge?: boolean
+  /** text for each goal ink when bricks are badges, if the look names its own */
+  badgeText?: string[]
   /** the grey a goal wears when it picks the hatched option */
   hatch?: string
   /** a fine grid of dots behind everything: spacing in px and dot colour */
@@ -199,7 +201,9 @@ export const THEMES: Record<ThemeKey, Theme> = {
     today: '#3F3F3F', other: '#222222', lived: '#232323', ahead: '#161616', panel: '#171717',
     sans: INTER, num: INTER, display: INTER, displayWeight: 500, displayCase: 'none', radius: 16, corner: 0.6,
     shadow: '', dark: true, badge: true, hatch: '#232323',
-    goals: ['#2E2219', '#2C2A17', '#17291E', '#18233A', '#231D36', '#272133', '#321C29'],
+    // dark badges, each a deep tint with bright text of its own hue: pink, amber, green, blue, purple, lilac, rose
+    goals: ['#3A2433', '#30281A', '#1F2E1F', '#1F2D45', '#2A2140', '#2C2440', '#3A2230'],
+    badgeText: ['#D88BC4', '#E5BE58', '#9BD38C', '#5A9BEA', '#A68FEA', '#B49AF0', '#E48AB0'],
     chapters: Array(6).fill('#2E2E2E'),
   },
 }
@@ -420,6 +424,11 @@ const css = (h: number, s: number, l: number) => `hsl(${h.toFixed(0)} ${(s * 100
 
 /** A badge made from a pale tint, like a "Pro" label: the tint, a hairline edge and text in a deeper shade of the same hue. */
 export function badgeOf(fill: string): { line: string; text: string } {
+  const own = current.badgeText && current.goals.findIndex((c) => c.toUpperCase() === fill.toUpperCase())
+  if (current.badgeText && own !== undefined && own !== false && own >= 0) {
+    const text = current.badgeText[own]
+    return { line: mix(fill, text, 0.22), text }
+  }
   const [h, s0, l0] = hsl(fill)
   const grey = s0 < 0.06
   const dark = l0 < 0.4
