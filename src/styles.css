@@ -777,3 +777,7 @@ button { cursor: pointer; }
 .sheet .toggle-row.prominent { font-weight: 400; font-size: 14px; grid-template-columns: auto 1fr; }
 .sheet .look-card.on { box-shadow: inset 0 0 0 1.5px var(--faint) !important; }
 .sheet { --soft: color-mix(in srgb, var(--ink) 8%, var(--panel)); --soft-hover: color-mix(in srgb, var(--ink) 12%, var(--panel)); }
+.card.plan .card-row { display: flex; align-items: center; justify-content: space-between; }
+.plan-goal { margin: 0; }
+.plan-goal b { font-weight: 500; color: var(--ink); }
+.card.plan .dp-value { font-size: 12px; }

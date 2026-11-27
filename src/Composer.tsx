@@ -6,7 +6,7 @@ const EXAMPLES = [
   'This morning I applied for a job',
   'Yesterday evening: 8k run, then 20 min of German',
   'Rewrote my portfolio case study after lunch',
-  'Вчора ввечері подала заявку на роботу',
+  'Called a client about the new brand',
 ]
 
 export function Composer({ busy, onSubmit, goals, colors = [] }: { busy: boolean; onSubmit(text: string): Promise<boolean>; goals: Goal[]; colors?: string[] }) {

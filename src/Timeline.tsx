@@ -52,6 +52,8 @@ type Props = {
   onPick(pick: Pick | null): void
   /** a click on an empty spot of a day: where, when, and which lane */
   onCreate?(at: { t: number; lane: string; x: number; y: number }): void
+  /** a planned step was clicked */
+  onPlan?(id: string, x: number, y: number): void
   /** the spot being added to, softly marked */
   marker?: { t: number; lane: string } | null
   onHover(h: Hover): void
@@ -59,7 +61,7 @@ type Props = {
   onZoomedOut?(): void
 }
 
-type Hit = { x: number; y: number; w: number; h: number; brick?: Brick; lines?: string[]; more?: number }
+type Hit = { x: number; y: number; w: number; h: number; brick?: Brick; lines?: string[]; more?: number; plan?: string }
 
 export function layoutLanes(H: number, bottomPad: number, goals: Goal[]): Lane[] {
   const top = HEADER_H + 4
@@ -407,6 +409,11 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
 
   function click(x: number, y: number) {
     const h = hitAt(x, y)
+    if (h?.plan) {
+      live.current.onPick(null)
+      live.current.onPlan?.(h.plan, h.x + Math.min(h.w, 220) / 2, h.y + h.h)
+      return
+    }
     if (h?.more !== undefined) {
       live.current.onPick(null)
       animateTo(clampView({ left: h.more - (size.current.w / 2 / TIMED_PPD - 0.5) * DAY, ppd: TIMED_PPD }), 600)
@@ -725,12 +732,17 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
         if (row >= maxRows) continue
         const y = l.top + LABEL_H + row * (CHIP_H + CHIP_GAP)
         const ink = BADGE ? badgeOf(l.color).text : shade(l.color, 0.75)
+        // a softer version of a real brick: the fill at half strength, a dashed edge
+        ctx.fillStyle = alpha(l.color, BADGE ? 0.55 : 0.32)
+        rounded(ctx, x0, y, x1 - x0, CHIP_H, 6)
+        ctx.fill()
         ctx.setLineDash([3, 3])
-        ctx.strokeStyle = alpha(ink, 0.7)
+        ctx.strokeStyle = alpha(ink, 0.45)
         ctx.lineWidth = 1
         rounded(ctx, x0 + 0.5, y + 0.5, x1 - x0 - 1, CHIP_H - 1, 6)
         ctx.stroke()
         ctx.setLineDash([])
+        hits.current.push({ x: x0, y, w: x1 - x0, h: CHIP_H, plan: p.id })
         ctx.save()
         ctx.beginPath()
         ctx.rect(x0 + 1, y, x1 - x0 - 2, CHIP_H)

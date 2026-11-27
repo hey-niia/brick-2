@@ -11,6 +11,7 @@ import { CreateCard } from './CreateCard'
 import { DatePicker } from './DatePicker'
 import { LookMenu } from './LookMenu'
 import { TintPanel } from './TintPanel'
+import { PlanCard } from './PlanCard'
 import { sampleState } from './sample'
 import { useStore } from './store'
 import { classify } from './classify'
@@ -41,6 +42,7 @@ export default function App() {
   const [view, setView] = useState<'calendar' | 'checklist'>('checklist')
   const [fontTick, setFontTick] = useState(0)
   const [tinting, setTinting] = useState(false)
+  const [plan, setPlan] = useState<{ id: string; x: number; y: number } | null>(null)
   const [focusGoal, setFocusGoal] = useState<string | null>(null)
   const [creating, setCreating] = useState<{ t: number; lane: string; x: number; y: number } | null>(null)
   const [lifeMounted, setLifeMounted] = useState(false)
@@ -218,7 +220,8 @@ export default function App() {
         onLanes={setLanes}
         onInfo={setInfo}
         onPick={setPick}
-        onCreate={(c) => { setHover(null); setCreating(c) }}
+        onCreate={(c) => { setHover(null); setPlan(null); setCreating(c) }}
+        onPlan={(id, x, y) => { setHover(null); setCreating(null); setPlan({ id, x, y }) }}
         marker={creating ? { t: creating.t, lane: creating.lane } : null}
         onHover={setHover}
         onZoomedOut={() => { setPick(null); setHover(null); setMode('life') }}
@@ -331,6 +334,24 @@ export default function App() {
           }}
         />
       )}
+
+      {plan && view === 'calendar' && (() => {
+        const t = state.tasks.find((x) => x.id === plan.id)
+        if (!t) return null
+        return (
+          <PlanCard
+            task={t}
+            goal={goals.find((g) => g.id === t.goalId)}
+            x={plan.x}
+            y={plan.y}
+            onEdit={(title) => act.editTask(t.id, title)}
+            onDue={(d) => act.setDue(t.id, d)}
+            onDone={() => { act.toggleTask(t.id); setPlan(null) }}
+            onRemove={() => { act.dropTask(t.id); setPlan(null) }}
+            onClose={() => setPlan(null)}
+          />
+        )
+      })()}
 
       {picked && pick && (
         <BrickCard
