@@ -1,6 +1,7 @@
 import type { ChapterDraft, Draft, Goal } from './types'
 import { localStamp, parseStamp } from './time'
 import { parseChapter, parseNote } from './parse'
+import { DEMO } from './demo'
 
 type Reply = {
   bricks: { goalId: string | null; weight: number; bit: string; theme: string | null; start: string; minutes: number }[]
@@ -18,6 +19,7 @@ const day = (s: string) => {
 export async function classify(text: string, goals: Goal[]): Promise<Sorted> {
   const now = Date.now()
   try {
+    if (DEMO) throw new Error('demo: no model, the rules sort it') // never spends anyone's API key
     const res = await fetch('/api/log', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

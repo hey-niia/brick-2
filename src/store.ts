@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { Brick, Chapter, ChapterDraft, Draft, Goal, Settings, State, Task } from './types'
 import { CHAPTER_COLORS, PICKABLE } from './palette'
 import { sampleState } from './sample'
+import { DEMO, demoState } from './demo'
 
-const KEY = 'brick2.v1'
+const KEY = DEMO ? 'brick-demo.v1' : 'brick2.v1'
 
 /** In the Classic look two colours are retired: goals wearing one there get a free colour, in that look only. */
 function retire(goals: Goal[]): Goal[] {
@@ -30,9 +31,9 @@ function normal(s: State): State | null {
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return normal(JSON.parse(raw) as State) ?? sampleState()
+    if (raw) return normal(JSON.parse(raw) as State) ?? (DEMO ? demoState() : sampleState())
   } catch { /* private window or bad JSON: start over */ }
-  return sampleState()
+  return DEMO ? demoState() : sampleState()
 }
 
 /*
@@ -102,7 +103,7 @@ export function useStore() {
   }
 
   async function put(s: State): Promise<void> {
-    if (busy.current) return
+    if (DEMO || busy.current) return // the demo has no server: the browser copy is all there is
     busy.current = true
     setSave('saving')
     try {
@@ -126,6 +127,7 @@ export function useStore() {
   }
 
   async function pull() {
+    if (DEMO) return
     try {
       const r = await fetch('/api/state')
       if (r.ok) {

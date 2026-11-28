@@ -12,7 +12,8 @@
     "app": "npm run build && API_PORT=5179 node server/index.js",
     "start": "API_PORT=5179 node server/index.js",
     "autostart": "sh scripts/autostart.sh",
-    "update": "npm run build && launchctl kickstart -k gui/$(id -u)/com.brick.app"
+    "update": "npm run build && launchctl kickstart -k gui/$(id -u)/com.brick.app",
+    "site-demo": "VITE_DEMO=1 vite build --base=/brick-live/ --outDir ../niia-design-brick/public/brick-live --emptyOutDir"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.13.0",
