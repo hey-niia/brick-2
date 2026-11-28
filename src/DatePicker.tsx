@@ -8,9 +8,17 @@ export function dayName(day: number, today = startOfDay(Date.now())): string {
   if (diff === 0) return 'Today'
   if (diff === 1) return 'Yesterday'
   if (diff === -1) return 'Tomorrow'
-  const d = new Date(day)
-  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${String(d.getFullYear()).slice(2)}`
+  let name = NAMES.get(day)
+  if (!name) {
+    const d = new Date(day)
+    name = `${SHORT.format(d)}, ${String(d.getFullYear()).slice(2)}`
+    NAMES.set(day, name)
+  }
+  return name
 }
+// formatting dates is slow, and the same few days come up on every render
+const SHORT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
+const NAMES = new Map<number, string>()
 
 /**
  * A day, shown as Today / Yesterday / Nov 19, 26. Click it for a small month

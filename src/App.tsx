@@ -80,8 +80,8 @@ export default function App() {
     setPick(null)
     setHover(null)
     setView('calendar')
-    // the calendar keeps zooming out underneath while the life grid fades in over it
-    if (p === 'life') { tl.current?.preset('life'); setMode('life'); return }
+    // Life comes straight up over the calendar, which stays where it was underneath
+    if (p === 'life') { setMode('life'); return }
     setMode('timeline')
     tl.current?.preset(p)
   }
@@ -105,9 +105,9 @@ export default function App() {
   useEffect(() => {
     if (mode === 'life') {
       setLifeMounted(true)
-      // let it paint once at opacity 0, then fade in
-      const t = setTimeout(() => setLifeIn(true), 30)
-      return () => clearTimeout(t)
+      // let it paint once at opacity 0, then fade in on the next frame
+      const t = requestAnimationFrame(() => setLifeIn(true))
+      return () => cancelAnimationFrame(t)
     }
     setLifeIn(false)
     const t = setTimeout(() => setLifeMounted(false), 420)
@@ -219,6 +219,7 @@ export default function App() {
         chapters={chapters}
         settings={state.settings}
         look={`${theme}:${fontTick}:${tintKey}`}
+        asleep={view === 'checklist' || (mode === 'life' && lifeIn)}
         bottomPad={narrow ? 150 : 96}
         onLanes={setLanes}
         onInfo={setInfo}

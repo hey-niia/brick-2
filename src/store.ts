@@ -56,10 +56,12 @@ function mergeList<T extends { id: string }>(base: T[], mine: T[], theirs: T[]):
   const out: T[] = []
   for (const id of new Set([...M.keys(), ...Th.keys()])) {
     const b = B.get(id), m = M.get(id), t = Th.get(id)
-    if (m && t) out.push(b && same(m, b) ? t : m)
+    if (m && t) out.push(b && same(m, b) && !same(t, m) ? t : m)
     else if (m) { if (!b || !same(m, b)) out.push(m) }
     else if (t) { if (!b || !same(t, b)) out.push(t) }
   }
+  // nothing new from the other side: keep the same list, so nothing downstream has to recount
+  if (out.length === mine.length && out.every((x, n) => x === mine[n])) return mine
   return out
 }
 

@@ -312,12 +312,19 @@ function Grow({ value, onChange, onEnter, onBlur, placeholder, className, autoFo
   value: string; onChange(v: string): void; onEnter?(el: HTMLTextAreaElement): void; onBlur?(): void; placeholder?: string; className?: string; autoFocus?: boolean
 }) {
   const ref = useRef<HTMLTextAreaElement>(null)
+  // fit the height to the text: when the text changes or the window does, not on every render
+  // (measuring forces a layout, and there's one of these per step)
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
-    el.style.height = '0px'
-    el.style.height = `${el.scrollHeight}px`
-  })
+    const fit = () => {
+      el.style.height = '0px'
+      el.style.height = `${el.scrollHeight}px`
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [value])
   return (
     <textarea
       ref={ref}

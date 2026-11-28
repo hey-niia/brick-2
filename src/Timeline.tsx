@@ -48,6 +48,8 @@ type Props = {
   settings: Settings
   /** changes when the look or its fonts change, so the canvas redraws */
   look?: string
+  /** hidden under the checklist or the life grid: skip drawing until it's back */
+  asleep?: boolean
   bottomPad: number
   onLanes(lanes: Lane[]): void
   onInfo(info: Info): void
@@ -116,10 +118,12 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
 
   // --- derived data, rebuilt only when the bricks change -------------------
 
+  // which lanes exist: only the goal ids matter, not their colours (a new look shouldn't recount every brick)
+  const goalIds = props.goals.map((g) => g.id).join('|')
   const laneOf = useMemo(() => {
     const ids = new Set(props.goals.map((g) => g.id))
     return (b: Brick) => (b.goalId && ids.has(b.goalId) ? b.goalId : 'other')
-  }, [props.goals])
+  }, [goalIds])
 
   const byDay = useMemo(() => {
     const m = new Map<number, Brick[]>()
@@ -196,7 +200,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
       if (Date.now() > flashes.current.until) flashes.current = null
       again = true
     }
-    draw()
+    if (!live.current.asleep) draw()
     if (again) request()
   }
 
@@ -280,7 +284,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(request, [props.chapters, props.planned, props.bricks, props.goals, props.settings, props.bottomPad, props.look, props.marker])
+  useEffect(request, [props.chapters, props.planned, props.bricks, props.goals, props.settings, props.bottomPad, props.look, props.marker, props.asleep])
 
   // --- input ---------------------------------------------------------------
 

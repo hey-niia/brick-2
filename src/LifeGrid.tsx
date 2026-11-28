@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Brick, Chapter, Goal, Settings } from './types'
 import { AHEAD, BADGE, BG, badgeOf, fw, CORNER, FAINT, INK, LINE_STRONG, LIVED, MUTED, NUM, SANS, TODAY, alpha, drawPaper, readableInk } from './palette'
 import { DAY, birthTime, chapterLabel, chapterSpan } from './time'
@@ -90,9 +90,11 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
   const pinch = useRef(1)
   const spring = useRef<{ raf: number; timer: number }>({ raf: 0, timer: 0 })
 
-  useEffect(() => {
+  // measured before the first paint, so the grid doesn't open at one size and jump to another
+  useLayoutEffect(() => {
     const el = head.current
     if (!el) return
+    setHeadH(el.getBoundingClientRect().height)
     const ro = new ResizeObserver(() => setHeadH(el.getBoundingClientRect().height))
     ro.observe(el)
     return () => ro.disconnect()
