@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Brick, Chapter, Goal, Settings } from './types'
-import { AHEAD, BADGE, BG, badgeOf, fw, CORNER, FAINT, INK, LINE_STRONG, LIVED, MUTED, NUM, SANS, TODAY, alpha, drawPaper, readableInk } from './palette'
+import { AHEAD, BADGE, BG, badgeOf, fw, CORNER, FAINT, INK, LIVED, MUTED, NUM, SANS, TODAY, alpha, drawPaper, readableInk } from './palette'
 import { DAY, birthTime, chapterLabel, chapterSpan } from './time'
 import { drawSky } from './sky'
 import { HEADER_H } from './Timeline'
@@ -343,10 +343,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
         if (i > nowIdx) {
           ctx.globalAlpha = fade
           ctx.fillStyle = chapter ? alpha(chapter.c.color, 0.3) : AHEAD
-          ctx.fill()
-          ctx.strokeStyle = LINE_STRONG
-          ctx.lineWidth = 0.75
-          ctx.stroke()
+          ctx.fill() // no outline: the weeks ahead are just soft squares
           ctx.globalAlpha = 1
           continue
         }
