@@ -11,6 +11,8 @@ type Props = {
   onAdd(goalId: string, title: string): void
   onToggle(id: string): void
   onEdit(id: string, title: string): void
+  /** Enter in the middle of a step: split it there; returns the new step's id. */
+  onSplit(id: string, before: string, after: string): string
   onDrop(id: string): void
   onRetime(id: string, at: number): void
   onMove(id: string, goalId: string, index: number): void
@@ -44,7 +46,7 @@ function columnAt(x: number, y: number, skip?: string | null): Over {
   return null
 }
 
-export function Checklist({ showDates, goals, tasks, bottomPad, onAdd, onToggle, onEdit, onDrop, onRetime, onMove, onRename, onAddLoose, onPlace, onDue, onDeadline, focus, onFocused }: Props) {
+export function Checklist({ showDates, goals, tasks, bottomPad, onAdd, onToggle, onEdit, onSplit, onDrop, onRetime, onMove, onRename, onAddLoose, onPlace, onDue, onDeadline, focus, onFocused }: Props) {
   const board = useRef<HTMLDivElement>(null)
   const [fresh, setFresh] = useState<string | null>(null)
   const at = (e: { clientX: number; clientY: number }) => {
@@ -111,7 +113,7 @@ export function Checklist({ showDates, goals, tasks, bottomPad, onAdd, onToggle,
       >
       <div className="checklist-cols">
         {goals.map((g) => (
-          <Column key={g.id} goal={g} tasks={tasks.filter((t) => t.goalId === g.id)} onAdd={onAdd} onToggle={onToggle} onEdit={onEdit} onDrop={onDrop} onRetime={onRetime} onRename={onRename} onDue={onDue} onDeadline={onDeadline} dnd={dnd} lit={lit === g.id} />
+          <Column key={g.id} goal={g} tasks={tasks.filter((t) => t.goalId === g.id)} onAdd={onAdd} onToggle={onToggle} onEdit={onEdit} onSplit={onSplit} onDrop={onDrop} onRetime={onRetime} onRename={onRename} onDue={onDue} onDeadline={onDeadline} dnd={dnd} lit={lit === g.id} />
         ))}
       </div>
       {loose.map((t) => (
@@ -292,7 +294,7 @@ function Loose({ task: t, autoFocus, onToggle, onEdit, onDrop, onRetime, onLand,
 
 type Dnd = { dragging: string | null; over: Over; setOver(o: Over): void; start(id: string): void; end(): void; drop(): void }
 
-function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRename, onDue, onDeadline, dnd, lit }: { goal: Goal; tasks: Task[]; dnd: Dnd; lit: boolean } & Omit<Props, 'goals' | 'tasks' | 'bottomPad' | 'onMove' | 'focus' | 'onFocused' | 'onAddLoose' | 'onPlace'>) {
+function Column({ goal, tasks, onAdd, onToggle, onEdit, onSplit, onDrop, onRetime, onRename, onDue, onDeadline, dnd, lit }: { goal: Goal; tasks: Task[]; dnd: Dnd; lit: boolean } & Omit<Props, 'goals' | 'tasks' | 'bottomPad' | 'onMove' | 'focus' | 'onFocused' | 'onAddLoose' | 'onPlace'>) {
   const [naming, setNaming] = useState<string | null>(null)
   const rename = () => { const t = naming?.trim(); if (t && t !== goal.title) onRename(goal.id, t); setNaming(null) }
   const [armed, setArmed] = useState<string | null>(null)
@@ -370,7 +372,26 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRena
               <svg width="9" height="14" viewBox="0 0 9 14" fill="currentColor"><circle cx="2.2" cy="2.5" r="1.3" /><circle cx="6.8" cy="2.5" r="1.3" /><circle cx="2.2" cy="7" r="1.3" /><circle cx="6.8" cy="7" r="1.3" /><circle cx="2.2" cy="11.5" r="1.3" /><circle cx="6.8" cy="11.5" r="1.3" /></svg>
             </span>
             <button className="cl-box" onClick={() => onToggle(t.id)} aria-label={`Done: ${t.title}`} />
-            <Grow className="cl-title" value={t.title} onChange={(v) => onEdit(t.id, v)} onEnter={() => next.current?.focus()} />
+            <Grow
+              className="cl-title"
+              value={t.title}
+              onChange={(v) => onEdit(t.id, v)}
+              onEnter={(el) => {
+                // Enter in the middle of the text splits the step there: what's
+                // right of the caret drops into a new step just below. At the end
+                // (or start) it moves on to "Add a step", as before.
+                const at = el.selectionStart ?? el.value.length
+                const before = el.value.slice(0, at).trimEnd()
+                const after = el.value.slice(at).trimStart()
+                if (!before || !after || el.selectionEnd !== at) return next.current?.focus()
+                const nid = onSplit(t.id, before, after)
+                requestAnimationFrame(() => {
+                  const box = document.querySelector<HTMLTextAreaElement>(`[data-step="${nid}"] textarea`)
+                  box?.focus()
+                  box?.setSelectionRange(0, 0)
+                })
+              }}
+            />
             <Due due={t.due} onChange={(d) => onDue(t.id, d)} label={t.title} />
             <button className="cl-x" onClick={() => onDrop(t.id)} aria-label={`Remove ${t.title}`}>✕</button>
           </li>

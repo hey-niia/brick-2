@@ -232,6 +232,20 @@ export function useStore() {
       const t: Task = { id: uid(), goalId, title, createdAt: Date.now(), ...(due ? { due } : {}) }
       setState((s) => ({ ...s, tasks: [...s.tasks, t] }))
     },
+    /** Split a step in two at the caret: it keeps the text before, a new step
+     * right under it (same goal) gets the text after. Returns the new id. */
+    splitTask(id: string, before: string, after: string): string {
+      const nid = uid()
+      setState((s) => {
+        const i = s.tasks.findIndex((t) => t.id === id)
+        if (i < 0) return s
+        const t = s.tasks[i]
+        const tasks = s.tasks.map((x) => (x.id === id ? { ...x, title: before } : x))
+        tasks.splice(i + 1, 0, { id: nid, goalId: t.goalId, title: after, createdAt: Date.now() })
+        return { ...s, tasks }
+      })
+      return nid
+    },
     editTask(id: string, title: string) {
       setState((s) => ({ ...s, tasks: s.tasks.map((t) => (t.id === id ? { ...t, title } : t)) }))
     },

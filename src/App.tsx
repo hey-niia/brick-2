@@ -378,6 +378,7 @@ export default function App() {
           bottomPad={24}
           onAdd={act.addTask}
           onEdit={act.editTask}
+          onSplit={act.splitTask}
           onDrop={act.dropTask}
           onRetime={act.retimeTask}
           onMove={act.moveTask}
