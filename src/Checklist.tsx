@@ -376,14 +376,17 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onSplit, onDrop, onRetim
               className="cl-title"
               value={t.title}
               onChange={(v) => onEdit(t.id, v)}
+              // a step left empty (e.g. made with Enter, then nothing typed) goes away
+              onBlur={() => { if (!t.title.trim()) onDrop(t.id) }}
               onEnter={(el) => {
-                // Enter in the middle of the text splits the step there: what's
-                // right of the caret drops into a new step just below. At the end
-                // (or start) it moves on to "Add a step", as before.
+                // Enter splits the step at the caret: what's right of it drops
+                // into a new step just below (at the end, that's a new empty
+                // step right under this one). At the very start it moves on to
+                // "Add a step", as before.
                 const at = el.selectionStart ?? el.value.length
                 const before = el.value.slice(0, at).trimEnd()
                 const after = el.value.slice(at).trimStart()
-                if (!before || !after || el.selectionEnd !== at) return next.current?.focus()
+                if (!before || el.selectionEnd !== at) return next.current?.focus()
                 const nid = onSplit(t.id, before, after)
                 requestAnimationFrame(() => {
                   const box = document.querySelector<HTMLTextAreaElement>(`[data-step="${nid}"] textarea`)
