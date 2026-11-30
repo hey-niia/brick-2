@@ -193,6 +193,7 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRena
   const [armed, setArmed] = useState<string | null>(null)
   const list = useRef<HTMLUListElement>(null)
   const [draft, setDraft] = useState('')
+  const next = useRef<HTMLTextAreaElement>(null)
   const open = tasks.filter((t) => !t.done)
   // what you finished today stays to be enjoyed; tomorrow only what's left to do remains
   const today = startOfDay(Date.now())
@@ -263,14 +264,14 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRena
               <svg width="9" height="14" viewBox="0 0 9 14" fill="currentColor"><circle cx="2.2" cy="2.5" r="1.3" /><circle cx="6.8" cy="2.5" r="1.3" /><circle cx="2.2" cy="7" r="1.3" /><circle cx="6.8" cy="7" r="1.3" /><circle cx="2.2" cy="11.5" r="1.3" /><circle cx="6.8" cy="11.5" r="1.3" /></svg>
             </span>
             <button className="cl-box" onClick={() => onToggle(t.id)} aria-label={`Done: ${t.title}`} />
-            <Grow className="cl-title" value={t.title} onChange={(v) => onEdit(t.id, v)} onEnter={(el) => el.blur()} />
+            <Grow className="cl-title" value={t.title} onChange={(v) => onEdit(t.id, v)} onEnter={() => next.current?.focus()} />
             <Due due={t.due} onChange={(d) => onDue(t.id, d)} label={t.title} />
             <button className="cl-x" onClick={() => onDrop(t.id)} aria-label={`Remove ${t.title}`}>✕</button>
           </li>
         ))}
         <li className={`cl-item cl-new ${here >= 0 && here >= slot(shown.length) ? 'drop-before' : ''}`}>
           <span className="cl-plus">+</span>
-          <Grow className="cl-title" value={draft} placeholder="Add a step" onChange={setDraft} onEnter={add} onBlur={add} />
+          <Grow className="cl-title" value={draft} placeholder="Add a step" inputRef={next} onChange={setDraft} onEnter={add} onBlur={add} />
         </li>
         {done.map((t) => (
           <li key={t.id} className="cl-item cl-done">
@@ -308,10 +309,12 @@ export function When({ at, onChange, label, future = false }: { at: number; onCh
 }
 
 /** A text box that wraps onto as many lines as it needs. Enter doesn't add a line; it hands over to onEnter. */
-function Grow({ value, onChange, onEnter, onBlur, placeholder, className, autoFocus }: {
+function Grow({ value, onChange, onEnter, onBlur, placeholder, className, autoFocus, inputRef }: {
   value: string; onChange(v: string): void; onEnter?(el: HTMLTextAreaElement): void; onBlur?(): void; placeholder?: string; className?: string; autoFocus?: boolean
+  inputRef?: React.RefObject<HTMLTextAreaElement>
 }) {
-  const ref = useRef<HTMLTextAreaElement>(null)
+  const own = useRef<HTMLTextAreaElement>(null)
+  const ref = inputRef ?? own
   // fit the height to the text: when the text changes or the window does, not on every render
   // (measuring forces a layout, and there's one of these per step)
   useLayoutEffect(() => {
