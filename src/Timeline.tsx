@@ -972,7 +972,8 @@ function drawHeader(
 
 function titleFor(t: number, ppd: number, birth: number | null): string {
   const d = new Date(t)
-  if (ppd >= 12) return `${d.toLocaleDateString('en-US', { month: 'long' })} ’${String(d.getFullYear()).slice(2)}`
+  // on a phone the header shares its row with the view switch, so the month is shortened: Dec ’26
+  if (ppd >= 12) return `${d.toLocaleDateString('en-US', { month: window.innerWidth < 600 ? 'short' : 'long' })} ’${String(d.getFullYear()).slice(2)}`
   if (ppd >= 0.45) return String(d.getFullYear())
   if (birth) {
     const age = Math.floor((Date.now() - birth) / (YEAR_DAYS * DAY))
