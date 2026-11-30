@@ -378,6 +378,21 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onSplit, onDrop, onRetim
               onChange={(v) => onEdit(t.id, v)}
               // a step left empty (e.g. made with Enter, then nothing typed) goes away
               onBlur={() => { if (!t.title.trim()) onDrop(t.id) }}
+              // Backspace at the start: back to the step above, caret at its end.
+              // An empty step goes away; one with text joins onto the step above.
+              onBackAtStart={() => {
+                const prev = shown[i - 1]
+                if (!prev) return
+                const joinAt = prev.title.length
+                const rest = t.title.trim()
+                if (rest) onEdit(prev.id, prev.title ? `${prev.title} ${rest}` : rest)
+                onDrop(t.id)
+                setTimeout(() => {
+                  const box = document.querySelector<HTMLTextAreaElement>(`[data-step="${prev.id}"] textarea`)
+                  box?.focus()
+                  box?.setSelectionRange(joinAt, joinAt)
+                }, 0)
+              }}
               onEnter={(el) => {
                 // Enter splits the step at the caret: what's right of it drops
                 // into a new step just below (at the end, that's a new empty
@@ -439,8 +454,10 @@ export function When({ at, onChange, label, future = false }: { at: number; onCh
 }
 
 /** A text box that wraps onto as many lines as it needs. Enter doesn't add a line; it hands over to onEnter. */
-function Grow({ value, onChange, onEnter, onBlur, placeholder, className, autoFocus, inputRef }: {
+function Grow({ value, onChange, onEnter, onBackAtStart, onBlur, placeholder, className, autoFocus, inputRef }: {
   value: string; onChange(v: string): void; onEnter?(el: HTMLTextAreaElement): void; onBlur?(): void; placeholder?: string; className?: string; autoFocus?: boolean
+  /** Backspace with the caret at the very start (nothing selected). */
+  onBackAtStart?(el: HTMLTextAreaElement): void
   inputRef?: React.RefObject<HTMLTextAreaElement>
 }) {
   const own = useRef<HTMLTextAreaElement>(null)
@@ -467,7 +484,14 @@ function Grow({ value, onChange, onEnter, onBlur, placeholder, className, autoFo
       placeholder={placeholder}
       autoFocus={autoFocus}
       onChange={(e) => onChange(e.target.value.replace(/\n/g, ' '))}
-      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onEnter?.(e.currentTarget) } }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') { e.preventDefault(); onEnter?.(e.currentTarget) }
+        const el = e.currentTarget
+        if (e.key === 'Backspace' && onBackAtStart && el.selectionStart === 0 && el.selectionEnd === 0) {
+          e.preventDefault()
+          onBackAtStart(el)
+        }
+      }}
       onBlur={onBlur}
     />
   )
