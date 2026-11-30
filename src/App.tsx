@@ -255,7 +255,7 @@ export default function App() {
         </div>
         {view === 'calendar' ? (
           <div className="title">
-            <h1>{mode === 'life' ? (narrow ? 'Your life' : 'Your life in weeks') : info.title}</h1>
+            <h1>{mode === 'life' ? (narrow ? 'Life' : 'Your life in weeks') : info.title}</h1>
             <span className="scale">{mode === 'life' ? 'one column per year' : info.scale}</span>
           </div>
         ) : <span className="title-gap" />}
