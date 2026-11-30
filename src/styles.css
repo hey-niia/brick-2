@@ -526,6 +526,10 @@ button { cursor: pointer; }
 .cl-item:hover .cl-grip { opacity: 1; }
 .cl-grip:active { cursor: grabbing; }
 .cl-item.carried { opacity: 0.35; }
+/* a step held by a finger: it lifts off and follows the finger */
+[data-step] { -webkit-touch-callout: none; }
+.cl-ghost { position: fixed; z-index: 60; display: flex; align-items: flex-start; gap: 10px; padding: 8px 14px; box-sizing: border-box; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 14px 30px rgba(30, 30, 20, 0.18); pointer-events: none; transform: scale(1.03); --c: var(--muted); }
+.cl-ghost .cl-title { font-size: inherit; line-height: 1.4; }
 .cl-item.drop-before::before { content: ''; position: absolute; left: 14px; right: 14px; top: -1px; height: 2px; border-radius: 2px; background: var(--c); }
 .cl-col.drop-target { box-shadow: 0 0 0 1.5px var(--c), 0 10px 24px rgba(30, 30, 20, 0.06); }
 

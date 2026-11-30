@@ -76,6 +76,18 @@ export function Checklist({ showDates, goals, tasks, bottomPad, onAdd, onToggle,
     end: () => { setDragging(null); setOver(null) },
     drop: () => { if (dragging && over) onMove(dragging, over.goalId, over.index); setDragging(null); setOver(null) },
   }
+  const ghost = useTouchCarry(board, {
+    start: (id) => { setDragging(id); setOver(null) },
+    move: (id, x, y) => setOver(columnAt(x, y, id)),
+    // let go on (or right by) a goal's column: it joins that goal; anywhere else: it stays loose there
+    land: ({ id, x, y, dx, dy }) => {
+      const col = columnAt(x, y, id)
+      if (col) onMove(id, col.goalId, col.index)
+      else onPlace(id, at({ clientX: x - dx + 30, clientY: y - dy + 14 })) // where the lifted card's corner is
+      setDragging(null); setOver(null)
+    },
+    cancel: () => { setDragging(null); setOver(null) },
+  })
   return (
     <div className={`checklist ${showDates ? "show-dates" : ""}`} style={{ paddingBottom: bottomPad }}>
       <div
@@ -123,8 +135,99 @@ export function Checklist({ showDates, goals, tasks, bottomPad, onAdd, onToggle,
         />
       ))}
       </div>
+      {ghost && (
+        <div className="cl-ghost" style={{ left: ghost.x - ghost.dx, top: ghost.y - ghost.dy, width: ghost.w }} aria-hidden>
+          <span className="cl-box" />
+          <span className="cl-title">{ghost.title}</span>
+        </div>
+      )}
     </div>
   )
+}
+
+type Ghost = { id: string; title: string; x: number; y: number; dx: number; dy: number; w: number }
+
+/**
+ * On a touch screen a step is carried by holding a finger on it anywhere (not only the grip):
+ * hold still for a moment, then move. Moving straight away still scrolls the page as usual.
+ * Near the top or bottom of the screen the list scrolls along, so a step can reach any goal.
+ */
+function useTouchCarry(board: React.RefObject<HTMLDivElement>, on: {
+  start(id: string): void; move(id: string, x: number, y: number): void; land(g: Ghost): void; cancel(): void
+}) {
+  const [ghost, setGhost] = useState<Ghost | null>(null)
+  const live = useRef(on)
+  live.current = on
+  useEffect(() => {
+    const el = board.current
+    if (!el) return
+    const scroller = el.closest<HTMLElement>('.checklist') ?? el
+    let timer = 0
+    let frame = 0
+    let from: { x: number; y: number } | null = null
+    let carry: Ghost | null = null
+    const stop = () => { clearTimeout(timer); cancelAnimationFrame(frame); from = null }
+    // while a step is held near an edge, keep scrolling, a little faster the closer it is
+    const edge = () => {
+      if (!carry) return
+      const top = 90, bottom = window.innerHeight - 140
+      const v = carry.y < top ? -(top - carry.y) / 4 : carry.y > bottom ? (carry.y - bottom) / 4 : 0
+      if (v) { scroller.scrollTop += Math.max(-18, Math.min(18, v)); live.current.move(carry.id, carry.x, carry.y) }
+      frame = requestAnimationFrame(edge)
+    }
+    const down = (e: TouchEvent) => {
+      stop()
+      if (e.touches.length !== 1) return
+      const target = e.target as HTMLElement
+      if (target.closest('button, select, input, .cl-due-pick')) return
+      const row = target.closest<HTMLElement>('[data-step]')
+      if (!row) return
+      const t = e.touches[0]
+      from = { x: t.clientX, y: t.clientY }
+      timer = window.setTimeout(() => {
+        if (!from) return
+        const r = row.getBoundingClientRect()
+        carry = { id: row.dataset.step!, title: row.querySelector('textarea')?.value ?? row.textContent ?? '', x: from.x, y: from.y, dx: from.x - r.left, dy: from.y - r.top, w: r.width }
+        ;(document.activeElement as HTMLElement | null)?.blur?.()
+        window.getSelection()?.removeAllRanges()
+        navigator.vibrate?.(10)
+        setGhost(carry)
+        live.current.start(carry.id)
+        frame = requestAnimationFrame(edge)
+      }, 380)
+    }
+    const move = (e: TouchEvent) => {
+      const t = e.touches[0]
+      if (carry) {
+        e.preventDefault() // the finger carries the step now, not the page
+        carry = { ...carry, x: t.clientX, y: t.clientY }
+        setGhost(carry)
+        live.current.move(carry.id, carry.x, carry.y)
+      } else if (from && Math.hypot(t.clientX - from.x, t.clientY - from.y) > 8) stop() // it's a scroll
+    }
+    const up = (e: TouchEvent) => {
+      stop()
+      if (!carry) return
+      e.preventDefault() // no tap, focus or tick after letting go of a carried step
+      const c = carry
+      carry = null
+      setGhost(null)
+      if (e.type === 'touchcancel') live.current.cancel()
+      else live.current.land(c)
+    }
+    el.addEventListener('touchstart', down, { passive: true })
+    el.addEventListener('touchmove', move, { passive: false })
+    el.addEventListener('touchend', up, { passive: false })
+    el.addEventListener('touchcancel', up, { passive: false })
+    return () => {
+      stop()
+      el.removeEventListener('touchstart', down)
+      el.removeEventListener('touchmove', move)
+      el.removeEventListener('touchend', up)
+      el.removeEventListener('touchcancel', up)
+    }
+  }, [board])
+  return ghost
 }
 
 /** A loose thought on the paper: tick it, write it, or carry it by its handle, onto a goal or anywhere. */
@@ -144,12 +247,14 @@ function Loose({ task: t, autoFocus, onToggle, onEdit, onDrop, onRetime, onLand,
   return (
     <div
       className={`loose ${t.done ? 'cl-done' : ''} ${drag ? 'carried-loose' : ''} ${!t.done && !t.title ? 'blank' : ''}`}
+      data-step={t.done ? undefined : t.id}
       style={{ left: pos.x, top: pos.y }}
     >
       <span
         className="cl-grip"
         title="Drag onto a goal, or anywhere"
         onPointerDown={(e) => {
+          if (e.pointerType === 'touch') return // on a touch screen: hold the step anywhere (useTouchCarry)
           e.preventDefault()
           try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* not a live pointer */ }
           setDrag({ dx: e.clientX - t.pos!.x, dy: e.clientY - t.pos!.y, x: t.pos!.x, y: t.pos!.y })
@@ -255,12 +360,13 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onDrop, onRetime, onRena
           <li
             key={t.id}
             data-open={t.id}
+            data-step={t.id}
             className={`cl-item ${dnd.dragging === t.id ? 'carried' : ''} ${dnd.dragging !== t.id && here === slot(i) ? 'drop-before' : ''}`}
             draggable={armed === t.id}
             onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.title); dnd.start(t.id) }}
             onDragEnd={() => { setArmed(null); dnd.end() }}
           >
-            <span className="cl-grip" title="Drag to reorder or move" onPointerDown={() => setArmed(t.id)} onPointerUp={() => setArmed(null)} aria-hidden>
+            <span className="cl-grip" title="Drag to reorder or move" onPointerDown={(e) => { if (e.pointerType !== 'touch') setArmed(t.id) }} onPointerUp={() => setArmed(null)} aria-hidden>
               <svg width="9" height="14" viewBox="0 0 9 14" fill="currentColor"><circle cx="2.2" cy="2.5" r="1.3" /><circle cx="6.8" cy="2.5" r="1.3" /><circle cx="2.2" cy="7" r="1.3" /><circle cx="6.8" cy="7" r="1.3" /><circle cx="2.2" cy="11.5" r="1.3" /><circle cx="6.8" cy="11.5" r="1.3" /></svg>
             </span>
             <button className="cl-box" onClick={() => onToggle(t.id)} aria-label={`Done: ${t.title}`} />
