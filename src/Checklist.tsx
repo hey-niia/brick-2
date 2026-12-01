@@ -4,6 +4,16 @@ import { BADGE, badgeOf, readableInk } from './palette'
 import { startOfDay } from './time'
 import { DatePicker } from './DatePicker'
 
+/** A column's open steps as shown: today's first, then the rest by date, then the undated ones in your own order. */
+export function sortSteps(open: Task[], now = Date.now()): Task[] {
+  const today = startOfDay(now)
+  const group = (t: Task) => (!t.due ? 2 : startOfDay(t.due) === today ? 0 : 1)
+  return open
+    .map((t, i) => ({ t, i }))
+    .sort((a, b) => group(a.t) - group(b.t) || (group(a.t) === 1 ? a.t.due! - b.t.due! : 0) || a.i - b.i)
+    .map((x) => x.t)
+}
+
 type Props = {
   goals: Goal[]
   tasks: Task[]
@@ -46,7 +56,7 @@ function columnAt(x: number, y: number, skip?: string | null): Over {
   return null
 }
 
-export function Checklist({ showDates, goals, tasks, bottomPad, onAdd, onToggle, onEdit, onSplit, onDrop, onRetime, onMove, onRename, onAddLoose, onPlace, onDue, onDeadline, focus, onFocused }: Props) {
+export function Checklist({ showDates, goals, tasks, bottomPad, onAdd, onToggle, onEdit, onSplit, onDrop, onRetime, onMove: onMoveStored, onRename, onAddLoose, onPlace, onDue, onDeadline, focus, onFocused }: Props) {
   const board = useRef<HTMLDivElement>(null)
   const [fresh, setFresh] = useState<string | null>(null)
   const at = (e: { clientX: number; clientY: number }) => {
@@ -70,6 +80,12 @@ export function Checklist({ showDates, goals, tasks, bottomPad, onAdd, onToggle,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus])
   // drag and drop: the step being carried, and where it would land
+  // drop positions count the steps as shown (sorted); the store keeps its own order
+  const onMove = (id: string, goalId: string, index: number) => {
+    const open = tasks.filter((t) => t.goalId === goalId && !t.done && t.id !== id)
+    const shown = sortSteps(open)
+    onMoveStored(id, goalId, index >= shown.length ? open.length : open.indexOf(shown[index]))
+  }
   const [dragging, setDragging] = useState<string | null>(null)
   const [over, setOver] = useState<Over>(null)
   const dnd = {
@@ -318,7 +334,7 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onSplit, onDrop, onRetim
   }
   const here = dnd.over?.goalId === goal.id ? dnd.over.index : -1
   // keep the carried step in place (browsers drop the drag if its element vanishes); count positions without it
-  const shown = open
+  const shown = sortSteps(open)
   const slot = (i: number) => shown.slice(0, i).filter((t) => t.id !== dnd.dragging).length
   return (
     <section
