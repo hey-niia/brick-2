@@ -829,3 +829,10 @@ button:focus:not(:focus-visible) { outline: none; }
 /* the picked colour stands out; the others step back until hovered */
 .sheet .swatches button:not(.on) { opacity: 0.45; transition: opacity .12s; }
 .sheet .swatches button:not(.on):hover, .sheet .swatches button:not(.on):focus-visible { opacity: 1; }
+
+/* phones: more room between the Checklist | Calendar switch and the dates under it
+   (the gap was about 7px; the calendar and the life grid start 12px lower) */
+@media (max-width: 600px) {
+  .timeline { top: 12px; height: calc(100% - 12px); }
+  .life { top: 12px; box-shadow: 0 -12px 0 var(--bg); }
+}
