@@ -824,3 +824,7 @@ button:focus:not(:focus-visible) { outline: none; }
    (light on dark fills, dark on light ones), so it reads on every look */
 .cl-head .cl-deadline .dp-value:not(.dp-empty),
 .cl-head .cl-deadline .dp-value[aria-expanded="true"] { color: inherit; background: color-mix(in srgb, currentColor 12%, transparent); }
+
+/* the picked colour stands out; the others step back until hovered */
+.sheet .swatches button:not(.on) { opacity: 0.45; transition: opacity .12s; }
+.sheet .swatches button:not(.on):hover, .sheet .swatches button:not(.on):focus-visible { opacity: 1; }
