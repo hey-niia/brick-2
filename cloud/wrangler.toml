@@ -1,0 +1,29 @@
+# Brick online, on Cloudflare. Build first (npm run build), then:
+#   npm run cloud:deploy
+name = "brick"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+# the built app; the Worker only runs for /api, everything else is served as is
+[assets]
+directory = "../dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "brick"
+database_id = "164b4ef5-66b6-4464-ac7a-a588b5d34421"
+migrations_dir = "migrations"
+
+# The login (Cloudflare Access) in front of the site. Until both are filled in,
+# the Worker refuses every /api call.
+#   ACCESS_TEAM  your team's domain, e.g. "yourteam.cloudflareaccess.com"
+#   ACCESS_AUD   the Application Audience (AUD) tag Access shows for this app
+# The Claude key is a secret, never written here:
+#   npx wrangler secret put ANTHROPIC_API_KEY -c cloud/wrangler.toml
+[vars]
+ACCESS_TEAM = ""
+ACCESS_AUD = ""

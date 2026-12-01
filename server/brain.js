@@ -6,13 +6,19 @@
  */
 import Anthropic from '@anthropic-ai/sdk'
 
-const key = process.env.ANTHROPIC_API_KEY
-const usable = key && key.startsWith('sk-ant-') && key.length > 24
-const client = usable ? new Anthropic({ apiKey: key }) : null
+// made on first use, not on load: online the key only arrives with the first request
+let made = null
+function claude() {
+  const key = process.env.ANTHROPIC_API_KEY
+  const usable = key && key.startsWith('sk-ant-') && key.length > 24
+  if (!usable) return null
+  if (made?.key !== key) made = { key, client: new Anthropic({ apiKey: key }) }
+  return made.client
+}
 const MODEL = 'claude-opus-5-5'
 
 async function askJSON({ system, user, maxTokens = 8000 }) {
-  const msg = await client.beta.messages.create({
+  const msg = await claude().beta.messages.create({
     model: MODEL,
     max_tokens: maxTokens,
     betas: ['server-side-fallback-2026-07-01'],
@@ -66,7 +72,7 @@ A note that is only a chapter has no bricks.
 Return ONLY: {"bricks":[{"goalId":...,"weight":...,"bit":"...","theme":...,"start":"...","minutes":...}],
 "chapters":[{"title":"...","note":...,"fromAge":...,"toAge":...,"from":...,"to":...}]}`
 
-export const health = async () => ({ status: 200, body: { ok: true, ai: Boolean(client) } })
+export const health = async () => ({ status: 200, body: { ok: true, ai: Boolean(claude()) } })
 
 const STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/
 
@@ -74,7 +80,7 @@ export async function log(body) {
   const { text, goals, now } = body ?? {}
   if (typeof text !== 'string' || !text.trim()) return { status: 400, body: { error: 'text required' } }
   if (typeof now !== 'string' || !STAMP.test(now)) return { status: 400, body: { error: 'now required' } }
-  if (!client) return { status: 503, body: { error: 'no ANTHROPIC_API_KEY' } }
+  if (!claude()) return { status: 503, body: { error: 'no ANTHROPIC_API_KEY' } }
 
   const ids = new Set((goals ?? []).map((g) => g.id))
   const list = (goals ?? []).map((g) => `- ${g.id} — ${g.title}`).join('\n') || '(no goals yet)'
