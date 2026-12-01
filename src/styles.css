@@ -873,3 +873,8 @@ button:focus:not(:focus-visible) { outline: none; }
 /* Save next to a renamed goal or chapter: as tall as the field, same roundness, even padding */
 .sheet .goal-line .save-small { align-self: stretch; display: inline-flex; align-items: center; justify-content: center; padding: 0 16px; border-radius: 16px; font-size: 13px; background: var(--soft); }
 .sheet .goal-line .save-small:hover { background: var(--soft-hover); }
+
+/* no browser-blue focus rings: keyboard focus gets a soft ring in the look's own faint ink,
+   and the scale / view switches show their picked state instead */
+:is(button, select, a):focus-visible { outline: 1.5px solid var(--faint); outline-offset: 1px; }
+.seg button:focus, .seg button:focus-visible, .today:focus, .today:focus-visible { outline: none; }
