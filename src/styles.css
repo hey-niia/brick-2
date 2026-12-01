@@ -772,6 +772,12 @@ button { cursor: pointer; }
 .sheet .field-row label { font-weight: 400; }
 .sheet .chapter-span { gap: 8px; }
 .sheet .chapter-span input { width: 86px; }
+/* the words in the years row sit on the inputs' middle line */
+.sheet .chapter-span .muted.small { margin: 0; line-height: 1; }
+.sheet .chapter-span .link { line-height: 1; font-size: 13px; }
+/* look cards: three goal-coloured bars, like the column heads */
+.sheet .look-blocks { gap: 4px; }
+.sheet .look-blocks i { width: 22px; height: 11px; }
 .sheet .toggle-row.prominent { padding: 6px 2px; margin: 0 0 6px; font-size: 14px; }
 
 /* actions: full-width soft pills, like "Reset all" */

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Chapter, Goal, State } from './types'
-import { BADGE, CHAPTER_COLORS, GOAL_COLORS, HATCH, PICKABLE, THEMES, badgeOf, THEME_KEYS, baseIn, readableInk, surface, themed } from './palette'
+import { BADGE, CHAPTER_COLORS, GOAL_COLORS, HATCH, PICKABLE, THEMES, badgeOf, THEME_KEYS, baseIn, inLook, readableInk, surface, themed } from './palette'
 import { uid, useStore } from './store'
 
 type Actions = ReturnType<typeof useStore>[1]
@@ -119,7 +119,11 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
                 aria-label={t.name}
                 title={t.name}
               >
-                <span className="look-blocks">{t.goals.slice(0, 4).map((c) => <i key={c} style={{ background: c, borderRadius: 3 * t.corner }} />)}</span>
+                {/* your goals' own colours in that look (the open look shows its current shades) */}
+                <span className="look-blocks">{(state.goals.length
+                  ? state.goals.slice(0, 3).map((g) => (k === look ? themed(baseIn(g, k)) : inLook(baseIn(g, k), t)))
+                  : t.goals.slice(0, 3)
+                ).map((c, i) => <i key={i} style={{ background: c, borderRadius: 3 * t.corner }} />)}</span>
               </button>
             )
           })}

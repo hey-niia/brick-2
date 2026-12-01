@@ -339,6 +339,17 @@ export function themed(hex: string): string {
   return hex
 }
 
+/** A stored (Paper) goal or chapter colour, as it shows in a given look (not only the current one). */
+export function inLook(hex: string, t: Theme): string {
+  if (hex === HATCH) return t.hatch ?? t.lived
+  const up = hex.toUpperCase()
+  const g = GOAL_COLORS.findIndex((c) => c === up)
+  if (g >= 0) return t.goals[g] ?? hex
+  const c = CHAPTER_COLORS.findIndex((x) => x === up)
+  if (c >= 0) return t.chapters[c] ?? hex
+  return hex
+}
+
 /** The base colour an item wears in a look: its own pick for that look, else its default. */
 export function baseIn(item: { color: string; looks?: Record<string, string> }, look: string): string {
   return item.looks?.[look] ?? item.color
