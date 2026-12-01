@@ -313,8 +313,11 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
       const yr = born + row
       if (row !== 0 && (yr % every !== 0 || row * cw < 46)) continue // born gets a label; nothing crowds it
       ctx.globalAlpha = fade
-      ctx.font = `${fw(yr % 10 === 0 ? 600 : 400)} 13px ${NUM}`
-      ctx.fillStyle = yr % 10 === 0 ? INK : MUTED
+      // decades stand out only among single years; when every label is a
+      // decade (narrow screens), they all match the birth year's quiet grey
+      const strong = every < 10 && yr % 10 === 0
+      ctx.font = `${fw(strong ? 600 : 400)} 13px ${NUM}`
+      ctx.fillStyle = strong ? INK : MUTED
       ctx.fillText(String(yr), ageX(row) + 1, 62)
       ctx.font = `${fw(400)} 11px ${NUM}`
       ctx.fillStyle = FAINT
