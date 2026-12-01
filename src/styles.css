@@ -798,7 +798,8 @@ button { cursor: pointer; }
 /* colour picks: rounded squares with a hairline in a darker shade of their own colour */
 .sheet .swatches { flex-wrap: wrap; }
 .sheet .swatches button { width: 32px; height: 32px; border-radius: 9px; border: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14); }
-.sheet .swatches button.on { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 45%, transparent); }
+/* the picked colour wears the same outline as the picked look */
+.sheet .swatches button.on { box-shadow: inset 0 0 0 1.5px var(--faint); }
 .sheet .trash { border-radius: 999px; }
 
 .sheet h2 { color: var(--ink) !important; font-weight: 500 !important; }
