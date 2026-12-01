@@ -866,3 +866,10 @@ button:focus:not(:focus-visible) { outline: none; }
   .bottom.narrow .zoom .seg { flex: 1 1 auto; min-width: 0; display: flex; }
   .bottom.narrow .zoom .seg button { flex: 1 1 0; min-width: 0; padding-left: 4px !important; padding-right: 4px !important; }
 }
+
+/* Settings: the title and its × stay pinned at the top while the sheet scrolls */
+.sheet .sheet-head { position: sticky; top: -18px; z-index: 3; margin-top: -18px; padding-top: 18px; background: var(--paper); }
+
+/* Save next to a renamed goal or chapter: as tall as the field, same roundness, even padding */
+.sheet .goal-line .save-small { align-self: stretch; display: inline-flex; align-items: center; justify-content: center; padding: 0 16px; border-radius: 16px; font-size: 13px; background: var(--soft); }
+.sheet .goal-line .save-small:hover { background: var(--soft-hover); }

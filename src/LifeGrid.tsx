@@ -75,9 +75,10 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
   const canvas = useRef<HTMLCanvasElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const head = useRef<HTMLDivElement>(null)
-  // the window's size, read fresh on every render (the state only makes a resize re-render)
+  // the grid's own box, read fresh on every render (the state only makes a resize re-render);
+  // not the window's, since on phones the grid starts a little lower
   const [, setSize] = useState({ w: window.innerWidth, h: window.innerHeight })
-  const size = { w: window.innerWidth, h: window.innerHeight }
+  const size = box.current ? { w: box.current.clientWidth, h: box.current.clientHeight } : { w: window.innerWidth, h: window.innerHeight }
   const [headH, setHeadH] = useState(30) // the lived/ahead bar; measured once it renders
   const [focus, setFocus] = useState<string | null>(null)
   const [hover, setHover] = useState<{ row: number; col: number } | null>(null)
@@ -186,7 +187,7 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
   // fill down to just above the input; bottomPad already includes the input's own height
   // fill down to the lived/ahead bar, which sits just above the input
   // phones: the grid sits 12px lower and the bottom bar is two rows, so keep more room under lived/ahead
-  const below = size.w < 600 ? bottomPad + 6 : bottomPad - 22
+  const below = size.w < 600 ? bottomPad - 6 : bottomPad - 22
   const availH = Math.max(52 * 3, size.h - y0 - below - barsH - (headH + 10))
   const cw = size.w / years
   const ch = Math.min(26, availH / WEEKS)
