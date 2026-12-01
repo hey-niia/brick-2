@@ -8,11 +8,22 @@ import { DatePicker } from './DatePicker'
 export function sortSteps(open: Task[], now = Date.now()): Task[] {
   const today = startOfDay(now)
   const group = (t: Task) => (!t.due ? 2 : startOfDay(t.due) === today ? 0 : 1)
-  return open
+  const out = open
     .map((t, i) => ({ t, i }))
     .sort((a, b) => group(a.t) - group(b.t) || (group(a.t) === 1 ? a.t.due! - b.t.due! : 0) || a.i - b.i)
     .map((x) => x.t)
+  // a step made with Enter stays right under the one it came from until the page reloads
+  for (const [id, after] of anchors) {
+    const i = out.findIndex((t) => t.id === id)
+    if (i < 0 || !out.some((t) => t.id === after)) continue
+    const [t] = out.splice(i, 1)
+    out.splice(out.findIndex((x) => x.id === after) + 1, 0, t)
+  }
+  return out
 }
+
+/** new step → the step it was split from; lives only until the page reloads */
+const anchors = new Map<string, string>()
 
 type Props = {
   goals: Goal[]
@@ -82,6 +93,7 @@ export function Checklist({ showDates, goals, tasks, bottomPad, onAdd, onToggle,
   // drag and drop: the step being carried, and where it would land
   // drop positions count the steps as shown (sorted); the store keeps its own order
   const onMove = (id: string, goalId: string, index: number) => {
+    anchors.delete(id) // carried somewhere on purpose: it takes its sorted place from now on
     const open = tasks.filter((t) => t.goalId === goalId && !t.done && t.id !== id)
     const shown = sortSteps(open)
     onMoveStored(id, goalId, index >= shown.length ? open.length : open.indexOf(shown[index]))
@@ -419,6 +431,7 @@ function Column({ goal, tasks, onAdd, onToggle, onEdit, onSplit, onDrop, onRetim
                 const after = el.value.slice(at).trimStart()
                 if (!before || el.selectionEnd !== at) return next.current?.focus()
                 const nid = onSplit(t.id, before, after)
+                anchors.set(nid, t.id)
                 requestAnimationFrame(() => {
                   const box = document.querySelector<HTMLTextAreaElement>(`[data-step="${nid}"] textarea`)
                   box?.focus()
