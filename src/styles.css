@@ -846,3 +846,17 @@ button:focus:not(:focus-visible) { outline: none; }
 .toast .toast-move button.on { background: var(--bg); color: var(--ink); box-shadow: none; }
 .toast .toast-move button.on i { display: none; }
 .toast-move i { width: 8px; height: 8px; border-radius: 3px; display: block; }
+
+/* birthday: day, month and year as three plain pickers on one line */
+.field-row label.born { flex: 1 1 100%; }
+.field-row:has(.born) { flex-wrap: wrap; }
+.birth-picker { display: flex; gap: 8px; }
+.birth-picker select { appearance: none; -webkit-appearance: none; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 14px; color: var(--ink); background: var(--panel); font-weight: 400; min-width: 0; flex: 1; }
+.birth-picker select:nth-child(1) { flex: 0.7; }
+.birth-picker select:invalid, .birth-picker select:has(option[value=""]:checked) { color: var(--muted); }
+.sheet .birth-picker select { background: var(--soft); border: 0; border-radius: 14px; padding: 10px 14px; }
+
+/* phones: the lane tags start below the date row too (the canvas sits 12px lower) */
+@media (max-width: 600px) {
+  .lane-label { margin-top: 12px; }
+}

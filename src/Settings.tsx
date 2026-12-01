@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import type { Chapter, Goal, State } from './types'
 import { BADGE, CHAPTER_COLORS, GOAL_COLORS, HATCH, PICKABLE, THEMES, badgeOf, THEME_KEYS, baseIn, inLook, readableInk, surface, themed } from './palette'
 import { uid, useStore } from './store'
+import { BirthPicker } from './BirthPicker'
 
 type Actions = ReturnType<typeof useStore>[1]
 
@@ -207,9 +208,9 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
         <h2>Your life</h2>
         <p className="muted small">With a birthday, the Life view spans your whole life and marks your age on every year.</p>
         <div className="field-row">
-          <label>
+          <label className="born">
             Born
-            <input type="date" value={state.settings.birth ?? ''} onChange={(e) => act.settings({ birth: e.target.value || null })} />
+            <BirthPicker value={state.settings.birth} onChange={(v) => act.settings({ birth: v })} />
           </label>
           <label>
             Years to show

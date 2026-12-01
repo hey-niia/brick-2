@@ -4,6 +4,7 @@ import { AHEAD, BADGE, BG, badgeOf, fw, CORNER, FAINT, INK, LIVED, MUTED, NUM, S
 import { DAY, birthTime, chapterLabel, chapterSpan } from './time'
 import { drawSky } from './sky'
 import { HEADER_H } from './Timeline'
+import { BirthPicker } from './BirthPicker'
 
 /*
  * Your life in weeks, as one strip from edge to edge.
@@ -451,9 +452,9 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
           <h2>Your life in weeks</h2>
           <p className="muted small">Each column is a year of your life and each square is a week. To show how many are behind you and how many are left, Brick needs your birthday. It stays in this browser.</p>
           <div className="field-row">
-            <label>
+            <label className="born">
               Born
-              <input type="date" onChange={(e) => e.target.value && onBirth(e.target.value)} />
+              <BirthPicker value={null} onChange={(v) => v && onBirth(v)} />
             </label>
             <label>
               Years to show
