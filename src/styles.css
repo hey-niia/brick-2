@@ -819,3 +819,8 @@ button:focus:not(:focus-visible) { outline: none; }
 /* more air between the Settings sections */
 .sheet h2 { margin-top: 40px !important; }
 .sheet .sheet-head h2 { margin-top: 0 !important; }
+
+/* a goal's deadline on its coloured column head takes the head's own text colour
+   (light on dark fills, dark on light ones), so it reads on every look */
+.cl-head .cl-deadline .dp-value:not(.dp-empty),
+.cl-head .cl-deadline .dp-value[aria-expanded="true"] { color: inherit; background: color-mix(in srgb, currentColor 12%, transparent); }
