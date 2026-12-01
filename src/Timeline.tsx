@@ -83,6 +83,10 @@ function minPpd(W: number) {
   return W / (YEAR_DAYS * 100)
 }
 
+const NARROW = 640
+/** where today sits across the screen: a little left of centre, or right of it on phones */
+const todayAt = (W: number) => (W < NARROW ? 0.68 : 0.42)
+
 export function presetView(p: Preset, W: number, settings: Settings, now = Date.now()): View {
   const usable = W - 40
   if (p === 'life') {
@@ -95,8 +99,10 @@ export function presetView(p: Preset, W: number, settings: Settings, now = Date.
   const days = { day: 1.15, week: Math.min(28, Math.max(7, usable / 48)), month: 200, year: 1220 }[p]
   const ppd = usable / days
   // today sits a little left of centre, so there is room for what is coming
-  const anchor = p === 'day' ? now - 0.45 * (W / ppd) * DAY : now
-  const left = p === 'day' ? anchor : anchor - (W * 0.42 / ppd) * DAY
+  // on phones today sits right of centre, clear of the lane labels on the left
+  const at = todayAt(W)
+  const anchor = p === 'day' ? now - (W < NARROW ? at : 0.45) * (W / ppd) * DAY : now
+  const left = p === 'day' ? anchor : anchor - (W * at / ppd) * DAY
   return { ppd, left }
 }
 
@@ -248,7 +254,8 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
     goTo(t, ppd) {
       const v = view.current
       const p = ppd ?? v.ppd
-      animateTo({ ppd: p, left: t - (size.current.w * 0.45 / p) * DAY })
+      const W = size.current.w
+      animateTo({ ppd: p, left: t - (W * (W < NARROW ? todayAt(W) : 0.45) / p) * DAY })
     },
     zoomBy(f) {
       const v = view.current
