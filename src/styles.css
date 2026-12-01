@@ -878,3 +878,9 @@ button:focus:not(:focus-visible) { outline: none; }
    and the scale / view switches show their picked state instead */
 :is(button, select, a):focus-visible { outline: 1.5px solid var(--faint); outline-offset: 1px; }
 .seg button:focus, .seg button:focus-visible, .today:focus, .today:focus-visible { outline: none; }
+
+/* a lane's tag is just its name until hovered (bricks now start right beside it);
+   the deadline unfolds on hover, while its picker is open, or with "show dates" on */
+.lane-label .lane-deadline { max-width: 0; overflow: hidden; transition: max-width .15s; }
+.lane-label:hover .lane-deadline, .lane-label .lane-deadline:has([aria-expanded="true"]), .lane-label .lane-deadline:focus-within,
+.show-dates .lane-label .lane-deadline.set { max-width: 220px; overflow: visible; }

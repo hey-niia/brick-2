@@ -17,6 +17,8 @@ import { DAY, HOUR, UNITS, UNIT_DAYS, YEAR_DAYS, addDays, birthTime, chapterSpan
 
 export const HEADER_H = 92
 const LABEL_H = 34
+/** bricks start right at the top of their lane, on the tag's line (the tag sits over the first ones) */
+const CHIP_TOP = 7
 const CHIP_H = 24
 const CHIP_GAP = 4
 const MAX_PPD = 24 * 180
@@ -670,7 +672,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
             inView[key] += 1
             counted.add(b.id)
           }
-          const maxRows = Math.max(1, Math.floor((l.height - LABEL_H - 6) / (CHIP_H + CHIP_GAP)))
+          const maxRows = Math.max(1, Math.floor((l.height - CHIP_TOP - 6) / (CHIP_H + CHIP_GAP)))
           let x: number
           let w: number
           let row: number
@@ -691,7 +693,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
             if (row >= maxRows) {
               if (row === maxRows) {
                 const extra = list.filter((o) => lane(o) === key).length - maxRows + 1
-                const y = l.top + LABEL_H + (maxRows - 1) * (CHIP_H + CHIP_GAP)
+                const y = l.top + CHIP_TOP + (maxRows - 1) * (CHIP_H + CHIP_GAP)
                 ctx.fillStyle = BG
                 ctx.fillRect(x, y, w, CHIP_H)
                 ctx.fillStyle = alpha(l.color, 0.16)
@@ -705,7 +707,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
               continue
             }
           }
-          const y = l.top + LABEL_H + row * (CHIP_H + CHIP_GAP)
+          const y = l.top + CHIP_TOP + row * (CHIP_H + CHIP_GAP)
           if (x + w < 0 || x > W) continue
           const fill = key === 'other' ? LIVED : l.color
           const lit = flashing?.ids.has(b.id)
@@ -768,8 +770,8 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
           const v = cells.get(`${l.key}|${s}`)
           if (!v) continue
           inView[l.key] += v
-          const innerTop = l.top + LABEL_H
-          const innerH = l.height - LABEL_H - 6
+          const innerTop = l.top + CHIP_TOP
+          const innerH = l.height - CHIP_TOP - 6
           const u = innerH / top
           const h = Math.max(2, v * u)
           const base = l.top + l.height - 6
@@ -803,7 +805,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
           const l = laneBy.get(lane(b))!
           ctx.strokeStyle = alpha(INK, 0.35 + 0.4 * pulse)
           ctx.lineWidth = 2
-          rounded(ctx, X(s) - 2, l.top + LABEL_H - 4, X(unitNext(s, unit)) - X(s) + 4, l.height - LABEL_H, 5)
+          rounded(ctx, X(s) - 2, l.top + CHIP_TOP - 4, X(unitNext(s, unit)) - X(s) + 4, l.height - CHIP_TOP, 5)
           ctx.stroke()
         }
       }
@@ -828,9 +830,9 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
         const real = timedNow ? 0 : (days.get(day) ?? []).filter((b) => lane(b) === p.goalId).length
         const row = real + (used.get(k) ?? 0)
         used.set(k, (used.get(k) ?? 0) + 1)
-        const maxRows = Math.max(1, Math.floor((l.height - LABEL_H - 6) / (CHIP_H + CHIP_GAP)))
+        const maxRows = Math.max(1, Math.floor((l.height - CHIP_TOP - 6) / (CHIP_H + CHIP_GAP)))
         if (row >= maxRows) continue
-        const y = l.top + LABEL_H + row * (CHIP_H + CHIP_GAP)
+        const y = l.top + CHIP_TOP + row * (CHIP_H + CHIP_GAP)
         const ink = BADGE ? badgeOf(l.color).text : shade(l.color, 0.75)
         // a softer version of a real brick: the fill at half strength, a dashed edge
         ctx.fillStyle = alpha(l.color, BADGE ? 0.35 : 0.2)
@@ -895,11 +897,11 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
         const timedNow = ppd >= TIMED_PPD
         const x0 = timedNow ? X(mk.t) : X(startOfDay(mk.t)) + 3
         const x1 = timedNow ? Math.max(x0 + 54, X(mk.t + HOUR) - 3) : X(addDays(startOfDay(mk.t), 1)) - 3
-        const maxRows = Math.max(1, Math.floor((l.height - LABEL_H - 6) / (CHIP_H + CHIP_GAP)))
+        const maxRows = Math.max(1, Math.floor((l.height - CHIP_TOP - 6) / (CHIP_H + CHIP_GAP)))
         const used = timedNow ? 0 : (days.get(startOfDay(mk.t)) ?? []).filter((b) => lane(b) === mk.lane).length
         const row = Math.min(used, maxRows - 1)
         ctx.fillStyle = alpha(TODAY, 0.35)
-        rounded(ctx, x0, l.top + LABEL_H + row * (CHIP_H + CHIP_GAP), x1 - x0, CHIP_H, 6)
+        rounded(ctx, x0, l.top + CHIP_TOP + row * (CHIP_H + CHIP_GAP), x1 - x0, CHIP_H, 6)
         ctx.fill()
       }
     }

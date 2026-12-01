@@ -308,12 +308,6 @@ export default function App() {
               </span>
             )
           })()}
-          <span className="lane-count">
-            <b>{totals[l.key] ?? 0}</b> bricks
-            {info.inView[l.key] !== undefined && info.inView[l.key] !== (totals[l.key] ?? 0) && (
-              <span className="muted"> · {info.inView[l.key]} in view</span>
-            )}
-          </span>
         </div>
       ))}
 
