@@ -226,6 +226,7 @@ export default function App() {
         onPick={setPick}
         onCreate={(c) => { setHover(null); setPlan(null); setCreating(c) }}
         onPlan={(id, x, y) => { setHover(null); setCreating(null); setPlan({ id, x, y }) }}
+        onMovePlan={(id, due) => { setPlan(null); act.setDue(id, due) }}
         marker={creating ? { t: creating.t, lane: creating.lane } : null}
         onHover={setHover}
         onZoomedOut={() => { setPick(null); setHover(null); setMode('life') }}

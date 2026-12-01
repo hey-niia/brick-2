@@ -58,6 +58,8 @@ type Props = {
   onCreate?(at: { t: number; lane: string; x: number; y: number }): void
   /** a planned step was clicked */
   onPlan?(id: string, x: number, y: number): void
+  /** a planned step was dragged to another day (or time) */
+  onMovePlan?(id: string, due: number): void
   /** the spot being added to, softly marked */
   marker?: { t: number; lane: string } | null
   onHover(h: Hover): void
@@ -110,6 +112,8 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
   const frame = useRef(0)
   const anim = useRef<{ from: View; to: View; t0: number; ms: number } | null>(null)
   const glide = useRef<{ v: number; t: number } | null>(null)
+  /** a planned step being dragged: where it's shown while the pointer moves */
+  const moving = useRef<{ id: string; due: number } | null>(null)
   const flashes = useRef<{ ids: Set<string>; until: number } | null>(null)
   const lastInfo = useRef('')
   const lastLanes = useRef('')
@@ -293,6 +297,8 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
     const pointers = new Map<number, { x: number; y: number }>()
     let pinch: { d: number; mx: number } | null = null
     let drag: { x: number; moved: number; last: number; t: number; v: number } | null = null
+    // pressing on a planned (not yet done) step drags it along the days instead of panning
+    let carry: { id: string; x: number; due: number; moved: number } | null = null
     let mouseX = size.current.w / 2
     let gestureScale = 1
 
@@ -321,11 +327,21 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
       pointers.set(e.pointerId, p)
       anim.current = null
       glide.current = null
+      const h = pointers.size === 1 ? hitAt(p.x, p.y) : undefined
+      const plan = h?.plan && live.current.onMovePlan ? live.current.planned?.find((x) => x.id === h.plan) : undefined
+      if (plan) {
+        carry = { id: plan.id, x: p.x, due: plan.due, moved: 0 }
+        drag = null
+        return
+      }
+      carry = null
       if (pointers.size === 1) drag = { x: p.x, moved: 0, last: p.x, t: performance.now(), v: 0 }
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()]
         pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2 }
         drag = null
+        carry = null
+        moving.current = null
       }
     }
 
@@ -337,6 +353,25 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
         return
       }
       pointers.set(e.pointerId, p)
+      if (carry) {
+        carry.moved = Math.max(carry.moved, Math.abs(p.x - carry.x))
+        if (carry.moved > 3) {
+          live.current.onHover(null)
+          live.current.onPick(null)
+          el.style.cursor = 'grabbing'
+          // whole days when zoomed out, 15 minutes once the hours show
+          const v = view.current
+          const step = v.ppd >= TIMED_PPD ? 15 * 60_000 : DAY
+          const shift = Math.round(((p.x - carry.x) / v.ppd) * DAY / step) * step
+          let due = carry.due + shift
+          if (step === DAY) due = startOfDay(addDays(startOfDay(carry.due), Math.round(shift / DAY))) + (carry.due - startOfDay(carry.due))
+          if (moving.current?.due !== due) {
+            moving.current = { id: carry.id, due }
+            request()
+          }
+        }
+        return
+      }
       if (pinch && pointers.size >= 2) {
         const [a, b] = [...pointers.values()]
         const d = Math.hypot(a.x - b.x, a.y - b.y)
@@ -364,6 +399,17 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
       const p = local(e)
       pointers.delete(e.pointerId)
       if (pointers.size < 2) pinch = null
+      if (carry) {
+        const c = carry
+        carry = null
+        const to = moving.current
+        moving.current = null
+        el.style.cursor = ''
+        if (c.moved <= 3) click(p.x, p.y)
+        else if (to && to.due !== c.due) live.current.onMovePlan?.(c.id, to.due)
+        else request()
+        return
+      }
       if (drag && pointers.size === 0) {
         if (drag.moved <= 3) click(p.x, p.y)
         else if (Math.abs(drag.v) > 0.15 && performance.now() - drag.t < 80) {
@@ -448,7 +494,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
 
   function hover(x: number, y: number) {
     const h = hitAt(x, y)
-    el().style.cursor = h ? 'pointer' : 'grab'
+    el().style.cursor = h?.plan && live.current.onMovePlan ? 'grab' : h ? 'pointer' : 'grab'
     live.current.onHover(h?.lines ? { x: h.x + h.w / 2, y: h.y, lines: h.lines } : null)
   }
 
@@ -763,7 +809,8 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
       ctx.save()
       ctx.font = `${fw(500)} 12px ${SANS}`
       ctx.textBaseline = 'middle'
-      for (const p of live.current.planned) {
+      for (const p0 of live.current.planned) {
+        const p = moving.current?.id === p0.id ? { ...p0, due: moving.current.due } : p0
         const l = laneBy.get(p.goalId)
         if (!l) continue
         const day = startOfDay(p.due)
@@ -788,6 +835,13 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
         rounded(ctx, x0 + 0.5, y + 0.5, x1 - x0 - 1, CHIP_H - 1, 6)
         ctx.stroke()
         ctx.setLineDash([])
+        if (moving.current?.id === p.id) {
+          // lifted while it's carried
+          ctx.strokeStyle = alpha(ink, 0.8)
+          ctx.lineWidth = 1.5
+          rounded(ctx, x0 - 0.5, y - 0.5, x1 - x0 + 1, CHIP_H + 1, 6.5)
+          ctx.stroke()
+        }
         hits.current.push({ x: x0, y, w: x1 - x0, h: CHIP_H, plan: p.id })
         ctx.save()
         ctx.beginPath()
