@@ -185,7 +185,9 @@ export function LifeGrid({ goals, chapters, bricks, settings, bottomPad, onOpen,
   const barsH = lanes ? lanes * (BAR + 4) + 8 : 0
   // fill down to just above the input; bottomPad already includes the input's own height
   // fill down to the lived/ahead bar, which sits just above the input
-  const availH = Math.max(52 * 3, size.h - y0 - (bottomPad - 22) - barsH - (headH + 10))
+  // phones: the grid sits 12px lower and the bottom bar is two rows, so keep more room under lived/ahead
+  const below = size.w < 600 ? bottomPad + 6 : bottomPad - 22
+  const availH = Math.max(52 * 3, size.h - y0 - below - barsH - (headH + 10))
   const cw = size.w / years
   const ch = Math.min(26, availH / WEEKS)
   const gx = Math.max(1, Math.min(4, cw * 0.18))
