@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BADGE, HATCH, applyTheme, badgeOf, baseIn, themeOf, themed } from './palette'
+import { BADGE, HATCH, applyTheme, badgeOf, baseIn, readableInk, themeOf, themed } from './palette'
 import { LifeGrid } from './LifeGrid'
 import { Timeline, presetView, type Hover, type Info, type Lane, type Pick, type Preset, type TimelineHandle } from './Timeline'
 import { Composer } from './Composer'
@@ -25,7 +25,11 @@ const PRESETS: { key: Preset; label: string; hint: string }[] = [
   { key: 'life', label: 'Life', hint: '4' },
 ]
 
-type Toast = { text: string; ids: string[]; chapters?: string[]; task?: string; before?: State; plain?: boolean } | null
+type Toast = {
+  text: string; ids: string[]; chapters?: string[]; task?: string; before?: State; plain?: boolean
+  /** one brick just laid: offer to move it to another goal instead of Undo */
+  move?: { id: string; goalId: string | null }
+} | null
 
 export default function App() {
   const [state, act, saved] = useStore()
@@ -162,7 +166,8 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(() => setToast(null), 6000)
+    // a little longer when it asks where the brick belongs
+    const t = setTimeout(() => setToast(null), toast.move ? 9000 : 6000)
     return () => clearTimeout(t)
   }, [toast])
 
@@ -198,10 +203,15 @@ export default function App() {
     const what = made.length > 1
       ? `${made.length} things`
       : `${goal ? `toward ${goal.title}` : 'to everything else'} · ${whenLabel(first.start)}`
+    // one brick: the goal it went to is shown as a switch below, so the text just says when
+    const single = made.length === 1 && !told.length
     setToast({
-      text: `${weight} brick${weight === 1 ? '' : 's'} laid ${what}${ai ? '' : ' · offline guess'}`,
+      text: single
+        ? `Brick laid · ${whenLabel(first.start)}${ai ? '' : ' · offline guess'}`
+        : `${weight} brick${weight === 1 ? '' : 's'} laid ${what}${ai ? '' : ' · offline guess'}`,
       ids: made.map((m) => m.id),
       chapters: told.map((c) => c.id),
+      ...(single ? { move: { id: first.id, goalId: first.goalId } } : {}),
     })
     return true
   }
@@ -411,9 +421,40 @@ export default function App() {
       )}
 
       {toast && (
-        <div className="toast">
+        <div className={`toast ${toast.move ? 'has-move' : ''}`}>
           <span>{toast.text}</span>
-          {!toast.plain && <button onClick={() => { if (toast.before) act.replace(toast.before); else { act.remove(toast.ids); toast.chapters?.forEach(act.dropChapter); if (toast.task) act.toggleTask(toast.task) } setToast(null) }}>Undo</button>}
+          {toast.move && (
+            // the sorting can guess wrong: tap where this brick really belongs
+            <div
+              className="toast-move"
+              role="group"
+              aria-label="Move this brick to"
+              // the goal it went to is in view even when the row scrolls
+              ref={(el) => { el?.querySelector<HTMLElement>('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}
+            >
+              {[...goals.map((g) => ({ id: g.id as string | null, title: g.title, color: g.color })), { id: null, title: 'Everything else', color: '' }].map((g) => {
+                const on = toast.move!.goalId === g.id
+                return (
+                  <button
+                    key={g.id ?? 'other'}
+                    aria-pressed={on}
+                    className={on ? 'on' : ''}
+                    style={on && g.color ? { background: g.color, color: BADGE ? badgeOf(g.color).text : readableInk(g.color) } : undefined}
+                    onClick={() => {
+                      if (on) return
+                      act.edit(toast.move!.id, { goalId: g.id })
+                      setTimeout(() => tl.current?.flash([toast.move!.id]), 60)
+                      setToast({ ...toast, move: { ...toast.move!, goalId: g.id } })
+                    }}
+                  >
+                    {g.color && <i style={{ background: g.color }} />}
+                    {g.title || 'Untitled'}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          {!toast.plain && !toast.move && <button onClick={() => { if (toast.before) act.replace(toast.before); else { act.remove(toast.ids); toast.chapters?.forEach(act.dropChapter); if (toast.task) act.toggleTask(toast.task) } setToast(null) }}>Undo</button>}
         </div>
       )}
 
