@@ -748,8 +748,10 @@ button { cursor: pointer; }
    Soft field fills instead of borders, small grey section labels, round pills for actions. */
 .scrim { background: rgba(20, 20, 20, 0.08); align-items: flex-start; padding: 12px; }
 .sheet {
-  --soft: color-mix(in srgb, var(--ink) 4.5%, var(--panel));
-  --soft-hover: color-mix(in srgb, var(--ink) 8%, var(--panel));
+  /* the same colour as the page behind it */
+  background: var(--paper);
+  --soft: color-mix(in srgb, var(--ink) 4.5%, var(--bg));
+  --soft-hover: color-mix(in srgb, var(--ink) 8%, var(--bg));
   width: min(380px, calc(100vw - 24px));
   height: auto;
   max-height: calc(100vh - 24px);

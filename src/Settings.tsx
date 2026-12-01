@@ -5,7 +5,7 @@ import { uid, useStore } from './store'
 
 type Actions = ReturnType<typeof useStore>[1]
 
-export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, onToast, saved, onTint }: {
+export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, onToast, saved }: {
   state: State
   totals: Record<string, number>
   hasSample: boolean
@@ -15,7 +15,8 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
   /** a message at the bottom; with `before`, it offers Undo back to that state */
   onToast(text: string, before?: State): void
   saved: 'local' | 'saving' | 'saved' | 'error'
-  onTint(): void
+  /** no longer shown in Settings */
+  onTint?(): void
 }) {
   const file = useRef<HTMLInputElement>(null)
   // which goal or chapter is asking "are you sure?"
@@ -62,31 +63,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
           Show deadlines and dates all the time
         </label>
 
-        <h2>Look</h2>
-        <div className="looks">
-          {THEME_KEYS.map((k) => {
-            const t = THEMES[k]
-            return (
-              <button
-                key={k}
-                className={`look-card ${(state.settings.theme ?? 'paper') === k ? 'on' : ''}`}
-                style={{ background: surface(t), color: t.ink, borderRadius: Math.min(t.radius, 10) }}
-                onClick={() => act.settings({ theme: k })}
-                aria-label={t.name}
-                title={t.name}
-              >
-                <span className="look-blocks">{t.goals.slice(0, 4).map((c) => <i key={c} style={{ background: c, borderRadius: 3 * t.corner }} />)}</span>
-              </button>
-            )
-          })}
-        </div>
-
-        {(look === 'mono' || look === 'night') && (
-          <button className="pill tint-open" onClick={onTint}>Tweak {THEMES[look].name} shades</button>
-        )}
-
         <h2>Goals</h2>
-        <p className="muted small">Three at most. Every brick you lay is sorted into one of these, or into everything else.</p>
 
         {state.goals.map((g0) => {
           const g = (drafts[g0.id] as Goal | undefined) ?? g0
@@ -128,6 +105,25 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
           + Add a goal
         </button>
         )}
+
+        <h2>Look</h2>
+        <div className="looks">
+          {THEME_KEYS.map((k) => {
+            const t = THEMES[k]
+            return (
+              <button
+                key={k}
+                className={`look-card ${(state.settings.theme ?? 'paper') === k ? 'on' : ''}`}
+                style={{ background: surface(t), color: t.ink, borderRadius: Math.min(t.radius, 10) }}
+                onClick={() => act.settings({ theme: k })}
+                aria-label={t.name}
+                title={t.name}
+              >
+                <span className="look-blocks">{t.goals.slice(0, 4).map((c) => <i key={c} style={{ background: c, borderRadius: 3 * t.corner }} />)}</span>
+              </button>
+            )
+          })}
+        </div>
 
         <h2>Past chapters</h2>
         <p className="muted small">Finished stretches of your life: a business, a job, a degree, a city. You can also just type one in the box, like “From 24 till 32 I ran a business called Leap”.</p>
