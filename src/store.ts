@@ -3,6 +3,7 @@ import type { Brick, Chapter, ChapterDraft, Draft, Goal, Settings, State, Task }
 import { CHAPTER_COLORS, PICKABLE } from './palette'
 import { sampleState } from './sample'
 import { DEMO, demoState } from './demo'
+import { startOfDay } from './time'
 
 const KEY = DEMO ? 'brick-demo.v1' : 'brick2.v1'
 
@@ -321,13 +322,34 @@ export function useStore() {
         return null
       }
       const now = Date.now()
-      const brick: Brick = { id: uid(), goalId: t.goalId || null, text: t.title, bit: t.title, weight: 2, start: now, minutes: 30, createdAt: now }
+      // a step planned for an earlier day, or for a set time already past (a brick unticked,
+      // then ticked again), lands back there; one planned for today with no time lands now
+      const start = t.due && t.due <= now && (t.due < startOfDay(now) || t.due !== startOfDay(t.due)) ? t.due : now
+      const brick: Brick = { id: uid(), goalId: t.goalId || null, text: t.title, bit: t.title, weight: 2, start, minutes: 30, createdAt: now }
       setState((s) => ({
         ...s,
-        tasks: s.tasks.map((x) => (x.id === id ? { ...x, done: now, tickedAt: now, brickId: brick.id } : x)),
+        tasks: s.tasks.map((x) => (x.id === id ? { ...x, done: start, tickedAt: now, brickId: brick.id } : x)),
         bricks: [...s.bricks, brick],
       }))
       return brick
+    },
+    /** Not done after all: the brick goes back to being a planned step, at its moment.
+     * A step needs a goal, so a brick in "Everything else" goes under `fallbackGoal`. Returns the step's id. */
+    unbrick(id: string, fallbackGoal: string): string | null {
+      const b = state.bricks.find((x) => x.id === id)
+      if (!b) return null
+      const from = state.tasks.find((x) => x.brickId === id)
+      const goalId = b.goalId || from?.goalId || fallbackGoal
+      if (!goalId) return null
+      const tid = from?.id ?? uid()
+      setState((s) => ({
+        ...s,
+        bricks: s.bricks.filter((x) => x.id !== id),
+        tasks: from
+          ? s.tasks.map((x) => (x.id === tid ? { ...x, goalId, title: b.bit, done: undefined, tickedAt: undefined, brickId: undefined, due: b.start } : x))
+          : [...s.tasks, { id: tid, goalId, title: b.bit, createdAt: Date.now(), due: b.start }],
+      }))
+      return tid
     },
   }
 

@@ -371,6 +371,13 @@ export default function App() {
           y={pick.y}
           onEdit={(patch) => act.edit(picked.id, patch)}
           onRemove={() => { act.remove([picked.id]); setPick(null) }}
+          onUndone={picked.goalId || goals[0] ? () => {
+            // back to a plan, at the same moment: open it as a plan so it can be ticked off again
+            const id = act.unbrick(picked.id, goals[0]?.id ?? '')
+            const at = { x: pick.x, y: pick.y }
+            setPick(null)
+            if (id) setPlan({ id, ...at })
+          } : undefined}
           onClose={() => setPick(null)}
         />
       )}
@@ -449,6 +456,7 @@ export default function App() {
             </div>
           )}
           {!toast.plain && !toast.move && <button onClick={() => { if (toast.before) act.replace(toast.before); else { act.remove(toast.ids); toast.chapters?.forEach(act.dropChapter); if (toast.task) act.toggleTask(toast.task) } setToast(null) }}>Undo</button>}
+          <button className="toast-x" onClick={() => setToast(null)} aria-label="Close">✕</button>
         </div>
       )}
 
