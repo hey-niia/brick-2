@@ -884,3 +884,15 @@ button:focus:not(:focus-visible) { outline: none; }
 .lane-label .lane-deadline { max-width: 0; overflow: hidden; transition: max-width .15s; }
 .lane-label:hover .lane-deadline, .lane-label .lane-deadline:has([aria-expanded="true"]), .lane-label .lane-deadline:focus-within,
 .show-dates .lane-label .lane-deadline.set { max-width: 220px; overflow: visible; }
+
+/* every toast can be closed by hand */
+.toast { position: absolute; }
+.toast .toast-x { flex: none; width: 26px; height: 26px; padding: 0; display: grid; place-items: center; background: transparent; color: color-mix(in srgb, var(--bg) 60%, transparent); }
+.toast .toast-x:hover { background: rgba(255,255,255,.14); color: var(--bg); }
+.toast.has-move .toast-x { position: absolute; top: 8px; right: 8px; }
+.toast.has-move > span { padding-right: 28px; }
+
+/* brick card: Undone sits next to Done */
+.card-foot-end { display: flex; gap: 16px; align-items: center; }
+.link.muted { color: var(--muted); }
+.link.muted:hover { color: var(--ink); }

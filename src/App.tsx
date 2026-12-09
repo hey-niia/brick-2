@@ -371,6 +371,7 @@ export default function App() {
           y={pick.y}
           onEdit={(patch) => act.edit(picked.id, patch)}
           onRemove={() => { act.remove([picked.id]); setPick(null) }}
+          onUndone={() => { const before = state; act.undone(picked.id); setPick(null); setToast({ text: 'Back on the checklist as not done', ids: [], before }) }}
           onClose={() => setPick(null)}
         />
       )}
@@ -449,6 +450,9 @@ export default function App() {
             </div>
           )}
           {!toast.plain && !toast.move && <button onClick={() => { if (toast.before) act.replace(toast.before); else { act.remove(toast.ids); toast.chapters?.forEach(act.dropChapter); if (toast.task) act.toggleTask(toast.task) } setToast(null) }}>Undo</button>}
+          <button className="toast-x" aria-label="Close" onClick={() => setToast(null)}>
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+          </button>
         </div>
       )}
 
