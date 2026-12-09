@@ -88,7 +88,7 @@ What it can do: `show_board`, `add_step`, `complete_step` (lays a brick), `reope
 ChatGPT has to reach Brick over the internet, so this works with **Brick online** (`cloud/`, on Cloudflare):
 
 1. Make a long random secret: `openssl rand -hex 24`, then `npx wrangler secret put MCP_TOKEN -c cloud/wrangler.toml` and paste it.
-2. Set your time zone in `cloud/wrangler.toml` (`BRICK_TZ`, default `Europe/Kyiv`) and deploy: `npm run cloud:deploy`.
+2. Set your time zone in `cloud/wrangler.toml` (`BRICK_TZ`, default `America/New_York`) and deploy: `npm run cloud:deploy`.
 3. In Cloudflare Zero Trust, let `/mcp/*` past the login: add a second Access application for `<your-domain>/mcp/*` with a **Bypass** policy for everyone. The secret in the address is its key instead. Everything else stays behind your login.
 4. In ChatGPT on the web: [Plugins](https://chatgpt.com/plugins) → **+** → **Add custom MCP server**. Name it Brick, URL `https://<your-domain>/mcp/<your secret>`, authentication **None**, then **Create as a plugin** and install it. Your dot uses the plugins you have installed.
 

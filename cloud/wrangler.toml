@@ -28,4 +28,4 @@ migrations_dir = "migrations"
 ACCESS_TEAM = ""
 ACCESS_AUD = ""
 # your time zone, for "today" and the dates your dot gives (MCP)
-BRICK_TZ = "Europe/Kyiv"
+BRICK_TZ = "America/New_York"

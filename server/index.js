@@ -107,7 +107,7 @@ const mcpStore = {
 app.post('/mcp/:secret', async (req, res) => {
   if (!sameSecret(req.params.secret, process.env.MCP_TOKEN)) return res.status(404).json({ error: 'no such endpoint' })
   try {
-    const out = await serve('POST', req.body, { store: mcpStore, tz: process.env.BRICK_TZ || 'Europe/Kyiv', domain: process.env.BRICK_URL })
+    const out = await serve('POST', req.body, { store: mcpStore, tz: process.env.BRICK_TZ || 'America/New_York', domain: process.env.BRICK_URL })
     out.body == null ? res.status(out.status).end() : res.status(out.status).json(out.body)
   } catch (e) {
     console.error('[brick mcp]', e)

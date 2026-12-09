@@ -125,7 +125,7 @@ async function mcp(req, env, url) {
   let body
   try { body = await req.json() } catch { return json(400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }) }
   try {
-    const out = await serve('POST', body, { store, tz: env.BRICK_TZ || 'Europe/Kyiv', domain: env.BRICK_URL || url.origin })
+    const out = await serve('POST', body, { store, tz: env.BRICK_TZ || 'America/New_York', domain: env.BRICK_URL || url.origin })
     return out.body == null ? new Response(null, { status: out.status }) : json(out.status, out.body)
   } catch (e) {
     console.error('[brick mcp]', e)
