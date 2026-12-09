@@ -1,8 +1,9 @@
 /*
- * Your board, drawn inside ChatGPT when show_board runs: a column per goal,
- * like the checklist in the app. Tick a step and it's done in Brick too (it
- * calls complete_step / reopen_step back through ChatGPT); add a step at the
- * bottom of a column.
+ * Your board, drawn inside ChatGPT when show_board runs, in the app's Light
+ * look (Dark when ChatGPT is dark). Checklist: a column per goal; tick a step
+ * and it's done in Brick too (complete_step / reopen_step through ChatGPT),
+ * add one at the bottom of a column. Calendar: a week of bricks laid and
+ * steps planned.
  *
  * One self-contained page, no outside scripts, so it needs no CSP exceptions.
  * It speaks the MCP Apps bridge (postMessage JSON-RPC) and falls back to
@@ -10,55 +11,73 @@
  *
  * Change the ?v= when the page changes: ChatGPT caches it by this address.
  */
-export const WIDGET_URI = 'ui://brick/board.html?v=5'
+export const WIDGET_URI = 'ui://brick/board.html?v=6'
 
 export const WIDGET = /* html */ `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-  :root { --paper:#fbf8ef; --panel:#fffdf7; --ink:#2b2a26; --muted:#8a867a; --faint:#bdb8aa; --line:rgba(40,38,30,.14); --hover:rgba(40,38,30,.06); }
-  @media (prefers-color-scheme: dark) { :root { --paper:#1d1c1a; --panel:#262522; --ink:#ece8de; --muted:#9a968b; --faint:#6b675f; --line:rgba(255,250,235,.14); --hover:rgba(255,250,235,.07); } }
-  :root[data-theme="dark"] { --paper:#1d1c1a; --panel:#262522; --ink:#ece8de; --muted:#9a968b; --faint:#6b675f; --line:rgba(255,250,235,.14); --hover:rgba(255,250,235,.07); }
-  :root[data-theme="light"] { --paper:#fbf8ef; --panel:#fffdf7; --ink:#2b2a26; --muted:#8a867a; --faint:#bdb8aa; --line:rgba(40,38,30,.14); --hover:rgba(40,38,30,.06); }
+  :root { --bg:#FAFAFA; --panel:#FFFFFF; --ink:#1F1F1F; --muted:#8E8E8E; --faint:#C2C2C2; --line:#EFEFEF; --line2:#E6E6E6; --hover:rgba(0,0,0,.04); --box:#D4D4D4; --pill:#F0F0F0; }
+  :root.dark { --bg:#111111; --panel:#171717; --ink:#EDEDED; --muted:#8E8E8E; --faint:#555555; --line:#1D1D1D; --line2:#272727; --hover:rgba(255,255,255,.05); --box:#3A3A3A; --pill:#222222; }
   * { box-sizing:border-box; }
-  body { margin:0; padding:20px 16px 16px; background:var(--paper); color:var(--ink); font:14px/1.4 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
-  .top { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:0 2px 14px; color:var(--muted); font-size:12px; }
-  .top a { color:var(--muted); text-decoration:none; border-radius:6px; padding:2px 6px; margin-right:-6px; }
-  .top a:hover { background:var(--hover); color:var(--ink); }
-  .right { display:flex; gap:12px; align-items:baseline; }
-  .top b { color:var(--ink); font-size:14px; }
-  .cols { display:flex; gap:12px; overflow-x:auto; align-items:flex-start; padding:2px 2px 6px; margin:-2px -2px 0; scroll-snap-type:x mandatory; }
-  .col { flex:1 0 190px; max-width:340px; background:var(--panel); border-radius:10px; box-shadow:0 0 0 1px var(--line); overflow:hidden; scroll-snap-align:start; }
-  .head { padding:10px 12px; font-weight:700; display:flex; justify-content:space-between; gap:8px; background:var(--c); color:var(--on); }
-  .head small { font-weight:500; opacity:.75; white-space:nowrap; }
-  ul { list-style:none; margin:0; padding:4px 0 6px; }
-  li { display:flex; gap:9px; align-items:flex-start; padding:6px 12px; }
-  .box { width:19px; height:19px; flex:none; margin-top:1px; border-radius:5px; border:1.5px solid color-mix(in srgb, var(--c) 70%, var(--ink)); background:transparent; padding:0; cursor:pointer; display:grid; place-items:center; color:var(--on); font-size:12px; font-weight:800; }
-  .box:hover { background:color-mix(in srgb, var(--c) 25%, transparent); }
-  .done .box { background:var(--c); border-color:var(--c); }
+  body { margin:0; padding:20px 16px 16px; background:var(--bg); color:var(--ink); font:14px/1.4 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .num { font-family:ui-monospace, "SF Mono", Menlo, monospace; font-size:11px; letter-spacing:-.01em; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:0 2px 16px; }
+  .seg { display:inline-flex; padding:3px; border-radius:999px; background:var(--panel); box-shadow:0 0 0 1px var(--line2); }
+  .seg button { border:0; background:none; font:inherit; font-size:13px; font-weight:500; color:var(--muted); padding:5px 14px; border-radius:999px; cursor:pointer; }
+  .seg button.on { color:var(--ink); background:var(--bg); box-shadow:0 0 0 1px var(--line2); }
+  .right { display:flex; gap:10px; align-items:center; color:var(--muted); font-size:12px; }
+  .right a { color:var(--muted); text-decoration:none; border-radius:6px; padding:3px 6px; }
+  .right a:hover { background:var(--hover); color:var(--ink); }
+  .cols { display:flex; gap:14px; overflow-x:auto; align-items:flex-start; padding:2px 2px 6px; margin:-2px -2px 0; scroll-snap-type:x mandatory; }
+  .col { flex:1 0 250px; max-width:360px; background:var(--panel); border-radius:16px; box-shadow:0 0 0 1px var(--line2); overflow:hidden; scroll-snap-align:start; }
+  .head { padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--fill); color:var(--text); }
+  .head b { font-weight:600; font-size:15px; }
+  .head .pill { background:color-mix(in srgb, var(--text) 12%, var(--fill)); color:var(--text); }
+  ul { list-style:none; margin:0; padding:6px 0 8px; }
+  li { display:flex; gap:10px; align-items:flex-start; padding:7px 14px; }
+  .box { width:18px; height:18px; flex:none; margin-top:1px; border-radius:5px; border:1.5px solid var(--box); background:var(--panel); padding:0; cursor:pointer; display:grid; place-items:center; color:var(--panel); font-size:11px; font-weight:800; }
+  .box:hover { border-color:var(--text); }
+  .done .box { background:var(--text); border-color:var(--text); }
   .t { flex:1; min-width:0; overflow-wrap:anywhere; }
   .done .t { color:var(--muted); text-decoration:line-through; }
-  .due { flex:none; font-size:11px; color:var(--muted); padding-top:2px; font-variant-numeric:tabular-nums; }
-  .due.today { color:var(--ink); font-weight:600; }
+  .pill { flex:none; border-radius:999px; padding:2px 8px; background:var(--pill); color:var(--muted); white-space:nowrap; }
+  .pill.late { background:var(--fill); color:var(--text); }
   .add input { flex:1; border:0; background:transparent; font:inherit; color:inherit; outline:none; padding:0; }
   .add input::placeholder { color:var(--faint); }
-  .plus { width:19px; text-align:center; color:var(--faint); flex:none; }
-  .busy { opacity:.5; pointer-events:none; }
+  .plus { width:18px; text-align:center; color:var(--faint); flex:none; }
+  .busy { opacity:.55; }
   .empty { padding:24px; text-align:center; color:var(--muted); }
-  .err { margin-top:8px; color:#c0392b; font-size:12px; min-height:1em; }
+  .err { margin-top:8px; color:#D9453B; font-size:12px; min-height:1em; }
+  /* calendar */
+  .cal-nav { display:flex; align-items:center; gap:6px; margin:0 2px 10px; color:var(--muted); font-size:12px; }
+  .cal-nav button { border:0; background:var(--panel); box-shadow:0 0 0 1px var(--line2); color:var(--ink); border-radius:8px; padding:3px 9px; font:inherit; cursor:pointer; }
+  .cal-nav b { color:var(--ink); font-weight:500; margin-left:6px; }
+  .week { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:6px; }
+  .day { background:var(--panel); border-radius:12px; box-shadow:0 0 0 1px var(--line2); min-height:150px; padding:8px 6px; display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .day.today { box-shadow:0 0 0 1.5px var(--ink); }
+  .day .dn { font-size:11px; color:var(--muted); display:flex; justify-content:space-between; padding:0 2px 4px; }
+  .day.today .dn { color:var(--ink); font-weight:600; }
+  .chip { font-size:11.5px; line-height:1.3; border-radius:6px; padding:3px 6px; background:var(--fill); color:var(--text); overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
+  .chip.plan { background:transparent; box-shadow:inset 0 0 0 1px var(--fill); border:1px dashed var(--text); opacity:.85; }
 </style></head>
 <body>
-<div class="top"><b>Brick</b><span class="right"><span id="today"></span><a id="open" href="#" hidden>Calendar ↗</a></span></div>
-<div id="cols" class="cols"><div class="empty">Loading your board…</div></div>
+<div class="top">
+  <div class="seg" role="tablist"><button id="tab-list" class="on">Checklist</button><button id="tab-cal">Calendar</button></div>
+  <span class="right"><span id="today"></span><a id="open" href="#" hidden>Open Brick ↗</a></span>
+</div>
+<div id="view"><div class="empty">Loading your board…</div></div>
 <div id="err" class="err"></div>
 <script>
 (() => {
   let board = null
-  // what the card is doing, shown until the board arrives (so a stuck card says where it's stuck)
+  let mode = 'list'
+  let weekStart = null
   const steps = []
-  const status = (t) => { steps.push(t); const el = document.querySelector('#cols .empty'); if (el) el.textContent = 'Loading your board… (' + steps.join(' · ') + ')' }
+  const status = (t) => { steps.push(t); const el = document.querySelector('#view .empty'); if (el) el.textContent = 'Loading your board… (' + steps.join(' · ') + ')' }
   window.addEventListener('error', (e) => status('error: ' + e.message))
   status('started')
-  // --- talking to ChatGPT: the MCP Apps bridge, or window.openai on older hosts ---
+
+  // --- talking to ChatGPT: the MCP Apps bridge, or window.openai ---
   let seq = 0
   const waiting = new Map()
   const send = (m) => window.parent.postMessage(m, '*')
@@ -81,72 +100,85 @@ export const WIDGET = /* html */ `<!doctype html>
     if (m.method === 'ui/notifications/host-context-changed') theme(m.params && m.params.theme)
   })
   const oai = () => window.openai
+  const timeout = (p, name) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('ChatGPT did not run ' + name + ' for the card')), 12000))])
   async function callTool(name, args) {
-    const call = oai() && oai().callTool ? oai().callTool(name, args) : request('tools/call', { name, arguments: args })
-    return Promise.race([call, new Promise((_, rej) => setTimeout(() => rej(new Error('ChatGPT did not run ' + name + ' for the card')), 10000))])
+    if (oai() && oai().callTool) {
+      try { return await timeout(oai().callTool(name, args), name) } catch (e) { /* try the bridge */ }
+    }
+    return timeout(request('tools/call', { name, arguments: args }), name)
   }
-  function theme(t) { if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t }
+  /** The board from whatever shape a host hands back. */
+  const boardIn = (r) => r && (r.structuredContent || (r.result && r.result.structuredContent) || (Array.isArray(r.goals) ? r : null))
 
-  async function fetchBoard() {
-    if (board) return
-    status('asking Brick')
-    try {
-      const r = await callTool('show_board', {})
-      take(r && (r.structuredContent || (r.result && r.result.structuredContent)))
-      if (!board) oops('Brick sent no board. Ask again: show my Brick board.')
-    } catch (e) { if (!board) oops(e) }
+  let dark = matchMedia('(prefers-color-scheme: dark)').matches
+  function theme(t) {
+    if (t !== 'dark' && t !== 'light') return
+    if ((t === 'dark') === dark) return
+    dark = t === 'dark'
+    if (board) draw()
   }
 
-  // --- the board ---
+  // --- helpers ---
+  const DAY = 86400000
   const $ = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text != null) el.textContent = text; return el }
-  function onColor(hex) {
-    const m = /^#?([0-9a-f]{6})$/i.exec(hex || '')
-    if (!m) return 'var(--ink)'
-    const n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255
-    return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#2b2a26' : '#fffdf7'
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+  const WD = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
+  const dayOf = (s) => { const [y, m, d] = s.slice(0, 10).split('-').map(Number); return Date.UTC(y, m - 1, d) }
+  const iso = (t) => new Date(t).toISOString().slice(0, 10)
+  function label(at) {
+    const diff = Math.round((dayOf(at) - dayOf(board.today)) / DAY)
+    const time = at.length > 10 ? ' ' + at.slice(11) : ''
+    if (diff === 0) return 'Today' + time
+    if (diff === 1) return 'Tomorrow' + time
+    if (diff === -1) return 'Yesterday' + time
+    const d = new Date(dayOf(at))
+    return MON[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + String(d.getUTCFullYear()).slice(2) + time
   }
+  const late = (at) => dayOf(at) <= dayOf(board.today)
+  function colors(goalId) {
+    const g = board.goals.find((x) => x.id === goalId)
+    const c = g && (dark ? g.dark : g.light)
+    const base = (g && g.color) || '#8E8E8E'
+    return {
+      fill: (c && c.fill) || 'color-mix(in srgb, ' + ((c && c.text) || base) + ' 14%, var(--panel))',
+      text: (c && c.text) || (g ? base : 'var(--muted)'),
+    }
+  }
+  const paint = (el, goalId) => { const c = colors(goalId); el.style.setProperty('--fill', goalId || board.goals.some((g) => g.id === goalId) ? c.fill : 'var(--pill)'); el.style.setProperty('--text', c.text) }
+  function oops(e) { document.getElementById('err').textContent = e ? ((e && e.message) || String(e)) : '' }
+
   function take(data) {
     if (!data || !Array.isArray(data.goals)) return
     board = data
     try { draw() } catch (e) { oops('Could not draw the board: ' + (e && e.message)) }
   }
-  function short(due) {
-    if (!due) return ''
-    const [day, time] = due.split(' ')
-    if (day === board.today) return time || 'today'
-    const d = new Date(day + 'T12:00:00')
-    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + (time ? ' ' + time : '')
+
+  // --- changing things: show it at once, then let Brick confirm ---
+  function findStep(id) {
+    for (const c of [...board.goals, board.loose]) {
+      for (const list of [c.open, c.doneToday]) { const i = list.findIndex((t) => t.id === id); if (i >= 0) return { c, list, i } }
+    }
   }
-  function oops(e) { document.getElementById('err').textContent = (e && e.message) || String(e) }
-  async function act(el, name, args) {
-    el.classList.add('busy'); oops('')
+  async function act(name, args, guess) {
+    oops('')
+    const before = JSON.stringify(board)
+    if (guess) { try { guess(); draw() } catch (e) {} }
     try {
       const r = await callTool(name, args)
-      if (r && r.isError) throw new Error((r.content && r.content[0] && r.content[0].text) || 'Failed')
-      take(r && r.structuredContent)
-    } catch (e) { oops(e) } finally { el.classList.remove('busy') }
-  }
-  function column(title, color, col, goalId, extra) {
-    const c = $('div', 'col')
-    c.style.setProperty('--c', color); c.style.setProperty('--on', onColor(color))
-    const h = $('div', 'head'); h.append($('span', '', title)); if (extra) h.append($('small', '', extra)); c.append(h)
-    const ul = $('ul')
-    const row = (t, done) => {
-      const li = $('li', done ? 'done' : '')
-      const box = $('button', 'box', done ? '✓' : ''); box.title = done ? 'Undo' : 'Done'
-      box.onclick = () => act(li, done ? 'reopen_step' : 'complete_step', { step: t.id })
-      li.append(box, $('span', 't', t.title))
-      if (!done && t.due) li.append($('span', 'due' + (t.due.startsWith(board.today) ? ' today' : ''), short(t.due)))
-      ul.append(li)
+      if (r && r.isError) throw new Error((r.content && r.content[0] && r.content[0].text) || 'Brick said no')
+      const next = boardIn(r)
+      if (next) take(next)
+      else take(boardIn(await callTool('show_board', {})))
+    } catch (e) {
+      board = JSON.parse(before); draw(); oops(e)
     }
-    col.open.forEach((t) => row(t, false))
-    const add = $('li', 'add'); add.append($('span', 'plus', '+'))
-    const input = $('input'); input.placeholder = 'Add a step'
-    input.onkeydown = (e) => { if (e.key === 'Enter' && input.value.trim()) { const title = input.value.trim(); input.value = ''; act(add, 'add_step', goalId ? { title, goal: goalId } : { title }) } }
-    add.append(input); ul.append(add)
-    col.doneToday.forEach((t) => row(t, true))
-    c.append(ul)
-    return c
+  }
+  function tick(id, done) {
+    act(done ? 'reopen_step' : 'complete_step', { step: id }, () => {
+      const f = findStep(id); if (!f) return
+      const [t] = f.list.splice(f.i, 1)
+      ;(done ? f.c.open : f.c.doneToday)[done ? 'unshift' : 'push'](t)
+    })
   }
   function openApp(e) {
     e.preventDefault()
@@ -154,25 +186,95 @@ export const WIDGET = /* html */ `<!doctype html>
     if (oai() && oai().openExternal) return oai().openExternal({ href: url })
     request('ui/open-link', { url }).catch(() => window.open(url, '_blank'))
   }
+
+  // --- drawing ---
+  function column(title, goalId, col, extra) {
+    const c = $('div', 'col'); paint(c, goalId)
+    const h = $('div', 'head'); h.append($('b', '', title)); if (extra) h.append($('span', 'pill num', extra)); c.append(h)
+    const ul = $('ul')
+    const row = (t, done) => {
+      const li = $('li', done ? 'done' : '')
+      const box = $('button', 'box', done ? '✓' : ''); box.title = done ? 'Undo' : 'Done'
+      box.onclick = () => tick(t.id, done)
+      li.append(box, $('span', 't', t.title))
+      if (!done && t.due) li.append($('span', 'pill num' + (late(t.due) ? ' late' : ''), label(t.due)))
+      ul.append(li)
+    }
+    col.open.forEach((t) => row(t, false))
+    const add = $('li', 'add'); add.append($('span', 'plus', '+'))
+    const input = $('input'); input.placeholder = 'Add a step'
+    input.onkeydown = (e) => {
+      if (e.key !== 'Enter' || !input.value.trim()) return
+      const title = input.value.trim(); input.value = ''
+      act('add_step', goalId ? { title, goal: goalId } : { title }, () => col.open.push({ id: 'new-' + Date.now(), title }))
+    }
+    add.append(input); ul.append(add)
+    col.doneToday.forEach((t) => row(t, true))
+    c.append(ul)
+    return c
+  }
+  function drawList(view) {
+    const cols = $('div', 'cols')
+    board.goals.forEach((g) => cols.append(column(g.title, g.id, g, g.deadline ? 'due ' + label(g.deadline).replace(/ \\d\\d:\\d\\d$/, '') : '')))
+    if (board.loose.open.length || board.loose.doneToday.length || !board.goals.length) cols.append(column('Loose', '', board.loose, ''))
+    view.append(cols)
+  }
+  function drawCalendar(view) {
+    const today = dayOf(board.today)
+    if (weekStart == null) weekStart = today - ((new Date(today).getUTCDay() + 6) % 7) * DAY
+    const nav = $('div', 'cal-nav')
+    const prev = $('button', '', '‹'), now = $('button', '', 'Today'), next = $('button', '', '›')
+    prev.onclick = () => { weekStart -= 7 * DAY; draw() }
+    next.onclick = () => { weekStart += 7 * DAY; draw() }
+    now.onclick = () => { weekStart = null; draw() }
+    const end = new Date(weekStart + 6 * DAY)
+    const a = new Date(weekStart)
+    nav.append(prev, now, next, $('b', '', MON[a.getUTCMonth()] + ' ' + a.getUTCDate() + ' – ' + MON[end.getUTCMonth()] + ' ' + end.getUTCDate()))
+    const week = $('div', 'week')
+    const cal = board.calendar || { bricks: [], planned: [] }
+    for (let i = 0; i < 7; i++) {
+      const d = weekStart + i * DAY, key = iso(d)
+      const cell = $('div', 'day' + (d === today ? ' today' : ''))
+      const dn = $('div', 'dn'); dn.append($('span', '', WD[i]), $('span', 'num', String(new Date(d).getUTCDate()))); cell.append(dn)
+      const chip = (x, plan) => { const el = $('div', 'chip' + (plan ? ' plan' : ''), x.title); el.title = (x.at.length > 10 ? x.at.slice(11) + '  ' : '') + x.title; paint(el, x.goalId); cell.append(el) }
+      cal.bricks.filter((b) => b.at.slice(0, 10) === key).sort((x, y) => x.at < y.at ? -1 : 1).forEach((b) => chip(b, false))
+      cal.planned.filter((p) => p.at.slice(0, 10) === key).sort((x, y) => x.at < y.at ? -1 : 1).forEach((p) => chip(p, true))
+      week.append(cell)
+    }
+    view.append(nav, week)
+  }
   function draw() {
+    document.documentElement.classList.toggle('dark', dark)
+    const d = new Date(dayOf(board.today))
+    document.getElementById('today').textContent = WD[(d.getUTCDay() + 6) % 7] + ', ' + MON[d.getUTCMonth()] + ' ' + d.getUTCDate()
     const link = document.getElementById('open')
     if (board.app) { link.hidden = false; link.href = board.app; link.onclick = openApp }
-    document.getElementById('today').textContent = new Date(board.today + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
-    const cols = document.getElementById('cols'); cols.replaceChildren()
-    board.goals.forEach((g) => cols.append(column(g.title, g.color, g, g.id, g.deadline ? 'by ' + short(g.deadline) : '')))
-    if (board.loose.open.length || board.loose.doneToday.length || !board.goals.length) cols.append(column('Loose', '#d9d4c6', board.loose, '', ''))
+    document.getElementById('tab-list').classList.toggle('on', mode === 'list')
+    document.getElementById('tab-cal').classList.toggle('on', mode === 'cal')
+    const view = document.getElementById('view'); view.replaceChildren()
+    mode === 'cal' ? drawCalendar(view) : drawList(view)
   }
+  document.getElementById('tab-list').onclick = () => { mode = 'list'; if (board) draw() }
+  document.getElementById('tab-cal').onclick = () => { mode = 'cal'; if (board) draw() }
+
+  async function fetchBoard() {
+    if (board) return
+    status('asking Brick')
+    try {
+      take(boardIn(await callTool('show_board', {})))
+      if (!board) oops('Brick sent no board. Ask again: show my Brick board.')
+    } catch (e) { if (!board) oops(e) }
+  }
+
   // --- start, once everything above exists ---
   request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'Brick', version: '1' }, appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] } })
     .then((r) => { status('connected'); theme(r && r.hostContext && r.hostContext.theme) })
     .catch((e) => status(e.message))
     .then(() => { send({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} }) })
-  const fromOpenAI = () => { if (oai()) { theme(oai().theme); if (oai().toolOutput) take(oai().toolOutput) } }
+  const fromOpenAI = () => { if (oai()) { theme(oai().theme); if (oai().toolOutput && !board) take(oai().toolOutput) } }
   if (oai()) status('window.openai')
-  window.addEventListener('openai:set_globals', fromOpenAI)
+  window.addEventListener('openai:set_globals', () => { if (oai()) { theme(oai().theme); if (oai().toolOutput) take(oai().toolOutput) } })
   fromOpenAI()
-  // Hosts differ in how (and whether) they hand the result over. Keep looking,
-  // and if nothing has come after a moment, ask Brick for the board directly.
   let tries = 0
   const look = setInterval(() => {
     if (board) return clearInterval(look)

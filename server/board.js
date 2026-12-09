@@ -53,6 +53,24 @@ export function readWhen(text, tz) {
   return zoned(+m[1], +m[2], +m[3], m[4] ? +m[4] : 0, m[5] ? +m[5] : 0, tz)
 }
 
+// --- looks: the app's Light and Dark, so the board in the chat matches -------
+
+// keep in step with GOAL_COLORS and the mono / night looks in src/palette.ts
+const GOAL_COLORS = ['#E1462C', '#F4A72E', '#2F7D4F', '#6B8FC4', '#303A56', '#8B5CF6', '#E0699B']
+const LOOKS = {
+  mono: { goals: ['#F3E7DF', '#F2EDDC', '#E3EFE6', '#E4F0FF', '#FFEEFF', '#EDEDFF', '#FFE6F4'], text: ['#FF6251', '#FFAA00', '#77BB41', '#65A5FF', '#DA7EEF', '#B18CFE', '#ED719E'] },
+  night: { goals: ['#3A2433', '#30281A', '#1F2E1F', '#1F2D45', '#2A2140', '#422406', '#03333F'], text: ['#DA7CE3', '#E5BE58', '#9BD38C', '#007EFF', '#A68FEA', '#D45145', '#00C8B1'] },
+}
+
+/** A goal's header fill and text in a look, with your own picks and shades for that look. */
+function shade(goal, look, settings) {
+  const base = String(goal.looks?.[look] ?? goal.color ?? '').toUpperCase()
+  const i = GOAL_COLORS.indexOf(base)
+  if (i < 0) return { fill: null, text: base || null }
+  const own = settings?.tints?.[look]
+  return { fill: own?.goals?.[i] || LOOKS[look].goals[i], text: own?.text?.[i] || LOOKS[look].text[i] }
+}
+
 // --- reading -----------------------------------------------------------------
 
 const step = (t, tz) => ({
@@ -90,11 +108,26 @@ export function board(state, tz, now = Date.now()) {
       id: g.id,
       title: g.title,
       color: g.looks?.paper ?? g.color,
+      light: shade(g, 'mono', state.settings),
+      dark: shade(g, 'night', state.settings),
       ...(g.deadline ? { deadline: show(g.deadline, tz) } : {}),
       ...column(g.id),
     })),
     loose: column(''),
+    calendar: calendar(state, tz, today),
   }
+}
+
+/** For the calendar in the chat: bricks of the last four weeks, and every planned step. */
+function calendar(state, tz, today) {
+  const from = today - 28 * DAY
+  const bricks = (state.bricks ?? [])
+    .filter((b) => !b.sample && b.start >= from)
+    .map((b) => ({ id: b.id, goalId: b.goalId || '', title: b.bit || b.text, at: show(b.start, tz), minutes: b.minutes }))
+  const planned = (state.tasks ?? [])
+    .filter((t) => t.due && !t.done && t.title?.trim())
+    .map((t) => ({ id: t.id, goalId: t.goalId || '', title: t.title, at: show(t.due, tz) }))
+  return { bricks, planned }
 }
 
 /** Bricks laid between two days (inclusive), oldest first. */

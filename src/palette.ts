@@ -278,7 +278,7 @@ let current: Theme = THEMES.paper
 export function currentTheme(): Theme { return current }
 
 export function themeOf(key: string | undefined): Theme {
-  return THEMES[(key as ThemeKey)] ?? THEMES.paper
+  return THEMES[(key as ThemeKey)] ?? THEMES.mono
 }
 
 /** Switch the whole look: canvas inks, fonts and the CSS variables. */
@@ -300,7 +300,7 @@ export function applyTheme(key: string | undefined, tints?: Tints) {
   TODAY = t.today; TODAY_TEXT = t.dark ? mix(t.today, t.ink, 0.55) : shade(t.today, 0.62); OTHER = t.other; LIVED = t.lived; AHEAD = t.ahead
   SANS = t.sans; NUM = t.num; PAPER = t.paper; GRAINED = !!t.grain; DOTGRID = t.dotgrid ?? null; CORNER = t.corner; OUTLINE = !!t.outline; BADGE = !!t.badge; FLAT = t.displayWeight === 400 && t.sans.includes('DotGothic')
   const root = document.documentElement
-  root.dataset.theme = key && key in THEMES ? key : 'paper'
+  root.dataset.theme = key && key in THEMES ? key : 'mono'
   const css: Record<string, string> = {
     '--bg': t.bg, '--ink': t.ink, '--muted': t.muted, '--faint': t.faint, '--line': t.line,
     '--line-strong': t.lineStrong, '--panel': t.panel, '--today': t.dark ? mix(t.today, t.ink, 0.55) : shade(t.today, 0.62), '--today-line': t.today, '--lived': t.lived,

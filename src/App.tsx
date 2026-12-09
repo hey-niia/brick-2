@@ -55,7 +55,7 @@ export default function App() {
   const [lifeIn, setLifeIn] = useState(() => location.hash === '#life')
 
   // the look: switch the inks before anything below reads them
-  const theme = state.settings.theme ?? 'paper'
+  const theme = state.settings.theme ?? 'mono'
   const tints = state.settings.tints?.[theme]
   const tintKey = JSON.stringify(tints ?? null)
   useMemo(() => applyTheme(theme, tints), [theme, tintKey])
