@@ -10,7 +10,7 @@
  *
  * Change the ?v= when the page changes: ChatGPT caches it by this address.
  */
-export const WIDGET_URI = 'ui://brick/board.html?v=2'
+export const WIDGET_URI = 'ui://brick/board.html?v=3'
 
 export const WIDGET = /* html */ `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -49,6 +49,11 @@ export const WIDGET = /* html */ `<!doctype html>
 <div id="err" class="err"></div>
 <script>
 (() => {
+  // what the card is doing, shown until the board arrives (so a stuck card says where it's stuck)
+  const steps = []
+  const status = (t) => { steps.push(t); const el = document.querySelector('#cols .empty'); if (el) el.textContent = 'Loading your board… (' + steps.join(' · ') + ')' }
+  window.addEventListener('error', (e) => status('error: ' + e.message))
+  status('started')
   // --- talking to ChatGPT: the MCP Apps bridge, or window.openai on older hosts ---
   let seq = 0
   const waiting = new Map()
@@ -57,12 +62,12 @@ export const WIDGET = /* html */ `<!doctype html>
     const id = ++seq
     waiting.set(id, { res, rej })
     send({ jsonrpc: '2.0', id, method, params })
-    setTimeout(() => { if (waiting.delete(id)) rej(new Error('No answer from ChatGPT')) }, 30000)
+    setTimeout(() => { if (waiting.delete(id)) rej(new Error('No answer from ChatGPT to ' + method)) }, 8000)
   })
   window.addEventListener('message', (e) => {
-    if (e.source !== window.parent && e.source !== window.top) return
     const m = e.data
     if (!m || m.jsonrpc !== '2.0') return
+    if (m.method) status(m.method.split('/').pop())
     if (m.id != null && waiting.has(m.id) && !m.method) {
       const w = waiting.get(m.id); waiting.delete(m.id)
       m.error ? w.rej(new Error(m.error.message || 'Failed')) : w.res(m.result)
@@ -73,16 +78,17 @@ export const WIDGET = /* html */ `<!doctype html>
   })
   const oai = () => window.openai
   async function callTool(name, args) {
-    if (oai() && oai().callTool) return oai().callTool(name, args)
-    return request('tools/call', { name, arguments: args })
+    const call = oai() && oai().callTool ? oai().callTool(name, args) : request('tools/call', { name, arguments: args })
+    return Promise.race([call, new Promise((_, rej) => setTimeout(() => rej(new Error('ChatGPT did not run ' + name + ' for the card')), 10000))])
   }
   function theme(t) { if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t }
 
   request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'Brick', version: '1' }, appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] } })
-    .then((r) => { theme(r && r.hostContext && r.hostContext.theme) })
-    .catch(() => {})
+    .then((r) => { status('connected'); theme(r && r.hostContext && r.hostContext.theme) })
+    .catch((e) => status(e.message))
     .then(() => { send({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} }) })
   const fromOpenAI = () => { if (oai()) { theme(oai().theme); if (oai().toolOutput) take(oai().toolOutput) } }
+  if (oai()) status('window.openai')
   window.addEventListener('openai:set_globals', fromOpenAI)
   fromOpenAI()
   // Hosts differ in how (and whether) they hand the result over. Keep looking,
@@ -96,6 +102,7 @@ export const WIDGET = /* html */ `<!doctype html>
   }, 500)
   async function fetchBoard() {
     if (board) return
+    status('asking Brick')
     try {
       const r = await callTool('show_board', {})
       take(r && (r.structuredContent || (r.result && r.result.structuredContent)))

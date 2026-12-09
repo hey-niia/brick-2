@@ -24,6 +24,7 @@ const when = { type: 'string', description: 'YYYY-MM-DD, or YYYY-MM-DD HH:mm for
 const which = { type: 'string', description: 'The step\'s id from show_board (or its exact title)' }
 const RO = { readOnlyHint: true, destructiveHint: false, openWorldHint: false }
 const RW = { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+const FROM_CARD = { ui: { visibility: ['model', 'app'] }, 'openai/widgetAccessible': true }
 
 const TOOLS = [
   {
@@ -32,7 +33,7 @@ const TOOLS = [
     description: 'Show the board: each goal with its open steps (today\'s first, then planned, then the rest) and the steps done today, plus loose steps. Returns step ids for the other tools. Shows the board in the chat.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: RO,
-    _meta: { ui: { resourceUri: WIDGET_URI }, 'openai/outputTemplate': WIDGET_URI, 'openai/toolInvocation/invoking': 'Opening your board', 'openai/toolInvocation/invoked': 'Your board' },
+    _meta: { ui: { resourceUri: WIDGET_URI, visibility: ['model', 'app'] }, 'openai/outputTemplate': WIDGET_URI, 'openai/widgetAccessible': true, 'openai/toolInvocation/invoking': 'Opening your board', 'openai/toolInvocation/invoked': 'Your board' },
   },
   {
     name: 'add_step',
@@ -45,6 +46,7 @@ const TOOLS = [
       additionalProperties: false,
     },
     annotations: RW,
+    _meta: FROM_CARD,
   },
   {
     name: 'complete_step',
@@ -52,6 +54,7 @@ const TOOLS = [
     description: 'Mark a step done. It becomes a brick on the calendar, now, or at `at` if the user did it earlier.',
     inputSchema: { type: 'object', properties: { step: which, at: when }, required: ['step'], additionalProperties: false },
     annotations: RW,
+    _meta: FROM_CARD,
   },
   {
     name: 'reopen_step',
@@ -59,6 +62,7 @@ const TOOLS = [
     description: 'Untick a done step: its brick is taken off the calendar and the step is open again.',
     inputSchema: { type: 'object', properties: { step: which }, required: ['step'], additionalProperties: false },
     annotations: RW,
+    _meta: FROM_CARD,
   },
   {
     name: 'edit_step',
