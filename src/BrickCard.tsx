@@ -10,8 +10,8 @@ type Props = {
   y: number
   onEdit(patch: Partial<Brick>): void
   onRemove(): void
-  /** not done after all: back to a planned step; absent when it can't be (no goal to plan under) */
-  onUndone?(): void
+  /** not done after all: back to a planned step */
+  onUndone(): void
   onClose(): void
 }
 
@@ -33,20 +33,16 @@ export function BrickCard({ brick, goal, goals, x, y, onEdit, onRemove, onUndone
   return (
     <div ref={ref} className="card" style={{ left, top, width: W }}>
       <div className="card-head">
-        {onUndone ? (
-          // a brick is something done: untick it and it goes back to being a plan
-          <button
-            className="brick-tick"
-            role="checkbox"
-            aria-checked="true"
-            aria-label="Done. Untick to make it a plan again"
-            title="Done · untick to make it a plan again"
-            style={{ background: goal?.color ?? '#B7B3A8' }}
-            onClick={onUndone}
-          >✓</button>
-        ) : (
-          <span className="dot" style={{ background: goal?.color ?? '#B7B3A8' }} />
-        )}
+        {/* a brick is something done: untick it and it goes back to being a plan */}
+        <button
+          className="brick-tick"
+          role="checkbox"
+          aria-checked="true"
+          aria-label="Done. Untick to make it a plan again"
+          title="Done · untick to make it a plan again"
+          style={{ background: goal?.color ?? '#B7B3A8' }}
+          onClick={onUndone}
+        >✓</button>
         <input className="card-bit" value={brick.bit} onChange={(e) => onEdit({ bit: e.target.value })} />
       </div>
       {brick.text && brick.text !== brick.bit && <p className="card-text">“{brick.text}”</p>}
@@ -60,7 +56,7 @@ export function BrickCard({ brick, goal, goals, x, y, onEdit, onRemove, onUndone
       </div>
       <div className="card-foot">
         <button className="link danger" onClick={onRemove}>Remove brick</button>
-        {onUndone && <button className="link" onClick={onUndone}>Not done yet</button>}
+        <button className="link" onClick={onUndone}>Not done yet</button>
         <button className="link" onClick={onClose}>Close</button>
       </div>
     </div>

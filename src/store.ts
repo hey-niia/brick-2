@@ -334,20 +334,24 @@ export function useStore() {
       return brick
     },
     /** Not done after all: the brick goes back to being a planned step, at its moment.
-     * A step needs a goal, so a brick in "Everything else" goes under `fallbackGoal`. Returns the step's id. */
-    unbrick(id: string, fallbackGoal: string): string | null {
+     * A brick in "Everything else" becomes a loose step (on the checklist paper, and a ghost
+     * in the calendar's Everything else lane). Returns the step's id. */
+    unbrick(id: string): string | null {
       const b = state.bricks.find((x) => x.id === id)
       if (!b) return null
       const from = state.tasks.find((x) => x.brickId === id)
-      const goalId = b.goalId || from?.goalId || fallbackGoal
-      if (!goalId) return null
+      // a goal since removed counts as Everything else
+      const goalId = b.goalId && state.goals.some((g) => g.id === b.goalId) ? b.goalId : ''
+      // a loose step needs a spot on the paper: stack them down the left edge
+      const loose = state.tasks.filter((t) => !t.goalId && t.pos).length
+      const pos = goalId ? undefined : (from?.pos ?? { x: 40, y: 120 + (loose % 10) * 40 })
       const tid = from?.id ?? uid()
       setState((s) => ({
         ...s,
         bricks: s.bricks.filter((x) => x.id !== id),
         tasks: from
-          ? s.tasks.map((x) => (x.id === tid ? { ...x, goalId, title: b.bit, done: undefined, tickedAt: undefined, brickId: undefined, due: b.start } : x))
-          : [...s.tasks, { id: tid, goalId, title: b.bit, createdAt: Date.now(), due: b.start }],
+          ? s.tasks.map((x) => (x.id === tid ? { ...x, goalId, pos, title: b.bit, done: undefined, tickedAt: undefined, brickId: undefined, due: b.start } : x))
+          : [...s.tasks, { id: tid, goalId, title: b.bit, createdAt: Date.now(), due: b.start, ...(pos ? { pos } : {}) }],
       }))
       return tid
     },
