@@ -10,7 +10,7 @@
  *
  * Change the ?v= when the page changes: ChatGPT caches it by this address.
  */
-export const WIDGET_URI = 'ui://brick/board.html?v=3'
+export const WIDGET_URI = 'ui://brick/board.html?v=4'
 
 export const WIDGET = /* html */ `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -49,6 +49,7 @@ export const WIDGET = /* html */ `<!doctype html>
 <div id="err" class="err"></div>
 <script>
 (() => {
+  let board = null
   // what the card is doing, shown until the board arrives (so a stuck card says where it's stuck)
   const steps = []
   const status = (t) => { steps.push(t); const el = document.querySelector('#cols .empty'); if (el) el.textContent = 'Loading your board… (' + steps.join(' · ') + ')' }
@@ -83,23 +84,6 @@ export const WIDGET = /* html */ `<!doctype html>
   }
   function theme(t) { if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t }
 
-  request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'Brick', version: '1' }, appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] } })
-    .then((r) => { status('connected'); theme(r && r.hostContext && r.hostContext.theme) })
-    .catch((e) => status(e.message))
-    .then(() => { send({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} }) })
-  const fromOpenAI = () => { if (oai()) { theme(oai().theme); if (oai().toolOutput) take(oai().toolOutput) } }
-  if (oai()) status('window.openai')
-  window.addEventListener('openai:set_globals', fromOpenAI)
-  fromOpenAI()
-  // Hosts differ in how (and whether) they hand the result over. Keep looking,
-  // and if nothing has come after a moment, ask Brick for the board directly.
-  let tries = 0
-  const look = setInterval(() => {
-    if (board) return clearInterval(look)
-    fromOpenAI()
-    if (++tries === 6) fetchBoard()
-    if (tries > 40) clearInterval(look)
-  }, 500)
   async function fetchBoard() {
     if (board) return
     status('asking Brick')
@@ -111,7 +95,6 @@ export const WIDGET = /* html */ `<!doctype html>
   }
 
   // --- the board ---
-  let board = null
   const $ = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text != null) el.textContent = text; return el }
   function onColor(hex) {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex || '')
@@ -168,6 +151,24 @@ export const WIDGET = /* html */ `<!doctype html>
     board.goals.forEach((g) => cols.append(column(g.title, g.color, g, g.id, g.deadline ? 'by ' + short(g.deadline) : '')))
     if (board.loose.open.length || board.loose.doneToday.length || !board.goals.length) cols.append(column('Loose', '#d9d4c6', board.loose, '', ''))
   }
+  // --- start, once everything above exists ---
+  request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'Brick', version: '1' }, appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] } })
+    .then((r) => { status('connected'); theme(r && r.hostContext && r.hostContext.theme) })
+    .catch((e) => status(e.message))
+    .then(() => { send({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} }) })
+  const fromOpenAI = () => { if (oai()) { theme(oai().theme); if (oai().toolOutput) take(oai().toolOutput) } }
+  if (oai()) status('window.openai')
+  window.addEventListener('openai:set_globals', fromOpenAI)
+  fromOpenAI()
+  // Hosts differ in how (and whether) they hand the result over. Keep looking,
+  // and if nothing has come after a moment, ask Brick for the board directly.
+  let tries = 0
+  const look = setInterval(() => {
+    if (board) return clearInterval(look)
+    fromOpenAI()
+    if (++tries === 6) fetchBoard()
+    if (tries > 40) clearInterval(look)
+  }, 500)
 })()
 </script>
 </body></html>`
