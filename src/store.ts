@@ -3,6 +3,7 @@ import type { Brick, Chapter, ChapterDraft, Draft, Goal, Settings, State, Task }
 import { CHAPTER_COLORS, PICKABLE } from './palette'
 import { sampleState } from './sample'
 import { DEMO, demoState } from './demo'
+import { startOfDay } from './time'
 
 const KEY = DEMO ? 'brick-demo.v1' : 'brick2.v1'
 
@@ -321,13 +322,38 @@ export function useStore() {
         return null
       }
       const now = Date.now()
-      const brick: Brick = { id: uid(), goalId: t.goalId || null, text: t.title, bit: t.title, weight: 2, start: now, minutes: 30, createdAt: now }
+      // a step planned for an earlier day, or for a set time already past (a brick unticked,
+      // then ticked again), lands back there; one planned for today with no time lands now
+      const start = t.due && t.due <= now && (t.due < startOfDay(now) || t.due !== startOfDay(t.due)) ? t.due : now
+      const brick: Brick = { id: uid(), goalId: t.goalId || null, text: t.title, bit: t.title, weight: 2, start, minutes: 30, createdAt: now }
       setState((s) => ({
         ...s,
-        tasks: s.tasks.map((x) => (x.id === id ? { ...x, done: now, tickedAt: now, brickId: brick.id } : x)),
+        tasks: s.tasks.map((x) => (x.id === id ? { ...x, done: start, tickedAt: now, brickId: brick.id } : x)),
         bricks: [...s.bricks, brick],
       }))
       return brick
+    },
+    /** Not done after all: the brick goes back to being a planned step, at its moment.
+     * A brick in "Everything else" becomes a loose step (on the checklist paper, and a ghost
+     * in the calendar's Everything else lane). Returns the step's id. */
+    unbrick(id: string): string | null {
+      const b = state.bricks.find((x) => x.id === id)
+      if (!b) return null
+      const from = state.tasks.find((x) => x.brickId === id)
+      // a goal since removed counts as Everything else
+      const goalId = b.goalId && state.goals.some((g) => g.id === b.goalId) ? b.goalId : ''
+      // a loose step needs a spot on the paper: stack them down the left edge
+      const loose = state.tasks.filter((t) => !t.goalId && t.pos).length
+      const pos = goalId ? undefined : (from?.pos ?? { x: 40, y: 120 + (loose % 10) * 40 })
+      const tid = from?.id ?? uid()
+      setState((s) => ({
+        ...s,
+        bricks: s.bricks.filter((x) => x.id !== id),
+        tasks: from
+          ? s.tasks.map((x) => (x.id === tid ? { ...x, goalId, pos, title: b.bit, done: undefined, tickedAt: undefined, brickId: undefined, due: b.start } : x))
+          : [...s.tasks, { id: tid, goalId, title: b.bit, createdAt: Date.now(), due: b.start, ...(pos ? { pos } : {}) }],
+      }))
+      return tid
     },
   }
 

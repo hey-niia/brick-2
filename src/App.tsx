@@ -144,7 +144,8 @@ export default function App() {
     return null
   })()
   // steps with a planned day, shown on the calendar as ghost bricks
-  const planned = useMemo(() => state.tasks.filter((t) => t.due && !t.done && t.goalId).map((t) => ({ id: t.id, goalId: t.goalId, title: t.title, due: t.due! })), [state.tasks])
+  // a loose step (no goal) with a day shows in the Everything else lane
+  const planned = useMemo(() => state.tasks.filter((t) => t.due && !t.done).map((t) => ({ id: t.id, goalId: t.goalId || 'other', title: t.title, due: t.due! })), [state.tasks])
   const hasSample = useMemo(() => state.bricks.some((b) => b.sample), [state.bricks])
 
   // keyboard: 1–4 presets, t for today, +/- zoom
@@ -371,6 +372,13 @@ export default function App() {
           y={pick.y}
           onEdit={(patch) => act.edit(picked.id, patch)}
           onRemove={() => { act.remove([picked.id]); setPick(null) }}
+          onUndone={() => {
+            // back to a plan, at the same moment: open it as a plan so it can be ticked off again
+            const id = act.unbrick(picked.id)
+            const at = { x: pick.x, y: pick.y }
+            setPick(null)
+            if (id) setPlan({ id, ...at })
+          }}
           onClose={() => setPick(null)}
         />
       )}
@@ -449,6 +457,7 @@ export default function App() {
             </div>
           )}
           {!toast.plain && !toast.move && <button onClick={() => { if (toast.before) act.replace(toast.before); else { act.remove(toast.ids); toast.chapters?.forEach(act.dropChapter); if (toast.task) act.toggleTask(toast.task) } setToast(null) }}>Undo</button>}
+          <button className="toast-x" onClick={() => setToast(null)} aria-label="Close">✕</button>
         </div>
       )}
 
