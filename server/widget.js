@@ -10,7 +10,7 @@
  *
  * Change the ?v= when the page changes: ChatGPT caches it by this address.
  */
-export const WIDGET_URI = 'ui://brick/board.html?v=4'
+export const WIDGET_URI = 'ui://brick/board.html?v=5'
 
 export const WIDGET = /* html */ `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -20,10 +20,13 @@ export const WIDGET = /* html */ `<!doctype html>
   :root[data-theme="dark"] { --paper:#1d1c1a; --panel:#262522; --ink:#ece8de; --muted:#9a968b; --faint:#6b675f; --line:rgba(255,250,235,.14); --hover:rgba(255,250,235,.07); }
   :root[data-theme="light"] { --paper:#fbf8ef; --panel:#fffdf7; --ink:#2b2a26; --muted:#8a867a; --faint:#bdb8aa; --line:rgba(40,38,30,.14); --hover:rgba(40,38,30,.06); }
   * { box-sizing:border-box; }
-  body { margin:0; padding:14px; background:var(--paper); color:var(--ink); font:14px/1.4 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
-  .top { display:flex; justify-content:space-between; align-items:baseline; margin:0 2px 10px; color:var(--muted); font-size:12px; }
+  body { margin:0; padding:20px 16px 16px; background:var(--paper); color:var(--ink); font:14px/1.4 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+  .top { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:0 2px 14px; color:var(--muted); font-size:12px; }
+  .top a { color:var(--muted); text-decoration:none; border-radius:6px; padding:2px 6px; margin-right:-6px; }
+  .top a:hover { background:var(--hover); color:var(--ink); }
+  .right { display:flex; gap:12px; align-items:baseline; }
   .top b { color:var(--ink); font-size:14px; }
-  .cols { display:flex; gap:12px; overflow-x:auto; align-items:flex-start; padding-bottom:4px; scroll-snap-type:x mandatory; }
+  .cols { display:flex; gap:12px; overflow-x:auto; align-items:flex-start; padding:2px 2px 6px; margin:-2px -2px 0; scroll-snap-type:x mandatory; }
   .col { flex:1 0 190px; max-width:340px; background:var(--panel); border-radius:10px; box-shadow:0 0 0 1px var(--line); overflow:hidden; scroll-snap-align:start; }
   .head { padding:10px 12px; font-weight:700; display:flex; justify-content:space-between; gap:8px; background:var(--c); color:var(--on); }
   .head small { font-weight:500; opacity:.75; white-space:nowrap; }
@@ -44,7 +47,7 @@ export const WIDGET = /* html */ `<!doctype html>
   .err { margin-top:8px; color:#c0392b; font-size:12px; min-height:1em; }
 </style></head>
 <body>
-<div class="top"><b>Brick</b><span id="today"></span></div>
+<div class="top"><b>Brick</b><span class="right"><span id="today"></span><a id="open" href="#" hidden>Calendar ↗</a></span></div>
 <div id="cols" class="cols"><div class="empty">Loading your board…</div></div>
 <div id="err" class="err"></div>
 <script>
@@ -145,7 +148,15 @@ export const WIDGET = /* html */ `<!doctype html>
     c.append(ul)
     return c
   }
+  function openApp(e) {
+    e.preventDefault()
+    const url = board.app
+    if (oai() && oai().openExternal) return oai().openExternal({ href: url })
+    request('ui/open-link', { url }).catch(() => window.open(url, '_blank'))
+  }
   function draw() {
+    const link = document.getElementById('open')
+    if (board.app) { link.hidden = false; link.href = board.app; link.onclick = openApp }
     document.getElementById('today').textContent = new Date(board.today + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
     const cols = document.getElementById('cols'); cols.replaceChildren()
     board.goals.forEach((g) => cols.append(column(g.title, g.color, g, g.id, g.deadline ? 'by ' + short(g.deadline) : '')))

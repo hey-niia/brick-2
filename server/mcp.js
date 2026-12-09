@@ -112,13 +112,13 @@ async function change(store, fn) {
 }
 
 /** Tool name + arguments → { text for the model, data for the board }. */
-async function run(name, args, { store, tz }) {
+async function run(name, args, { store, tz, domain }) {
   const read = async () => {
     const now = await store.load()
     if (!now) throw new Oops('Brick has no saved data yet. Open Brick once first.')
     return now.state
   }
-  const view = (s) => board(s, tz)
+  const view = (s) => ({ ...board(s, tz), ...(domain ? { app: domain } : {}) })
   const line = (t) => `"${t.title}" (${t.id})${t.due ? `, planned ${show(t.due, tz)}` : ''}`
 
   switch (name) {
