@@ -11,7 +11,7 @@
  *
  * Change the ?v= when the page changes: ChatGPT caches it by this address.
  */
-export const WIDGET_URI = 'ui://brick/board.html?v=6'
+export const WIDGET_URI = 'ui://brick/board.html?v=7'
 
 export const WIDGET = /* html */ `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -19,7 +19,9 @@ export const WIDGET = /* html */ `<!doctype html>
   :root { --bg:#FAFAFA; --panel:#FFFFFF; --ink:#1F1F1F; --muted:#8E8E8E; --faint:#C2C2C2; --line:#EFEFEF; --line2:#E6E6E6; --hover:rgba(0,0,0,.04); --box:#D4D4D4; --pill:#F0F0F0; }
   :root.dark { --bg:#111111; --panel:#171717; --ink:#EDEDED; --muted:#8E8E8E; --faint:#555555; --line:#1D1D1D; --line2:#272727; --hover:rgba(255,255,255,.05); --box:#3A3A3A; --pill:#222222; }
   * { box-sizing:border-box; }
-  body { margin:0; padding:20px 16px 16px; background:var(--bg); color:var(--ink); font:14px/1.4 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  html, body { margin:0 !important; padding:0 !important; background:var(--bg); }
+  .wrap { padding:24px 18px 18px; }
+  body { color:var(--ink); font:14px/1.4 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
   .num { font-family:ui-monospace, "SF Mono", Menlo, monospace; font-size:11px; letter-spacing:-.01em; }
   .top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:0 2px 16px; }
   .seg { display:inline-flex; padding:3px; border-radius:999px; background:var(--panel); box-shadow:0 0 0 1px var(--line2); }
@@ -61,12 +63,14 @@ export const WIDGET = /* html */ `<!doctype html>
   .chip.plan { background:transparent; box-shadow:inset 0 0 0 1px var(--fill); border:1px dashed var(--text); opacity:.85; }
 </style></head>
 <body>
+<main class="wrap">
 <div class="top">
   <div class="seg" role="tablist"><button id="tab-list" class="on">Checklist</button><button id="tab-cal">Calendar</button></div>
   <span class="right"><span id="today"></span><a id="open" href="#" hidden>Open Brick ↗</a></span>
 </div>
 <div id="view"><div class="empty">Loading your board…</div></div>
 <div id="err" class="err"></div>
+</main>
 <script>
 (() => {
   let board = null
