@@ -186,8 +186,9 @@ export async function handle(msg, ctx) {
     case 'resources/templates/list':
       return ok(id, { resourceTemplates: [] })
     case 'resources/read':
-      if (params.uri !== WIDGET_URI) return fail(id, -32002, 'No such resource')
-      return ok(id, { contents: [{ ...WIDGET_RESOURCE(ctx.domain), text: WIDGET }] })
+      // ChatGPT can hold on to an older address of the board (?v=…) until the plugin is refreshed: serve today's page there too
+      if (String(params.uri ?? '').split('?')[0] !== WIDGET_URI.split('?')[0]) return fail(id, -32002, 'No such resource')
+      return ok(id, { contents: [{ ...WIDGET_RESOURCE(ctx.domain), uri: params.uri, text: WIDGET }] })
     case 'prompts/list':
       return ok(id, { prompts: [] })
     case 'tools/call': {
