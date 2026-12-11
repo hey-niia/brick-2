@@ -11,7 +11,7 @@
  *
  * Change the ?v= when the page changes: ChatGPT caches it by this address.
  */
-export const WIDGET_URI = 'ui://brick/board.html?v=12'
+export const WIDGET_URI = 'ui://brick/board.html?v=13'
 
 export const WIDGET = /* html */ `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -19,7 +19,8 @@ export const WIDGET = /* html */ `<!doctype html>
   :root { --bg:#FAFAFA; --panel:#FFFFFF; --ink:#1F1F1F; --muted:#8E8E8E; --faint:#C2C2C2; --line:#EFEFEF; --line2:#E6E6E6; --hover:rgba(0,0,0,.04); --box:#D4D4D4; --pill:#F0F0F0; }
   :root.dark { --bg:#111111; --panel:#171717; --ink:#EDEDED; --muted:#8E8E8E; --faint:#555555; --line:#1D1D1D; --line2:#272727; --hover:rgba(255,255,255,.05); --box:#3A3A3A; --pill:#222222; }
   * { box-sizing:border-box; }
-  html, body { margin:0 !important; padding:0 !important; background:var(--bg); }
+  html, body { margin:0 !important; padding:0 !important; background:var(--bg); overflow:hidden; height:auto !important; min-height:0 !important; }
+  .wrap.capped { overflow-y:auto; scrollbar-gutter:stable; }
   .wrap { padding:24px 18px 18px; }
   body { color:var(--ink); font:13px/1.35 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
   .num { font-family:ui-monospace, "SF Mono", Menlo, monospace; font-size:10px; letter-spacing:-.01em; }
@@ -56,7 +57,8 @@ export const WIDGET = /* html */ `<!doctype html>
   .plus { width:16px; text-align:center; color:var(--faint); flex:none; }
   .busy { opacity:.55; }
   .empty { padding:24px; text-align:center; color:var(--muted); }
-  .err { margin-top:8px; color:#D9453B; font-size:12px; min-height:1em; }
+  .err { margin-top:8px; color:#D9453B; font-size:12px; }
+  .err:empty { display:none; }
   /* calendar */
   .cal-nav { display:flex; align-items:center; gap:6px; margin:0 2px 10px; color:var(--muted); font-size:12px; }
   .cal-nav button { border:0; background:var(--panel); box-shadow:0 0 0 1px var(--line2); color:var(--ink); border-radius:8px; padding:3px 9px; font:inherit; cursor:pointer; }
@@ -136,22 +138,36 @@ export const WIDGET = /* html */ `<!doctype html>
   }
 
   // --- size: tell the host how tall the card is (only when it changes), scroll inside if it caps us ---
+  let cap = 0
   function fit(max) {
-    if (!max || !isFinite(max)) return
-    const el = document.documentElement
+    if (!max || !isFinite(max) || max === cap) return
+    cap = max
+    const el = document.querySelector('.wrap')
     el.style.maxHeight = max + 'px'
-    el.style.overflowY = 'auto'
+    el.classList.add('capped')
   }
+  // One measure (the card's own box), sent only when it really changes. If the host and the card ever
+  // start bouncing between two heights, settle on the taller one and stop answering the bounce.
   let told = 0
   let ready = false
+  const recent = []
   function tellSize() {
-    if (!ready) return
+    if (!ready || !board) return
     const h = Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height)
     if (!h || Math.abs(h - told) < 2) return
+    const now = Date.now()
+    while (recent.length && now - recent[0].t > 1500) recent.shift()
+    if (recent.length >= 4 && recent.some((r) => Math.abs(r.h - h) < 2)) return
+    recent.push({ h, t: now })
     told = h
     send({ jsonrpc: '2.0', method: 'ui/notifications/size-changed', params: { height: h } })
     if (oai() && oai().notifyIntrinsicHeight) { try { oai().notifyIntrinsicHeight(h) } catch (e) {} }
+    remember('brick.h', h)
   }
+  // ChatGPT can reload the card (when the answer finishes, say): keep the last board and height so it
+  // comes back at full size at once, instead of a short "Loading" card that then jumps open
+  function remember(k, v) { try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)) } catch (e) {} }
+  function recall(k) { try { const v = localStorage.getItem(k); return v && JSON.parse(v) } catch (e) { return null } }
   let sizing = 0
   new ResizeObserver(() => { cancelAnimationFrame(sizing); sizing = requestAnimationFrame(tellSize) }).observe(document.querySelector('.wrap'))
 
@@ -184,10 +200,17 @@ export const WIDGET = /* html */ `<!doctype html>
   const paint = (el, goalId) => { const c = colors(goalId); el.style.setProperty('--fill', goalId || board.goals.some((g) => g.id === goalId) ? c.fill : 'var(--pill)'); el.style.setProperty('--text', c.text) }
   function oops(e) { document.getElementById('err').textContent = e ? ((e && e.message) || String(e)) : '' }
 
+  let shown = ''
   function take(data) {
     if (!data || !Array.isArray(data.goals)) return
+    const key = JSON.stringify(data)
+    if (key === shown) return // same board again (ChatGPT re-sends it): nothing to redraw
+    shown = key
     board = data
+    document.querySelector('.wrap').style.minHeight = ''
+    remember('brick.board', key)
     try { draw() } catch (e) { oops('Could not draw the board: ' + (e && e.message)) }
+    tellSize()
   }
 
   // --- changing things: show it at once, then let Brick confirm ---
@@ -199,7 +222,7 @@ export const WIDGET = /* html */ `<!doctype html>
   async function act(name, args, guess) {
     oops('')
     const before = JSON.stringify(board)
-    if (guess) { try { guess(); draw() } catch (e) {} }
+    if (guess) { try { guess(); shown = ''; draw() } catch (e) {} }
     try {
       const r = await callTool(name, args)
       if (r && r.isError) throw new Error((r.content && r.content[0] && r.content[0].text) || 'Brick said no')
@@ -321,12 +344,12 @@ export const WIDGET = /* html */ `<!doctype html>
   document.getElementById('tab-cal').onclick = () => { mode = 'cal'; if (board) draw() }
 
   async function fetchBoard() {
-    if (board) return
+    if (shown) return
     status('asking Brick')
     try {
       take(boardIn(await callTool('show_board', {})))
-      if (!board) oops('Brick sent no board. Ask again: show my Brick board.')
-    } catch (e) { if (!board) oops(e) }
+      if (!shown) oops('Brick sent no board. Ask again: show my Brick board.')
+    } catch (e) { if (!shown) oops(e) }
   }
 
   // --- start, once everything above exists ---
@@ -339,7 +362,9 @@ export const WIDGET = /* html */ `<!doctype html>
     })
     .catch((e) => status(e.message))
     .then(() => { send({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} }); ready = true; tellSize() })
-  const fromOpenAI = () => { if (oai()) { theme(oai().theme); fit(oai().maxHeight); if (oai().toolOutput && !board) { lastOutput = oai().toolOutput; take(lastOutput) } } }
+  // window.openai needs no handshake: it can hear the height right away
+  if (oai()) ready = true
+  const fromOpenAI = () => { if (oai()) { theme(oai().theme); fit(oai().maxHeight); if (oai().toolOutput && !shown) { lastOutput = oai().toolOutput; take(lastOutput) } } }
   if (oai()) status('window.openai')
   // ChatGPT sends this for every change it makes (size too): only redraw for a new board, or the theme
   let lastOutput = null
@@ -349,11 +374,20 @@ export const WIDGET = /* html */ `<!doctype html>
     fit(oai().maxHeight)
     const out = oai().toolOutput
     if (out && out !== lastOutput) { lastOutput = out; take(out) }
+    tellSize()
   })
   fromOpenAI()
+  if (!board) {
+    // a reload: hold the last known height (and draw the last board) until the fresh one lands
+    const h = recall('brick.h')
+    if (h) document.querySelector('.wrap').style.minHeight = h + 'px'
+    const last = recall('brick.board')
+    if (last && Array.isArray(last.goals)) { board = last; try { draw() } catch (e) {} }
+    setTimeout(() => { document.querySelector('.wrap').style.minHeight = '' }, 4000)
+  }
   let tries = 0
   const look = setInterval(() => {
-    if (board) return clearInterval(look)
+    if (shown) { document.querySelector('.wrap').style.minHeight = ''; return clearInterval(look) }
     fromOpenAI()
     if (++tries === 6) fetchBoard()
     if (tries > 40) clearInterval(look)
