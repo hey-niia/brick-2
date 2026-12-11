@@ -848,8 +848,8 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
         // a dotted edge: round dots, quiet
         ctx.setLineDash([0, 3.5])
         ctx.lineCap = 'round'
-        ctx.strokeStyle = alpha(ink, 0.4)
-        ctx.lineWidth = 1.4
+        ctx.strokeStyle = alpha(ink, 0.28)
+        ctx.lineWidth = 1.2
         rounded(ctx, x0 + 0.75, y + 0.75, x1 - x0 - 1.5, CHIP_H - 1.5, 6)
         ctx.stroke()
         ctx.setLineDash([])

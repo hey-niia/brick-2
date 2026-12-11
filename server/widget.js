@@ -11,7 +11,7 @@
  *
  * Change the ?v= when the page changes: ChatGPT caches it by this address.
  */
-export const WIDGET_URI = 'ui://brick/board.html?v=11'
+export const WIDGET_URI = 'ui://brick/board.html?v=12'
 
 export const WIDGET = /* html */ `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -63,11 +63,11 @@ export const WIDGET = /* html */ `<!doctype html>
   .cal-nav b { color:var(--ink); font-weight:500; margin-left:6px; }
   .week { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:6px; }
   .day { background:var(--panel); border-radius:12px; box-shadow:0 0 0 1px var(--line2); min-height:150px; padding:8px 6px; display:flex; flex-direction:column; gap:4px; min-width:0; }
-  .day.today { box-shadow:0 0 0 1.5px var(--ink); }
+  .day.today { box-shadow:0 0 0 1px color-mix(in srgb, var(--ink) 22%, var(--line2)); background:color-mix(in srgb, var(--ink) 2.5%, var(--panel)); }
   .day .dn { font-size:11px; color:var(--muted); display:flex; justify-content:space-between; padding:0 2px 4px; }
   .day.today .dn { color:var(--ink); font-weight:600; }
   .chip { font-size:11.5px; line-height:1.3; border-radius:6px; padding:3px 6px; background:var(--fill); color:var(--text); overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
-  .chip.plan { background:color-mix(in srgb, var(--fill) 50%, transparent); border:1.5px dotted color-mix(in srgb, var(--text) 45%, transparent); }
+  .chip.plan { background:color-mix(in srgb, var(--fill) 50%, transparent); border:1px dotted color-mix(in srgb, var(--text) 28%, transparent); }
 </style></head>
 <body>
 <main class="wrap">
