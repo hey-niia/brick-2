@@ -11,7 +11,7 @@
  *
  * Change the ?v= when the page changes: ChatGPT caches it by this address.
  */
-export const WIDGET_URI = 'ui://brick/board.html?v=10'
+export const WIDGET_URI = 'ui://brick/board.html?v=11'
 
 export const WIDGET = /* html */ `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -85,6 +85,7 @@ export const WIDGET = /* html */ `<!doctype html>
   let weekStart = null
   const SHOWN = 6 // steps a column shows before the rest fade away
   const opened = new Set() // columns you opened with Show more
+  let caps = [] // set once the columns are on the page, before it's painted
   const steps = []
   const status = (t) => { steps.push(t); const el = document.querySelector('#view .empty'); if (el) el.textContent = 'Loading your board… (' + steps.join(' · ') + ')' }
   window.addEventListener('error', (e) => status('error: ' + e.message))
@@ -110,7 +111,10 @@ export const WIDGET = /* html */ `<!doctype html>
       return
     }
     if (m.method === 'ui/notifications/tool-result') take(m.params && m.params.structuredContent)
-    if (m.method === 'ui/notifications/host-context-changed') theme(m.params && m.params.theme)
+    if (m.method === 'ui/notifications/host-context-changed') {
+      theme(m.params && m.params.theme)
+      fit(m.params && m.params.containerDimensions && m.params.containerDimensions.maxHeight)
+    }
   })
   const oai = () => window.openai
   const timeout = (p, name) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('ChatGPT did not run ' + name + ' for the card')), 12000))])
@@ -130,6 +134,26 @@ export const WIDGET = /* html */ `<!doctype html>
     dark = t === 'dark'
     if (board) draw()
   }
+
+  // --- size: tell the host how tall the card is (only when it changes), scroll inside if it caps us ---
+  function fit(max) {
+    if (!max || !isFinite(max)) return
+    const el = document.documentElement
+    el.style.maxHeight = max + 'px'
+    el.style.overflowY = 'auto'
+  }
+  let told = 0
+  let ready = false
+  function tellSize() {
+    if (!ready) return
+    const h = Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height)
+    if (!h || Math.abs(h - told) < 2) return
+    told = h
+    send({ jsonrpc: '2.0', method: 'ui/notifications/size-changed', params: { height: h } })
+    if (oai() && oai().notifyIntrinsicHeight) { try { oai().notifyIntrinsicHeight(h) } catch (e) {} }
+  }
+  let sizing = 0
+  new ResizeObserver(() => { cancelAnimationFrame(sizing); sizing = requestAnimationFrame(tellSize) }).observe(document.querySelector('.wrap'))
 
   // --- helpers ---
   const DAY = 86400000
@@ -241,7 +265,7 @@ export const WIDGET = /* html */ `<!doctype html>
     tail.append(...doneList.children)
     tail.style.paddingTop = '0'
     c.append(tail)
-    if (cut) requestAnimationFrame(() => {
+    if (cut) caps.push(() => {
       // cap at the bottom of the sixth step, then fade
       const sixth = ul.children[SHOWN - 1]
       if (sixth) wrap.style.setProperty('--cap', (sixth.offsetTop + sixth.offsetHeight + 30) + 'px')
@@ -289,7 +313,9 @@ export const WIDGET = /* html */ `<!doctype html>
     document.getElementById('tab-list').classList.toggle('on', mode === 'list')
     document.getElementById('tab-cal').classList.toggle('on', mode === 'cal')
     const view = document.getElementById('view'); view.replaceChildren()
+    caps = []
     mode === 'cal' ? drawCalendar(view) : drawList(view)
+    caps.forEach((f) => f())
   }
   document.getElementById('tab-list').onclick = () => { mode = 'list'; if (board) draw() }
   document.getElementById('tab-cal').onclick = () => { mode = 'cal'; if (board) draw() }
@@ -305,12 +331,25 @@ export const WIDGET = /* html */ `<!doctype html>
 
   // --- start, once everything above exists ---
   request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'Brick', version: '1' }, appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] } })
-    .then((r) => { status('connected'); theme(r && r.hostContext && r.hostContext.theme) })
+    .then((r) => {
+      status('connected')
+      const ctx = (r && r.hostContext) || {}
+      theme(ctx.theme)
+      fit(ctx.containerDimensions && ctx.containerDimensions.maxHeight)
+    })
     .catch((e) => status(e.message))
-    .then(() => { send({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} }) })
-  const fromOpenAI = () => { if (oai()) { theme(oai().theme); if (oai().toolOutput && !board) take(oai().toolOutput) } }
+    .then(() => { send({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} }); ready = true; tellSize() })
+  const fromOpenAI = () => { if (oai()) { theme(oai().theme); fit(oai().maxHeight); if (oai().toolOutput && !board) { lastOutput = oai().toolOutput; take(lastOutput) } } }
   if (oai()) status('window.openai')
-  window.addEventListener('openai:set_globals', () => { if (oai()) { theme(oai().theme); if (oai().toolOutput) take(oai().toolOutput) } })
+  // ChatGPT sends this for every change it makes (size too): only redraw for a new board, or the theme
+  let lastOutput = null
+  window.addEventListener('openai:set_globals', () => {
+    if (!oai()) return
+    theme(oai().theme)
+    fit(oai().maxHeight)
+    const out = oai().toolOutput
+    if (out && out !== lastOutput) { lastOutput = out; take(out) }
+  })
   fromOpenAI()
   let tries = 0
   const look = setInterval(() => {
