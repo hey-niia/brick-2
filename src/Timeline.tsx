@@ -69,6 +69,13 @@ type Props = {
   onZoomedOut?(): void
 }
 
+// for the hover card on a brick or a planned step: "Thu, Dec 10, 2:30 PM", or just the day when it has no time
+const WHEN_DAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+const WHEN_TIME = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
+function when(t: number): string {
+  return startOfDay(t) === t ? WHEN_DAY.format(t) : `${WHEN_DAY.format(t)}, ${WHEN_TIME.format(t)}`
+}
+
 type Hit = { x: number; y: number; w: number; h: number; brick?: Brick; lines?: string[]; more?: number; plan?: string }
 
 export function layoutLanes(H: number, bottomPad: number, goals: Goal[]): Lane[] {
@@ -753,7 +760,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
           }
           ctx.fillText(b.bit, tx, y + CHIP_H / 2 + 0.5)
           ctx.restore()
-          hits.current.push({ x, y, w, h: CHIP_H, brick: b })
+          hits.current.push({ x, y, w, h: CHIP_H, brick: b, lines: [l.title, b.text || b.bit, `Done · ${when(b.start)}${b.minutes ? ` · ${b.minutes} min` : ''}`] })
         }
       }
     } else {
@@ -834,16 +841,19 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
         if (row >= maxRows) continue
         const y = l.top + CHIP_TOP + row * (CHIP_H + CHIP_GAP)
         const ink = BADGE ? badgeOf(l.color).text : shade(l.color, 0.75)
-        // a softer version of a real brick: the fill at half strength, a dashed edge
+        // a softer version of a real brick: the fill at half strength, a dotted edge
         ctx.fillStyle = alpha(l.color, BADGE ? 0.35 : 0.2)
         rounded(ctx, x0, y, x1 - x0, CHIP_H, 6)
         ctx.fill()
-        ctx.setLineDash([3, 3])
-        ctx.strokeStyle = alpha(ink, 0.45)
-        ctx.lineWidth = 1
-        rounded(ctx, x0 + 0.5, y + 0.5, x1 - x0 - 1, CHIP_H - 1, 6)
+        // a dotted edge: round dots, quiet
+        ctx.setLineDash([0, 3.5])
+        ctx.lineCap = 'round'
+        ctx.strokeStyle = alpha(ink, 0.28)
+        ctx.lineWidth = 1.2
+        rounded(ctx, x0 + 0.75, y + 0.75, x1 - x0 - 1.5, CHIP_H - 1.5, 6)
         ctx.stroke()
         ctx.setLineDash([])
+        ctx.lineCap = 'butt'
         if (moving.current?.id === p.id) {
           // lifted while it's carried
           ctx.strokeStyle = alpha(ink, 0.8)
@@ -851,7 +861,7 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
           rounded(ctx, x0 - 0.5, y - 0.5, x1 - x0 + 1, CHIP_H + 1, 6.5)
           ctx.stroke()
         }
-        hits.current.push({ x: x0, y, w: x1 - x0, h: CHIP_H, plan: p.id })
+        hits.current.push({ x: x0, y, w: x1 - x0, h: CHIP_H, plan: p.id, lines: [l.title, p.title, `Planned · ${when(p.due)}`] })
         ctx.save()
         ctx.beginPath()
         ctx.rect(x0 + 1, y, x1 - x0 - 2, CHIP_H)

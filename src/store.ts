@@ -308,6 +308,22 @@ export function useStore() {
     dropTask(id: string) {
       setState((s) => ({ ...s, tasks: s.tasks.filter((t) => t.id !== id) }))
     },
+    /** A brick that wasn't really done: it leaves the timeline and goes back
+     * on the checklist as an open step (its own step, if it was ticked off one). */
+    undone(brickId: string) {
+      setState((s) => {
+        const b = s.bricks.find((x) => x.id === brickId)
+        if (!b) return s
+        const bricks = s.bricks.filter((x) => x.id !== brickId)
+        if (s.tasks.some((t) => t.brickId === brickId)) {
+          return { ...s, bricks, tasks: s.tasks.map((t) => (t.brickId === brickId ? { ...t, done: undefined, tickedAt: undefined, brickId: undefined } : t)) }
+        }
+        const t: Task = b.goalId
+          ? { id: uid(), goalId: b.goalId, title: b.bit, createdAt: Date.now() }
+          : { id: uid(), goalId: '', title: b.bit, createdAt: Date.now() } // no spot yet: the checklist puts it under the goals
+        return { ...s, bricks, tasks: [...s.tasks, t] }
+      })
+    },
     /** Tick a step off: it becomes a brick, now. Untick it: the brick goes. Returns the brick laid, if any. */
     toggleTask(id: string): Brick | null {
       const t = state.tasks.find((x) => x.id === id)
