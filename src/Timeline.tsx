@@ -841,16 +841,19 @@ export const Timeline = forwardRef<TimelineHandle, Props>(function Timeline(prop
         if (row >= maxRows) continue
         const y = l.top + CHIP_TOP + row * (CHIP_H + CHIP_GAP)
         const ink = BADGE ? badgeOf(l.color).text : shade(l.color, 0.75)
-        // a softer version of a real brick: the fill at half strength, a dashed edge
+        // a softer version of a real brick: the fill at half strength, a dotted edge
         ctx.fillStyle = alpha(l.color, BADGE ? 0.35 : 0.2)
         rounded(ctx, x0, y, x1 - x0, CHIP_H, 6)
         ctx.fill()
-        ctx.setLineDash([3, 3])
-        ctx.strokeStyle = alpha(ink, 0.45)
-        ctx.lineWidth = 1
-        rounded(ctx, x0 + 0.5, y + 0.5, x1 - x0 - 1, CHIP_H - 1, 6)
+        // a dotted edge: round dots, quiet
+        ctx.setLineDash([0, 3.5])
+        ctx.lineCap = 'round'
+        ctx.strokeStyle = alpha(ink, 0.4)
+        ctx.lineWidth = 1.4
+        rounded(ctx, x0 + 0.75, y + 0.75, x1 - x0 - 1.5, CHIP_H - 1.5, 6)
         ctx.stroke()
         ctx.setLineDash([])
+        ctx.lineCap = 'butt'
         if (moving.current?.id === p.id) {
           // lifted while it's carried
           ctx.strokeStyle = alpha(ink, 0.8)

@@ -11,7 +11,7 @@
  *
  * Change the ?v= when the page changes: ChatGPT caches it by this address.
  */
-export const WIDGET_URI = 'ui://brick/board.html?v=9'
+export const WIDGET_URI = 'ui://brick/board.html?v=10'
 
 export const WIDGET = /* html */ `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -67,7 +67,7 @@ export const WIDGET = /* html */ `<!doctype html>
   .day .dn { font-size:11px; color:var(--muted); display:flex; justify-content:space-between; padding:0 2px 4px; }
   .day.today .dn { color:var(--ink); font-weight:600; }
   .chip { font-size:11.5px; line-height:1.3; border-radius:6px; padding:3px 6px; background:var(--fill); color:var(--text); overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
-  .chip.plan { background:transparent; box-shadow:inset 0 0 0 1px var(--fill); border:1px dashed var(--text); opacity:.85; }
+  .chip.plan { background:color-mix(in srgb, var(--fill) 50%, transparent); border:1.5px dotted color-mix(in srgb, var(--text) 45%, transparent); }
 </style></head>
 <body>
 <main class="wrap">
