@@ -222,7 +222,7 @@ button { cursor: pointer; }
   white-space: nowrap;
   box-shadow: var(--shadow);
 }
-.tip b { font-size: 14px; }
+.tip b { font-size: 14px; max-width: 320px; white-space: normal; }
 .tip .muted { color: color-mix(in srgb, var(--bg) 65%, var(--ink)); }
 
 .toast {
