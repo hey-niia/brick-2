@@ -566,6 +566,7 @@ button { cursor: pointer; }
 .card.create { display: flex; flex-direction: column; gap: 10px; }
 .create-title { border: 0; border-bottom: 1.5px solid var(--line-strong); outline: none; background: transparent; font-size: 17px; font-weight: 600; padding: 4px 0 6px; color: var(--ink); }
 .create-title:focus { border-bottom-color: var(--today); }
+.create-title.wraps { font-size: 15px; line-height: 1.3; font-family: inherit; resize: none; overflow: hidden; display: block; width: calc(100% - 30px); box-sizing: border-box; }
 .create-done { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); cursor: pointer; }
 .create-done input { width: 16px; height: 16px; accent-color: var(--today); }
 .card.create .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
