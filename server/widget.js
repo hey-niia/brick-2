@@ -11,7 +11,7 @@
  *
  * Change the ?v= when the page changes: ChatGPT caches it by this address.
  */
-export const WIDGET_URI = 'ui://brick/board.html?v=14'
+export const WIDGET_URI = 'ui://brick/board.html?v=15'
 
 export const WIDGET = /* html */ `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -42,7 +42,12 @@ export const WIDGET = /* html */ `<!doctype html>
   .box { width:16px; height:16px; flex:none; margin-top:1px; border-radius:5px; border:1.5px solid var(--box); background:var(--panel); padding:0; cursor:pointer; display:grid; place-items:center; color:var(--panel); font-size:11px; font-weight:800; }
   .box:hover { border-color:var(--text); }
   .done .box { background:var(--text); border-color:var(--text); }
-  .t { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .t { flex:1; min-width:0; overflow-wrap:anywhere; outline:none; border-radius:4px; cursor:text; }
+  .t:focus { box-shadow:0 0 0 2px color-mix(in srgb, var(--text) 18%, transparent); }
+  .x { border:0; background:none; color:var(--faint); font:inherit; font-size:11px; padding:1px 2px; margin-left:-4px; cursor:pointer; opacity:0; flex:none; }
+  li:hover .x, .x:focus-visible { opacity:1; }
+  .x:hover { color:var(--ink); }
+  @media (hover: none) { .x { opacity:.6; } }
   .done .t { color:var(--muted); text-decoration:line-through; }
   .pill { flex:none; border-radius:999px; padding:1px 6px; margin-top:1px; background:var(--pill); color:var(--muted); white-space:nowrap; }
   .pill.late { background:var(--fill); color:var(--text); }
@@ -260,8 +265,28 @@ export const WIDGET = /* html */ `<!doctype html>
       const li = $('li', done ? 'done' : '')
       const box = $('button', 'box', done ? '✓' : ''); box.title = done ? 'Undo' : 'Done'
       box.onclick = () => tick(t.id, done)
-      li.append(box, $('span', 't', t.title))
+      const name = $('span', 't', t.title)
+      if (!done) {
+        // click the words to rename, like in the app: Enter saves, Esc puts it back
+        name.contentEditable = 'plaintext-only'
+        if (name.contentEditable !== 'plaintext-only') name.contentEditable = 'true'
+        name.spellcheck = false
+        name.onkeydown = (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); name.blur() }
+          if (e.key === 'Escape') { name.textContent = t.title; name.blur() }
+        }
+        name.onblur = () => {
+          const title = name.textContent.split(String.fromCharCode(10)).join(' ').trim()
+          if (!title) { name.textContent = t.title; return }
+          if (title === t.title) return
+          act('edit_step', { step: t.id, title }, () => { const f = findStep(t.id); if (f) f.list[f.i].title = title })
+        }
+      }
+      li.append(box, name)
       if (!done && t.due) li.append($('span', 'pill num' + (late(t.due) ? ' late' : ''), label(t.due)))
+      const x = $('button', 'x', '✕'); x.title = 'Delete'; x.setAttribute('aria-label', 'Delete ' + t.title)
+      x.onclick = () => act('delete_step', { step: t.id }, () => { const f = findStep(t.id); if (f) f.list.splice(f.i, 1) })
+      li.append(x)
       ul.append(li)
     }
     col.open.forEach((t) => row(t, false))

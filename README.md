@@ -83,7 +83,7 @@ npm run update     # or: npm run app
 
 Brick is also an MCP server, so ChatGPT, and your always-on dot, can read and change your board while Brick stays the calendar you look at. Tell your dot *"put 'call the tutor' under Spanish for tomorrow at 10"* or *"I did the long run this morning"*, and it lands in Brick. Ask *"show my board"* and your columns appear right in the chat, where you can tick steps off.
 
-What it can do: `show_board`, `add_step`, `complete_step` (lays a brick), `reopen_step` (takes it back), `edit_step` (rename, plan for a day or time, move to another goal) and `list_bricks` (what you got done, for recaps).
+What it can do: `show_board`, `add_step`, `complete_step` (lays a brick), `reopen_step` (takes it back), `edit_step` (rename, plan for a day or time, move to another goal) and `delete_step` and `list_bricks` (what you got done, for recaps). In the card you can tick, rename (click the words) and delete (✕) steps.
 
 ChatGPT has to reach Brick over the internet, so this works with **Brick online** (`cloud/`, on Cloudflare):
 

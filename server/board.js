@@ -199,6 +199,12 @@ export function reopenStep(state, which) {
   }
 }
 
+/** Delete a step, as the app's ✕ does: a brick it already laid stays on the calendar. */
+export function deleteStep(state, which) {
+  const t = findStep(state, which)
+  return { state: { ...state, tasks: state.tasks.filter((x) => x.id !== t.id) }, step: t }
+}
+
 /** Rename, (re)plan or move a step to another goal. due: a date, or "" / null to clear it. */
 export function editStep(state, which, { title, due, goal }, tz) {
   const t = findStep(state, which)

@@ -11,7 +11,7 @@
  * show_board also comes with a small page (widget.js) that ChatGPT draws in
  * the chat: your goal columns, steps you can tick off right there.
  */
-import { addStep, board, bricksBetween, completeStep, editStep, readWhen, reopenStep, show, startOfDay } from './board.js'
+import { addStep, board, bricksBetween, completeStep, deleteStep, editStep, readWhen, reopenStep, show, startOfDay } from './board.js'
 import { WIDGET, WIDGET_URI } from './widget.js'
 
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26']
@@ -75,6 +75,15 @@ const TOOLS = [
       additionalProperties: false,
     },
     annotations: RW,
+    _meta: FROM_CARD,
+  },
+  {
+    name: 'delete_step',
+    title: 'Delete a step',
+    description: 'Delete a step from the board, when the user no longer wants it. A brick it already laid stays on the calendar.',
+    inputSchema: { type: 'object', properties: { step: which }, required: ['step'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    _meta: FROM_CARD,
   },
   {
     name: 'list_bricks',
@@ -93,7 +102,7 @@ const WIDGET_RESOURCE = (domain) => ({
     ui: { prefersBorder: true, ...(domain ? { domain } : {}), csp: { connectDomains: [], resourceDomains: [] } },
     ...(domain ? { 'openai/widgetDomain': domain } : {}),
     'openai/widgetCSP': { connect_domains: [], resource_domains: [] },
-    'openai/widgetDescription': 'The user\'s Brick board: goal columns with their steps. The user can tick steps off in it.',
+    'openai/widgetDescription': 'The user\'s Brick board: goal columns with their steps. The user can tick steps off, rename and delete them, and add new ones in it.',
   },
 })
 
@@ -143,6 +152,10 @@ async function run(name, args, { store, tz, domain }) {
     case 'edit_step': {
       const { state, step } = await change(store, (s) => editStep(s, args.step, args, tz))
       return { text: `Now ${line(step)}.`, data: view(state) }
+    }
+    case 'delete_step': {
+      const { state, step } = await change(store, (s) => deleteStep(s, args.step))
+      return { text: `Deleted "${step.title}".`, data: view(state) }
     }
     case 'list_bricks': {
       const from = startOfDay(readWhen(args.from, tz), tz)
