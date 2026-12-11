@@ -11,7 +11,7 @@
  *
  * Change the ?v= when the page changes: ChatGPT caches it by this address.
  */
-export const WIDGET_URI = 'ui://brick/board.html?v=7'
+export const WIDGET_URI = 'ui://brick/board.html?v=8'
 
 export const WIDGET = /* html */ `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -21,8 +21,8 @@ export const WIDGET = /* html */ `<!doctype html>
   * { box-sizing:border-box; }
   html, body { margin:0 !important; padding:0 !important; background:var(--bg); }
   .wrap { padding:24px 18px 18px; }
-  body { color:var(--ink); font:14px/1.4 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  .num { font-family:ui-monospace, "SF Mono", Menlo, monospace; font-size:11px; letter-spacing:-.01em; }
+  body { color:var(--ink); font:13px/1.35 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .num { font-family:ui-monospace, "SF Mono", Menlo, monospace; font-size:10px; letter-spacing:-.01em; }
   .top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:0 2px 16px; }
   .seg { display:inline-flex; padding:3px; border-radius:999px; background:var(--panel); box-shadow:0 0 0 1px var(--line2); }
   .seg button { border:0; background:none; font:inherit; font-size:13px; font-weight:500; color:var(--muted); padding:5px 14px; border-radius:999px; cursor:pointer; }
@@ -30,23 +30,24 @@ export const WIDGET = /* html */ `<!doctype html>
   .right { display:flex; gap:10px; align-items:center; color:var(--muted); font-size:12px; }
   .right a { color:var(--muted); text-decoration:none; border-radius:6px; padding:3px 6px; }
   .right a:hover { background:var(--hover); color:var(--ink); }
-  .cols { display:flex; gap:14px; overflow-x:auto; align-items:flex-start; padding:2px 2px 6px; margin:-2px -2px 0; scroll-snap-type:x mandatory; }
-  .col { flex:1 0 250px; max-width:360px; background:var(--panel); border-radius:16px; box-shadow:0 0 0 1px var(--line2); overflow:hidden; scroll-snap-align:start; }
-  .head { padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--fill); color:var(--text); }
-  .head b { font-weight:600; font-size:15px; }
+  .cols { display:grid; gap:10px; align-items:start; padding:1px; }
+  @media (max-width: 520px) { .cols { grid-template-columns:1fr !important; } }
+  .col { min-width:0; background:var(--panel); border-radius:14px; box-shadow:0 0 0 1px var(--line2); overflow:hidden; }
+  .head { padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--fill); color:var(--text); }
+  .head b { font-weight:600; font-size:14px; min-width:0; overflow-wrap:anywhere; }
   .head .pill { background:color-mix(in srgb, var(--text) 12%, var(--fill)); color:var(--text); }
   ul { list-style:none; margin:0; padding:6px 0 8px; }
-  li { display:flex; gap:10px; align-items:flex-start; padding:7px 14px; }
-  .box { width:18px; height:18px; flex:none; margin-top:1px; border-radius:5px; border:1.5px solid var(--box); background:var(--panel); padding:0; cursor:pointer; display:grid; place-items:center; color:var(--panel); font-size:11px; font-weight:800; }
+  li { display:flex; gap:8px; align-items:flex-start; padding:5px 12px; }
+  .box { width:16px; height:16px; flex:none; margin-top:1px; border-radius:5px; border:1.5px solid var(--box); background:var(--panel); padding:0; cursor:pointer; display:grid; place-items:center; color:var(--panel); font-size:11px; font-weight:800; }
   .box:hover { border-color:var(--text); }
   .done .box { background:var(--text); border-color:var(--text); }
   .t { flex:1; min-width:0; overflow-wrap:anywhere; }
   .done .t { color:var(--muted); text-decoration:line-through; }
-  .pill { flex:none; border-radius:999px; padding:2px 8px; background:var(--pill); color:var(--muted); white-space:nowrap; }
+  .pill { flex:none; border-radius:999px; padding:1px 6px; margin-top:1px; background:var(--pill); color:var(--muted); white-space:nowrap; }
   .pill.late { background:var(--fill); color:var(--text); }
   .add input { flex:1; border:0; background:transparent; font:inherit; color:inherit; outline:none; padding:0; }
   .add input::placeholder { color:var(--faint); }
-  .plus { width:18px; text-align:center; color:var(--faint); flex:none; }
+  .plus { width:16px; text-align:center; color:var(--faint); flex:none; }
   .busy { opacity:.55; }
   .empty { padding:24px; text-align:center; color:var(--muted); }
   .err { margin-top:8px; color:#D9453B; font-size:12px; min-height:1em; }
@@ -131,12 +132,12 @@ export const WIDGET = /* html */ `<!doctype html>
   const iso = (t) => new Date(t).toISOString().slice(0, 10)
   function label(at) {
     const diff = Math.round((dayOf(at) - dayOf(board.today)) / DAY)
-    const time = at.length > 10 ? ' ' + at.slice(11) : ''
-    if (diff === 0) return 'Today' + time
-    if (diff === 1) return 'Tomorrow' + time
-    if (diff === -1) return 'Yesterday' + time
+    if (diff === 0) return 'Today'
+    if (diff === 1) return 'Tomorrow'
+    if (diff === -1) return 'Yesterday'
     const d = new Date(dayOf(at))
-    return MON[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + String(d.getUTCFullYear()).slice(2) + time
+    const sameYear = d.getUTCFullYear() === new Date(dayOf(board.today)).getUTCFullYear()
+    return MON[d.getUTCMonth()] + ' ' + d.getUTCDate() + (sameYear ? '' : ', ' + String(d.getUTCFullYear()).slice(2))
   }
   const late = (at) => dayOf(at) <= dayOf(board.today)
   function colors(goalId) {
@@ -219,8 +220,10 @@ export const WIDGET = /* html */ `<!doctype html>
   }
   function drawList(view) {
     const cols = $('div', 'cols')
-    board.goals.forEach((g) => cols.append(column(g.title, g.id, g, g.deadline ? 'due ' + label(g.deadline).replace(/ \\d\\d:\\d\\d$/, '') : '')))
+    board.goals.forEach((g) => cols.append(column(g.title, g.id, g, g.deadline ? 'due ' + label(g.deadline) : '')))
     if (board.loose.open.length || board.loose.doneToday.length || !board.goals.length) cols.append(column('Loose', '', board.loose, ''))
+    // every column side by side, all in view: they share the width
+    cols.style.gridTemplateColumns = 'repeat(' + cols.children.length + ', minmax(0, 1fr))'
     view.append(cols)
   }
   function drawCalendar(view) {
