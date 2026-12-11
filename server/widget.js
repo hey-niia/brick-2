@@ -11,7 +11,7 @@
  *
  * Change the ?v= when the page changes: ChatGPT caches it by this address.
  */
-export const WIDGET_URI = 'ui://brick/board.html?v=8'
+export const WIDGET_URI = 'ui://brick/board.html?v=9'
 
 export const WIDGET = /* html */ `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -47,6 +47,12 @@ export const WIDGET = /* html */ `<!doctype html>
   .pill.late { background:var(--fill); color:var(--text); }
   .add input { flex:1; border:0; background:transparent; font:inherit; color:inherit; outline:none; padding:0; }
   .add input::placeholder { color:var(--faint); }
+  .more-wrap { position:relative; --cap:240px; }
+  .more-wrap ul { padding-bottom:2px; }
+  .more-wrap.cut { max-height:var(--cap); overflow:hidden; }
+  .more-wrap.cut::after { content:''; position:absolute; left:0; right:0; bottom:0; height:56px; background:linear-gradient(to bottom, transparent, var(--panel)); pointer-events:none; }
+  .more { display:block; width:100%; border:0; background:none; font:inherit; font-size:12px; color:var(--muted); padding:4px 12px 6px; text-align:left; cursor:pointer; }
+  .more:hover { color:var(--ink); }
   .plus { width:16px; text-align:center; color:var(--faint); flex:none; }
   .busy { opacity:.55; }
   .empty { padding:24px; text-align:center; color:var(--muted); }
@@ -77,6 +83,8 @@ export const WIDGET = /* html */ `<!doctype html>
   let board = null
   let mode = 'list'
   let weekStart = null
+  const SHOWN = 6 // steps a column shows before the rest fade away
+  const opened = new Set() // columns you opened with Show more
   const steps = []
   const status = (t) => { steps.push(t); const el = document.querySelector('#view .empty'); if (el) el.textContent = 'Loading your board… (' + steps.join(' · ') + ')' }
   window.addEventListener('error', (e) => status('error: ' + e.message))
@@ -197,6 +205,10 @@ export const WIDGET = /* html */ `<!doctype html>
     const c = $('div', 'col'); paint(c, goalId)
     const h = $('div', 'head'); h.append($('b', '', title)); if (extra) h.append($('span', 'pill num', extra)); c.append(h)
     const ul = $('ul')
+    const key = goalId || 'loose'
+    const many = col.open.length > SHOWN
+    const cut = many && !opened.has(key)
+    const wrap = $('div', 'more-wrap' + (cut ? ' cut' : ''))
     const row = (t, done) => {
       const li = $('li', done ? 'done' : '')
       const box = $('button', 'box', done ? '✓' : ''); box.title = done ? 'Undo' : 'Done'
@@ -206,6 +218,8 @@ export const WIDGET = /* html */ `<!doctype html>
       ul.append(li)
     }
     col.open.forEach((t) => row(t, false))
+    wrap.append(ul)
+    const tail = $('ul')
     const add = $('li', 'add'); add.append($('span', 'plus', '+'))
     const input = $('input'); input.placeholder = 'Add a step'
     input.onkeydown = (e) => {
@@ -213,9 +227,25 @@ export const WIDGET = /* html */ `<!doctype html>
       const title = input.value.trim(); input.value = ''
       act('add_step', goalId ? { title, goal: goalId } : { title }, () => col.open.push({ id: 'new-' + Date.now(), title }))
     }
-    add.append(input); ul.append(add)
-    col.doneToday.forEach((t) => row(t, true))
-    c.append(ul)
+    add.append(input)
+    c.append(wrap)
+    if (many) {
+      const more = $('button', 'more', cut ? 'Show ' + (col.open.length - SHOWN) + ' more' : 'Show less')
+      more.onclick = () => { cut ? opened.add(key) : opened.delete(key); draw() }
+      c.append(more)
+    }
+    tail.append(add)
+    // done steps go under "Add a step", outside the faded part
+    const doneList = $('ul'); doneList.style.padding = '0'
+    col.doneToday.forEach((t) => { row(t, true); doneList.append(ul.lastChild) })
+    tail.append(...doneList.children)
+    tail.style.paddingTop = '0'
+    c.append(tail)
+    if (cut) requestAnimationFrame(() => {
+      // cap at the bottom of the sixth step, then fade
+      const sixth = ul.children[SHOWN - 1]
+      if (sixth) wrap.style.setProperty('--cap', (sixth.offsetTop + sixth.offsetHeight + 30) + 'px')
+    })
     return c
   }
   function drawList(view) {
