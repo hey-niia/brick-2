@@ -10,10 +10,11 @@ type Props = {
   y: number
   onEdit(patch: Partial<Brick>): void
   onRemove(): void
+  onUndone(): void
   onClose(): void
 }
 
-export function BrickCard({ brick, goal, goals, x, y, onEdit, onRemove, onClose }: Props) {
+export function BrickCard({ brick, goal, goals, x, y, onEdit, onRemove, onUndone, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -45,7 +46,10 @@ export function BrickCard({ brick, goal, goals, x, y, onEdit, onRemove, onClose 
       </div>
       <div className="card-foot">
         <button className="link danger" onClick={onRemove}>Remove brick</button>
-        <button className="link" onClick={onClose}>Done</button>
+        <span className="card-foot-end">
+          <button className="link muted" onClick={onUndone} title="Not done yet: back to the checklist">Undone</button>
+          <button className="link" onClick={onClose}>Done</button>
+        </span>
       </div>
     </div>
   )

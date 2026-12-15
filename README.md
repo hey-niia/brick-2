@@ -79,6 +79,23 @@ npm install
 npm run update     # or: npm run app
 ```
 
+## Talk to it from ChatGPT (your dot)
+
+Brick is also an MCP server, so ChatGPT, and your always-on dot, can read and change your board while Brick stays the calendar you look at. Tell your dot *"put 'call the tutor' under Spanish for tomorrow at 10"* or *"I did the long run this morning"*, and it lands in Brick. Ask *"show my board"* and your columns appear right in the chat, where you can tick steps off.
+
+What it can do: `show_board`, `add_step`, `complete_step` (lays a brick), `reopen_step` (takes it back), `edit_step` (rename, plan for a day or time, move to another goal) and `delete_step` and `list_bricks` (what you got done, for recaps). In the card you can tick, rename (click the words) and delete (✕) steps.
+
+ChatGPT has to reach Brick over the internet, so this works with **Brick online** (`cloud/`, on Cloudflare):
+
+1. Make a long random secret: `openssl rand -hex 24`, then `npx wrangler secret put MCP_TOKEN -c cloud/wrangler.toml` and paste it.
+2. Set your time zone in `cloud/wrangler.toml` (`BRICK_TZ`, default `America/New_York`) and deploy: `npm run cloud:deploy`.
+3. In Cloudflare Zero Trust, let `/mcp/*` past the login: add a second Access application for `<your-domain>/mcp/*` with a **Bypass** policy for everyone. The secret in the address is its key instead. Everything else stays behind your login.
+4. In ChatGPT on the web: [Plugins](https://chatgpt.com/plugins) → **+** → **Add custom MCP server**. Name it Brick, URL `https://<your-domain>/mcp/<your secret>`, authentication **None**, then **Create as a plugin** and install it. Your dot uses the plugins you have installed.
+
+Keep the address to yourself: whoever has it can change your board. To change it, set a new `MCP_TOKEN`. If more than one person ever signs in to Brick online, also set `MCP_USER` to your Access user id, so it knows whose board it is.
+
+The same `/mcp/<MCP_TOKEN>` works on the Mac server (`MCP_TOKEN` in `.env`), for trying it through a tunnel.
+
 ## Keys
 
 `1`–`4` Weeks · Months · Year · Life · `T` today · `+`/`-` zoom · Esc closes things
@@ -91,5 +108,6 @@ npm run update     # or: npm run app
 - `src/palette.ts` holds the looks.
 - `src/store.ts` keeps your data and syncs it to the file, merging between windows.
 - `server/index.js` serves the app, saves your data and sorts sentences with Claude (`server/brain.js`).
+- `server/mcp.js` is the MCP server for ChatGPT, `server/board.js` reads and changes the board, `server/widget.js` is the board drawn in the chat.
 
 React, TypeScript, Vite, Express, the Anthropic SDK. Made with Claude Code.

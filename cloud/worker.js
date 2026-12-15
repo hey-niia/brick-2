@@ -11,6 +11,7 @@
  * without changing how it's stored.
  */
 import { health, log } from '../server/brain.js'
+import { sameSecret, serve } from '../server/mcp.js'
 
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
@@ -18,6 +19,7 @@ const json = (status, body) =>
 export default {
   async fetch(req, env) {
     const url = new URL(req.url)
+    if (url.pathname.startsWith('/mcp/')) return mcp(req, env, url)
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req)
 
     const user = await whoIs(req, env)
@@ -72,9 +74,15 @@ async function save(db, user, raw) {
   if (!state || !Array.isArray(state.goals) || !Array.isArray(state.bricks) || typeof body.base !== 'number') {
     return json(400, { error: 'not a Brick save' })
   }
+  const out = await write(db, user, state, body.base)
+  return out.conflict ? json(409, out.conflict) : json(200, { ok: true, rev: out.rev })
+}
+
+/** Save `state` if the data is still at revision `base`; otherwise hand back what's there. */
+async function write(db, user, state, base) {
   const now = await current(db, user)
   const rev = now?.rev ?? 0
-  if (now && body.base !== rev) return json(409, now)
+  if (now && base !== rev) return { conflict: now }
 
   const data = JSON.stringify(state)
   const at = Date.now()
@@ -89,9 +97,45 @@ async function save(db, user, raw) {
   )
   steps.push(db.prepare('DELETE FROM backups WHERE user = ? AND day NOT IN (SELECT day FROM backups WHERE user = ? ORDER BY day DESC LIMIT 30)').bind(user, user))
   const done = await db.batch(steps)
-  const write = done[now ? 1 : 0]
-  if (!write.meta.changes) return json(409, await current(db, user)) // another save got in first
-  return json(200, { ok: true, rev: rev + 1 })
+  const wrote = done[now ? 1 : 0]
+  if (!wrote.meta.changes) return { conflict: await current(db, user) } // another save got in first
+  return { rev: rev + 1 }
+}
+
+// --- ChatGPT and your dot (MCP) ------------------------------------------------
+
+/*
+ * /mcp/<MCP_TOKEN>, outside the Access login (ChatGPT can't sign in there), so
+ * the long secret in the address is the key. Set it with
+ *   npx wrangler secret put MCP_TOKEN -c cloud/wrangler.toml
+ * and leave /mcp/* out of the Access application (see README). Without the
+ * secret every call is refused.
+ *
+ * Whose data: MCP_USER (your Access id), or else the one person saved here.
+ */
+async function mcp(req, env, url) {
+  const secret = url.pathname.slice('/mcp/'.length).replace(/\/+$/, '')
+  if (!sameSecret(secret, env.MCP_TOKEN)) return json(404, { error: 'no such endpoint' })
+  if (req.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST' } })
+  const user = env.MCP_USER || (await onlyUser(env.DB))
+  const store = {
+    load: () => (user ? current(env.DB, user) : null),
+    save: async (state, base) => !(await write(env.DB, user, state, base)).conflict,
+  }
+  let body
+  try { body = await req.json() } catch { return json(400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }) }
+  try {
+    const out = await serve('POST', body, { store, tz: env.BRICK_TZ || 'America/New_York', domain: env.BRICK_URL || url.origin })
+    return out.body == null ? new Response(null, { status: out.status }) : json(out.status, out.body)
+  } catch (e) {
+    console.error('[brick mcp]', e)
+    return json(500, { jsonrpc: '2.0', id: body?.id ?? null, error: { code: -32603, message: 'something went wrong' } })
+  }
+}
+
+async function onlyUser(db) {
+  const { results } = await db.prepare("SELECT user FROM states WHERE user != 'import' LIMIT 2").all()
+  return results.length === 1 ? results[0].user : null
 }
 
 // --- who's asking -------------------------------------------------------------

@@ -15,6 +15,7 @@ import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { health, log } from './brain.js'
+import { sameSecret, serve } from './mcp.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const DIST = join(here, '..', 'dist')
@@ -63,9 +64,16 @@ async function save(req, res) {
   if (!state || !Array.isArray(state.goals) || !Array.isArray(state.bricks) || typeof body.base !== 'number') {
     return res.status(400).json({ error: 'not a Brick save' })
   }
+  const out = await write(state, body.base)
+  if (out.conflict) return res.status(409).json(out.conflict)
+  res.json({ ok: true, rev: out.rev })
+}
+
+/** Save `state` if the file is still at revision `base`; otherwise hand back what's there. */
+async function write(state, base) {
   const now = await current()
   const rev = now?.rev ?? 0
-  if (now && body.base !== rev) return res.status(409).json(now)
+  if (now && base !== rev) return { conflict: now }
   await mkdir(BACKUPS, { recursive: true })
   // first save of the day: keep the previous file as a backup
   const today = new Date().toISOString().slice(0, 10)
@@ -79,10 +87,34 @@ async function save(req, res) {
   const tmp = `${FILE}.tmp`
   await writeFile(tmp, JSON.stringify({ ...state, _rev: rev + 1 }, null, 1))
   await rename(tmp, FILE)
-  res.json({ ok: true, rev: rev + 1 })
+  return { rev: rev + 1 }
 }
 app.put('/api/state', (req, res) => save(req, res).catch((e) => res.status(500).json({ error: e.message })))
 app.post('/api/state', (req, res) => save(req, res).catch((e) => res.status(500).json({ error: e.message })))
+
+// --- ChatGPT and your dot (MCP) ----------------------------------------------
+
+/*
+ * The address is /mcp/<MCP_TOKEN>: the long secret in it is the key, so keep
+ * it to yourself. With no MCP_TOKEN set (24+ characters) it stays shut.
+ * ChatGPT can only reach this Mac through a tunnel; Brick online (cloud/) is
+ * the usual way.
+ */
+const mcpStore = {
+  load: current,
+  save: async (state, base) => !(await write(state, base)).conflict,
+}
+app.post('/mcp/:secret', async (req, res) => {
+  if (!sameSecret(req.params.secret, process.env.MCP_TOKEN)) return res.status(404).json({ error: 'no such endpoint' })
+  try {
+    const out = await serve('POST', req.body, { store: mcpStore, tz: process.env.BRICK_TZ || 'America/New_York', domain: process.env.BRICK_URL })
+    out.body == null ? res.status(out.status).end() : res.status(out.status).json(out.body)
+  } catch (e) {
+    console.error('[brick mcp]', e)
+    res.status(500).json({ jsonrpc: '2.0', id: req.body?.id ?? null, error: { code: -32603, message: 'something went wrong' } })
+  }
+})
+app.get('/mcp/:secret', (_req, res) => res.status(405).set('allow', 'POST').end())
 
 // --- the app itself, once built ---------------------------------------------
 

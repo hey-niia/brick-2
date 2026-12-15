@@ -81,6 +81,16 @@ export function Checklist({ showDates, goals, tasks, bottomPad, onAdd, onToggle,
     for (const t of loose) if (!t.title.trim() && !t.done && t.id !== fresh) onDrop(t.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fresh])
+  // a loose step with no spot yet (a brick marked undone): put it under the goal columns
+  const unplaced = tasks.filter((t) => !t.goalId && !t.pos && !t.done)
+  useEffect(() => {
+    if (!unplaced.length || !board.current) return
+    const cols = board.current.querySelector<HTMLElement>('.checklist-cols')
+    const below = (cols ? cols.offsetTop + cols.offsetHeight : 0) + 24
+    const taken = loose.reduce((m, t) => Math.max(m, t.pos!.y + 44), below)
+    unplaced.forEach((t, i) => onPlace(t.id, { x: cols?.offsetLeft ?? 0, y: taken + i * 44 }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unplaced.length])
   const [lit, setLit] = useState<string | null>(null)
   useEffect(() => {
     if (!focus) return

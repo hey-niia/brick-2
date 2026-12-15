@@ -48,7 +48,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
   }
 
   // colours picked here belong to the current look only
-  const look = state.settings.theme ?? 'paper'
+  const look = state.settings.theme ?? 'mono'
   const free = PICKABLE.find((c) => !state.goals.some((g) => g.color === c)) ?? PICKABLE[0]
 
   return (
@@ -114,7 +114,7 @@ export function SettingsSheet({ state, totals, hasSample, act, onClose, onLife, 
             return (
               <button
                 key={k}
-                className={`look-card ${(state.settings.theme ?? 'paper') === k ? 'on' : ''}`}
+                className={`look-card ${(state.settings.theme ?? 'mono') === k ? 'on' : ''}`}
                 style={{ background: surface(t), color: t.ink, borderRadius: Math.min(t.radius, 10) }}
                 onClick={() => act.settings({ theme: k })}
                 aria-label={t.name}
