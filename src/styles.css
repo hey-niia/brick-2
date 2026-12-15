@@ -884,3 +884,15 @@ button:focus:not(:focus-visible) { outline: none; }
 .lane-label .lane-deadline { max-width: 0; overflow: hidden; transition: max-width .15s; }
 .lane-label:hover .lane-deadline, .lane-label .lane-deadline:has([aria-expanded="true"]), .lane-label .lane-deadline:focus-within,
 .show-dates .lane-label .lane-deadline.set { max-width: 220px; overflow: visible; }
+
+/* a brick's done tick: untick it and it turns back into a plan */
+.brick-tick { width: 18px; height: 18px; border-radius: 5px; flex: none; border: 0; padding: 0; display: inline-grid; place-items: center; font-size: 11px; font-weight: 800; color: var(--ink); cursor: pointer; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
+.brick-tick:hover { opacity: .7; }
+.card:not(.create) .card-foot { gap: 14px; }
+.card:not(.create) .card-foot > :first-child { margin-right: auto; }
+
+/* close any toast by hand, not only by waiting */
+.toast .toast-x { flex: none; width: 26px; height: 26px; padding: 0; display: inline-grid; place-items: center; background: transparent; font-weight: 500; opacity: .7; }
+.toast .toast-x:hover { opacity: 1; background: rgba(255,255,255,.14); }
+.toast.has-move { padding-right: 40px; }
+.toast.has-move .toast-x { position: absolute; top: 8px; right: 8px; }
