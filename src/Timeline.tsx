@@ -15,7 +15,7 @@ import { DAY, HOUR, UNITS, UNIT_DAYS, YEAR_DAYS, addDays, birthTime, chapterSpan
  * reads as a wall that grew over the years.
  */
 
-export const HEADER_H = 92
+export const HEADER_H = 104
 const LABEL_H = 34
 /** bricks start right at the top of their lane, on the tag's line (the tag sits over the first ones) */
 const CHIP_TOP = 7
@@ -25,7 +25,7 @@ const MAX_PPD = 24 * 180
 const CHIP_PPD = 46 // below this, days are too narrow for words: stack instead
 const TIMED_PPD = 640 // above this, chips sit at their real hour
 
-export type Preset = 'day' | 'week' | 'month' | 'year' | 'life'
+export type Preset = 'day' | 'today' | 'week' | 'month' | 'year' | 'life'
 export type View = { left: number; ppd: number }
 export type Lane = { key: string; title: string; color: string; top: number; height: number; hatch?: boolean }
 export type Info = { title: string; scale: string; inView: Record<string, number>; ppd?: number }
@@ -98,7 +98,8 @@ export function presetView(p: Preset, W: number, settings: Settings, now = Date.
     const ppd = usable / span
     return { ppd, left: from - YEAR_DAYS * DAY - (20 / ppd) * DAY }
   }
-  const days = { day: 1.15, week: Math.min(28, Math.max(7, usable / 48)), month: 200, year: 1220 }[p]
+  // Today: about six days across a laptop screen, each column ~210px wide, so a day's bricks read as full labels
+  const days = { day: 1.15, today: Math.min(7, Math.max(3, usable / 210)), week: Math.min(28, Math.max(7, usable / 48)), month: 200, year: 1220 }[p]
   const ppd = usable / days
   // today sits a little left of centre, so there is room for what is coming
   // on phones today sits right of centre, clear of the lane labels on the left
@@ -971,13 +972,13 @@ function drawHeader(
         ctx.fillStyle = isToday ? TODAY_TEXT : MUTED
         ctx.font = `${fw(500)} 14px ${NUM}`
         const label = date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })
-        ctx.fillText(label, Math.max(x0 + 10, Math.min(16, x1 - 140)), 62)
+        ctx.fillText(label, Math.max(x0 + 10, Math.min(16, x1 - 140)), 74)
         ctx.font = `${fw(500)} 12px ${NUM}`
         ctx.fillStyle = MUTED
         const step = [1, 2, 3, 6].find((s) => s * (ppd / 24) >= 44) ?? 6
         for (let h = step; h < 24; h += step) {
           const hx = X(d + h * HOUR)
-          if (hx > 0 && hx < W) ctx.fillText(`${String(h).padStart(2, '0')}:00`, hx + 4, 84)
+          if (hx > 0 && hx < W) ctx.fillText(`${String(h).padStart(2, '0')}:00`, hx + 4, 96)
         }
         ctx.textAlign = 'center'
         continue
@@ -986,12 +987,12 @@ function drawHeader(
       if (ppd >= 30) {
         ctx.font = `${fw(400)} 12px ${NUM}`
         ctx.fillStyle = isToday ? TODAY_TEXT : FAINT
-        ctx.fillText(date.toLocaleDateString('en-US', { weekday: ppd >= 64 ? 'short' : 'narrow' }), cx, 60)
+        ctx.fillText(date.toLocaleDateString('en-US', { weekday: ppd >= 64 ? 'short' : 'narrow' }), cx, 72)
       }
       ctx.font = `${fw(isToday ? 600 : 400)} ${ppd >= 30 ? 15 : 11}px ${NUM}`
       ctx.fillStyle = isToday ? TODAY_TEXT : MUTED
       if (ppd >= 30 || date.getDate() % (ppd >= 18 ? 2 : 7) === 1 || date.getDate() === 1) {
-        ctx.fillText(String(date.getDate()), cx, ppd >= 30 ? 83 : 80)
+        ctx.fillText(String(date.getDate()), cx, ppd >= 30 ? 95 : 92)
       }
     }
   } else if (ppd >= 0.45) {
@@ -1003,12 +1004,12 @@ function drawHeader(
       if (d.getMonth() === 0) {
         ctx.font = `${fw(500)} 13px ${NUM}`
         ctx.fillStyle = MUTED
-        ctx.fillText(String(d.getFullYear()), x + 6, 60)
+        ctx.fillText(String(d.getFullYear()), x + 6, 72)
       }
       ctx.font = `${fw(400)} 12px ${NUM}`
       ctx.fillStyle = FAINT
       const name = w >= 34 ? d.toLocaleDateString('en-US', { month: 'short' }) : w >= 10 ? d.toLocaleDateString('en-US', { month: 'narrow' }) : ''
-      if (name) ctx.fillText(name, x + (w >= 34 ? 6 : 2), 83)
+      if (name) ctx.fillText(name, x + (w >= 34 ? 6 : 2), 95)
     }
   } else {
     ctx.textAlign = 'left'
@@ -1019,13 +1020,13 @@ function drawHeader(
       const x = X(y)
       ctx.font = `${fw(yr % 10 === 0 ? 600 : 400)} 13px ${NUM}`
       ctx.fillStyle = yr % 10 === 0 ? INK : MUTED
-      ctx.fillText(String(yr), x + 5, 62)
+      ctx.fillText(String(yr), x + 5, 74)
       if (birth) {
         const age = yr - new Date(birth).getFullYear()
         if (age >= 0) {
           ctx.font = `${fw(400)} 11px ${NUM}`
           ctx.fillStyle = FAINT
-          ctx.fillText(age === 0 ? 'born' : `${age} y`, x + 5, 82)
+          ctx.fillText(age === 0 ? 'born' : `${age} y`, x + 5, 94)
         }
       }
     }

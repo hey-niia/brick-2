@@ -19,6 +19,7 @@ import { chapterLabel, whenLabel } from './time'
 import type { Brick, State } from './types'
 
 const PRESETS: { key: Preset; label: string; hint: string }[] = [
+  { key: 'today', label: 'Today', hint: 't' },
   { key: 'week', label: 'Weeks', hint: '1' },
   { key: 'month', label: 'Months', hint: '2' },
   { key: 'year', label: 'Year', hint: '3' },
@@ -90,15 +91,6 @@ export default function App() {
     tl.current?.preset(p)
   }
 
-  /** Today: about four weeks around now, days wide enough for their bricks (the scale the calendar opens at) */
-  function goToday() {
-    setPick(null)
-    setHover(null)
-    setView('calendar')
-    setMode('timeline')
-    tl.current?.preset('week')
-  }
-
   function openAt(t: number, zoom: 'week' | 'year') {
     setView('calendar')
     setMode('timeline')
@@ -137,7 +129,7 @@ export default function App() {
   // which zoom button is lit: Life in the life view, otherwise the preset whose scale we're at (give or take)
   const active: Preset | null = mode === 'life' ? 'life' : (() => {
     if (!info.ppd) return null
-    for (const k of ['week', 'month', 'year'] as Preset[]) {
+    for (const k of ['today', 'week', 'month', 'year'] as Preset[]) {
       const r = info.ppd / presetView(k, window.innerWidth, state.settings).ppd
       if (r > 0.8 && r < 1.25) return k
     }
@@ -147,14 +139,13 @@ export default function App() {
   const planned = useMemo(() => state.tasks.filter((t) => t.due && !t.done && t.goalId).map((t) => ({ id: t.id, goalId: t.goalId, title: t.title, due: t.due! })), [state.tasks])
   const hasSample = useMemo(() => state.bricks.some((b) => b.sample), [state.bricks])
 
-  // keyboard: 1–4 presets, t for today, +/- zoom
+  // keyboard: t for today, 1–4 presets, +/- zoom
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || e.metaKey || e.ctrlKey) return
       const p = PRESETS.find((x) => x.hint === e.key)
       if (p) choose(p.key)
-      else if (e.key === 't') goToday()
       else if (e.key === '=' || e.key === '+') tl.current?.zoomBy(1.6)
       else if (e.key === '-') tl.current?.zoomBy(1 / 1.6)
       else if (e.key === 'Escape') { setPick(null); setSheet(false) }
@@ -402,10 +393,9 @@ export default function App() {
       <footer className={`bottom ${narrow ? 'narrow' : ''}`}>
         <Composer busy={busy} onSubmit={submit} goals={state.goals} colors={goals.map((g) => g.color)} />
         <nav className="zoom" aria-label="Zoom">
-          <button className="today" onClick={goToday} title="Today (T)">Today</button>
           <div className="seg">
             {PRESETS.map((p) => (
-              <button key={p.key} className={active === p.key ? 'on' : ''} onClick={() => choose(p.key)} title={`${p.label} (${p.hint})`}>
+              <button key={p.key} className={active === p.key ? 'on' : ''} onClick={() => choose(p.key)} title={`${p.label} (${p.hint.toUpperCase()})`}>
                 {p.label}
               </button>
             ))}
