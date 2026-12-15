@@ -11,7 +11,7 @@
  *
  * Change the ?v= when the page changes: ChatGPT caches it by this address.
  */
-export const WIDGET_URI = 'ui://brick/board.html?v=15'
+export const WIDGET_URI = 'ui://brick/board.html?v=16'
 
 export const WIDGET = /* html */ `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -38,11 +38,16 @@ export const WIDGET = /* html */ `<!doctype html>
   .head b { font-weight:600; font-size:14px; min-width:0; overflow-wrap:anywhere; }
   .head .pill { background:color-mix(in srgb, var(--text) 12%, var(--fill)); color:var(--text); }
   ul { list-style:none; margin:0; padding:6px 0 8px; }
-  li { display:flex; gap:8px; align-items:flex-start; padding:5px 12px; }
+  .free { margin-top:14px; }
+  .free ul { display:grid; column-gap:10px; padding:0; }
+  .free li { padding-left:13px; padding-right:12px; }
+  @media (max-width: 520px) { .free ul { grid-template-columns:1fr !important; } }
+  li { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:flex-start; padding:5px 12px; }
+  li > .pill { margin-left:auto; }
   .box { width:16px; height:16px; flex:none; margin-top:1px; border-radius:5px; border:1.5px solid var(--box); background:var(--panel); padding:0; cursor:pointer; display:grid; place-items:center; color:var(--panel); font-size:11px; font-weight:800; }
   .box:hover { border-color:var(--text); }
   .done .box { background:var(--text); border-color:var(--text); }
-  .t { flex:1; min-width:0; overflow-wrap:anywhere; outline:none; border-radius:4px; cursor:text; }
+  .t { flex:1 1 7em; min-width:0; overflow-wrap:anywhere; outline:none; border-radius:4px; cursor:text; }
   .t:focus { box-shadow:0 0 0 2px color-mix(in srgb, var(--text) 18%, transparent); }
   .x { border:0; background:none; color:var(--faint); font:inherit; font-size:11px; padding:1px 2px; margin-left:-4px; cursor:pointer; opacity:0; flex:none; }
   li:hover .x, .x:focus-visible { opacity:1; }
@@ -51,7 +56,8 @@ export const WIDGET = /* html */ `<!doctype html>
   .done .t { color:var(--muted); text-decoration:line-through; }
   .pill { flex:none; border-radius:999px; padding:1px 6px; margin-top:1px; background:var(--pill); color:var(--muted); white-space:nowrap; }
   .pill.late { background:var(--fill); color:var(--text); }
-  .add input { flex:1; border:0; background:transparent; font:inherit; color:inherit; outline:none; padding:0; }
+  li.add { flex-wrap:nowrap; }
+  .add input { flex:1; min-width:0; border:0; background:transparent; font:inherit; color:inherit; outline:none; padding:0; }
   .add input::placeholder { color:var(--faint); }
   .more-wrap { position:relative; --cap:240px; }
   .more-wrap ul { padding-bottom:2px; }
@@ -253,6 +259,34 @@ export const WIDGET = /* html */ `<!doctype html>
   }
 
   // --- drawing ---
+  function stepRow(t, done) {
+    const li = $('li', done ? 'done' : '')
+    const box = $('button', 'box', done ? '✓' : ''); box.title = done ? 'Undo' : 'Done'
+    box.onclick = () => tick(t.id, done)
+    const name = $('span', 't', t.title)
+    if (!done) {
+      // click the words to rename, like in the app: Enter saves, Esc puts it back
+      name.contentEditable = 'plaintext-only'
+      if (name.contentEditable !== 'plaintext-only') name.contentEditable = 'true'
+      name.spellcheck = false
+      name.onkeydown = (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); name.blur() }
+        if (e.key === 'Escape') { name.textContent = t.title; name.blur() }
+      }
+      name.onblur = () => {
+        const title = name.textContent.split(String.fromCharCode(10)).join(' ').trim()
+        if (!title) { name.textContent = t.title; return }
+        if (title === t.title) return
+        act('edit_step', { step: t.id, title }, () => { const f = findStep(t.id); if (f) f.list[f.i].title = title })
+      }
+    }
+    li.append(box, name)
+    if (!done && t.due) li.append($('span', 'pill num' + (late(t.due) ? ' late' : ''), label(t.due)))
+    const x = $('button', 'x', '✕'); x.title = 'Delete'; x.setAttribute('aria-label', 'Delete ' + t.title)
+    x.onclick = () => act('delete_step', { step: t.id }, () => { const f = findStep(t.id); if (f) f.list.splice(f.i, 1) })
+    li.append(x)
+    return li
+  }
   function column(title, goalId, col, extra) {
     const c = $('div', 'col'); paint(c, goalId)
     const h = $('div', 'head'); h.append($('b', '', title)); if (extra) h.append($('span', 'pill num', extra)); c.append(h)
@@ -261,34 +295,7 @@ export const WIDGET = /* html */ `<!doctype html>
     const many = col.open.length > SHOWN
     const cut = many && !opened.has(key)
     const wrap = $('div', 'more-wrap' + (cut ? ' cut' : ''))
-    const row = (t, done) => {
-      const li = $('li', done ? 'done' : '')
-      const box = $('button', 'box', done ? '✓' : ''); box.title = done ? 'Undo' : 'Done'
-      box.onclick = () => tick(t.id, done)
-      const name = $('span', 't', t.title)
-      if (!done) {
-        // click the words to rename, like in the app: Enter saves, Esc puts it back
-        name.contentEditable = 'plaintext-only'
-        if (name.contentEditable !== 'plaintext-only') name.contentEditable = 'true'
-        name.spellcheck = false
-        name.onkeydown = (e) => {
-          if (e.key === 'Enter') { e.preventDefault(); name.blur() }
-          if (e.key === 'Escape') { name.textContent = t.title; name.blur() }
-        }
-        name.onblur = () => {
-          const title = name.textContent.split(String.fromCharCode(10)).join(' ').trim()
-          if (!title) { name.textContent = t.title; return }
-          if (title === t.title) return
-          act('edit_step', { step: t.id, title }, () => { const f = findStep(t.id); if (f) f.list[f.i].title = title })
-        }
-      }
-      li.append(box, name)
-      if (!done && t.due) li.append($('span', 'pill num' + (late(t.due) ? ' late' : ''), label(t.due)))
-      const x = $('button', 'x', '✕'); x.title = 'Delete'; x.setAttribute('aria-label', 'Delete ' + t.title)
-      x.onclick = () => act('delete_step', { step: t.id }, () => { const f = findStep(t.id); if (f) f.list.splice(f.i, 1) })
-      li.append(x)
-      ul.append(li)
-    }
+    const row = (t, done) => ul.append(stepRow(t, done))
     col.open.forEach((t) => row(t, false))
     wrap.append(ul)
     const tail = $('ul')
@@ -323,10 +330,28 @@ export const WIDGET = /* html */ `<!doctype html>
   function drawList(view) {
     const cols = $('div', 'cols')
     board.goals.forEach((g) => cols.append(column(g.title, g.id, g, g.deadline ? 'due ' + label(g.deadline) : '')))
-    if (board.loose.open.length || board.loose.doneToday.length || !board.goals.length) cols.append(column('Loose', '', board.loose, ''))
     // every column side by side, all in view: they share the width
-    cols.style.gridTemplateColumns = 'repeat(' + cols.children.length + ', minmax(0, 1fr))'
-    view.append(cols)
+    const n = Math.max(1, cols.children.length)
+    cols.style.gridTemplateColumns = 'repeat(' + n + ', minmax(0, 1fr))'
+    if (board.goals.length) view.append(cols)
+    // steps with no goal float on their own under the columns, as on the app's board: no column of their own
+    const lo = board.loose
+    if (lo.open.length || lo.doneToday.length || !board.goals.length) {
+      const free = $('div', 'free')
+      const ul = $('ul'); ul.style.gridTemplateColumns = 'repeat(' + n + ', minmax(0, 1fr))'
+      lo.open.forEach((t) => ul.append(stepRow(t, false)))
+      lo.doneToday.forEach((t) => ul.append(stepRow(t, true)))
+      const add = $('li', 'add'); add.append($('span', 'plus', '+'))
+      const input = $('input'); input.placeholder = 'Add a step'
+      input.onkeydown = (e) => {
+        if (e.key !== 'Enter' || !input.value.trim()) return
+        const title = input.value.trim(); input.value = ''
+        act('add_step', { title }, () => lo.open.push({ id: 'new-' + Date.now(), title }))
+      }
+      add.append(input); ul.append(add)
+      free.append(ul)
+      view.append(free)
+    }
   }
   function drawCalendar(view) {
     const today = dayOf(board.today)
