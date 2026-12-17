@@ -76,6 +76,10 @@ export function Checklist({ showDates, goals, tasks, bottomPad, onAdd, onToggle,
   }
   const today = startOfDay(Date.now())
   const loose = tasks.filter((t) => !t.goalId && t.pos && (!t.done || (t.tickedAt ?? t.done) >= today))
+  // on a phone the goals stack in one column, so spots picked on a wide screen land on top of them:
+  // there the loose thoughts line up after the last goal instead, in reading order of where they were put
+  const stacked = useNarrow()
+  const shownLoose = stacked ? [...loose].sort((a, b) => a.pos!.y - b.pos!.y || a.pos!.x - b.pos!.x) : loose
   // a note left empty and not being written goes away
   useEffect(() => {
     for (const t of loose) if (!t.title.trim() && !t.done && t.id !== fresh) onDrop(t.id)
@@ -144,7 +148,8 @@ export function Checklist({ showDates, goals, tasks, bottomPad, onAdd, onToggle,
           <Column key={g.id} goal={g} tasks={tasks.filter((t) => t.goalId === g.id)} onAdd={onAdd} onToggle={onToggle} onEdit={onEdit} onSplit={onSplit} onDrop={onDrop} onRetime={onRetime} onRename={onRename} onDue={onDue} onDeadline={onDeadline} dnd={dnd} lit={lit === g.id} />
         ))}
       </div>
-      {loose.map((t) => (
+      <div className={stacked ? 'loose-list' : 'loose-paper'}>
+      {shownLoose.map((t) => (
         <Loose
           key={t.id}
           task={t}
@@ -165,6 +170,7 @@ export function Checklist({ showDates, goals, tasks, bottomPad, onAdd, onToggle,
         />
       ))}
       </div>
+      </div>
       {ghost && (
         <div className="cl-ghost" style={{ left: ghost.x - ghost.dx, top: ghost.y - ghost.dy, width: ghost.w }} aria-hidden>
           <span className="cl-box" />
@@ -173,6 +179,19 @@ export function Checklist({ showDates, goals, tasks, bottomPad, onAdd, onToggle,
       )}
     </div>
   )
+}
+
+/** True while the screen is phone-narrow, where the goals stack in a single column. */
+function useNarrow(query = '(max-width: 600px)') {
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches)
+  useEffect(() => {
+    const m = window.matchMedia(query)
+    const on = () => setNarrow(m.matches)
+    on()
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [query])
+  return narrow
 }
 
 type Ghost = { id: string; title: string; x: number; y: number; dx: number; dy: number; w: number }
