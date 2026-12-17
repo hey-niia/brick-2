@@ -598,6 +598,9 @@ button { cursor: pointer; }
 .loose.carried-loose { z-index: 10; background: var(--panel); box-shadow: 0 10px 26px rgba(30, 30, 20, 0.16); pointer-events: none; }
 .loose.carried-loose .cl-grip { pointer-events: auto; }
 .loose:hover .cl-x { opacity: 1; }
+/* phones: loose thoughts sit in a list after the last goal, not on top of the stacked goals */
+.loose-list { max-width: 1100px; margin: 14px auto 0; display: flex; flex-direction: column; gap: 2px; }
+.loose-list .loose { position: relative; left: auto !important; top: auto !important; width: auto; }
 
 /* deadlines and planned dates */
 .dp-empty { color: var(--faint); }
